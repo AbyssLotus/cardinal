@@ -222,7 +222,8 @@ pub const RESTRICTED: &[FactType] = &[
     schema::SEEN_WHOLE,
     schema::CONSUMED,
     schema::PICKED,
-    schema::PICK_EFFORT,
+    schema::WORKING_AT,
+    schema::WORK_QUALITY,
     schema::PICK_GOES,
     schema::PICK_ROOM,
     schema::PIT,
@@ -356,7 +357,10 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_LEAVE
             || fact_type == schema::ACT_PICK
             || fact_type == schema::PICKED
-            || fact_type == schema::PICK_EFFORT
+            || fact_type == schema::ACT_WORK
+            || fact_type == schema::WORKING_AT
+            || fact_type == schema::WORK_QUALITY
+            || fact_type == schema::MATERIAL_TOOL_QUALITY
             || fact_type == schema::PICK_GOES
             || fact_type == schema::PICK_ROOM
             || fact_type == schema::ACT_PICK_UP_TO
@@ -582,7 +586,7 @@ impl Domain for PhysicalDomain {
             composition::compose_bool(current, changes)
         } else if fact_type == schema::GROUND {
             composition::compose_entity_ref(current, changes)
-        } else if fact_type == schema::PICK_EFFORT
+        } else if fact_type == schema::WORK_QUALITY
             || fact_type == schema::PICK_GOES
             || fact_type == schema::PICK_ROOM
             || fact_type == schema::MEND_MATERIAL
@@ -635,6 +639,7 @@ impl Domain for PhysicalDomain {
         } else if fact_type == schema::WIND_SPEED {
             composition::compose_bounded(current, changes, 0, schema::MAX_WIND)
         } else if fact_type == schema::MATERIAL_HARDNESS
+            || fact_type == schema::MATERIAL_TOOL_QUALITY
             || fact_type == schema::MATERIAL_FLAMMABILITY
             || fact_type == schema::MATERIAL_CONDUCTIVITY
             || fact_type == schema::MATERIAL_TOXICITY
@@ -658,6 +663,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_REFUSED
             || fact_type == schema::CONSUMED
             || fact_type == schema::PICKED
+            || fact_type == schema::WORKING_AT
             || fact_type == schema::SEEN_WHOLE
         {
             composition::compose_entity_ref(current, changes)
@@ -668,6 +674,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_CONSUME
             || fact_type == schema::ACT_ARRIVE
             || fact_type == schema::ACT_PICK
+            || fact_type == schema::ACT_WORK
             || fact_type == schema::ACT_STRIKE
             || fact_type == schema::ACT_IGNITE
             || fact_type == schema::ACT_MEND

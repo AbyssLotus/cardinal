@@ -11,6 +11,7 @@ use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, MADE_OF};
 use reference::id::*;
 use reference::{e, with_tick_seconds, without_minds, City};
+use resources::schema::{LOOSE, UNIT};
 
 const MILL: u64 = 604;
 const WOOD: u64 = 603;
@@ -124,13 +125,26 @@ fn holding(city: &City, who: u64, material: u64) -> usize {
         .count()
 }
 
-/// Take from `deposit` until `who` holds `count` of `material`, at most 60 goes.
+/// Take from `deposit` until `who` holds `count` of `material`, at most 60 goes — working it
+/// first, if it is a node, until that many lie loose (Amendment A-49).
 fn gather(city: &mut City, who: u64, deposit: u64, material: u64, count: usize) {
+    if city.int(deposit, LOOSE).is_some() {
+        city.work(who, deposit);
+        for _ in 0..600 {
+            city.run(1);
+            if city.int(deposit, LOOSE).unwrap_or(0) >= count as i64 * UNIT {
+                break;
+            }
+        }
+        city.stop_work(who);
+        city.run(3);
+    }
     for _ in 0..60 {
-        if holding(city, who, material) >= count {
+        let held = holding(city, who, material);
+        if held >= count {
             return;
         }
-        city.pick(who, deposit);
+        city.pick_up_to(who, deposit, (count - held) as i64);
         city.run(4);
     }
     panic!("{who} could not gather {count} of {material}");

@@ -1,7 +1,7 @@
-//! Use wears things (Amendment A-46): every go of work wears the tool that does it, the more for
-//! harder stuff, and a tool worn to nothing is gone. A millstone wears while it grinds, and one
-//! worn through grinds nothing. Bare hands mend what bare hands work. A mind lets a little wear
-//! be, but mends what is worn past its world's line — and once begun, mends it whole.
+//! Use wears things (Amendments A-46, A-49): every hour of work wears the tool that does it, the
+//! more for harder stuff, and a tool worn to nothing is gone. A millstone wears while it grinds,
+//! and one worn through grinds nothing. Bare hands mend what bare hands work. A mind lets a little
+//! wear be, but mends what is worn past its world's line — and once begun, mends it whole.
 
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
@@ -139,29 +139,30 @@ fn worn(city: &City, thing: u64) -> i64 {
 }
 
 #[test]
-fn a_tool_wears_with_each_go_and_faster_on_harder_stuff() {
-    // A minute of the hammer at the iron seam — twelve five-second blows (Amendment A-48) — and a
-    // minute at the stand of timber. Ore is twice as hard as timber against iron: twice the wear.
-    let a_minute = |place: u64, at: [i64; 2], deposit: u64| {
+fn a_tool_wears_with_the_hours_and_faster_on_harder_stuff() {
+    // An hour of the hammer at the iron seam, and an hour at the stand of timber. The world's rule
+    // is 2% an hour on stuff as hard as the tool (Amendment A-49); ore is two-thirds as hard as
+    // iron, timber a third: about 1.33% and 0.67%.
+    let an_hour = |place: u64, at: [i64; 2], node: u64| {
         let mut pkg = ashford();
         stand(&mut pkg, CAROL, place, at, true);
         let mut city = City::from(pkg);
-        city.pick(CAROL, deposit);
+        city.work(CAROL, node);
+        city.run(60);
+        city.stop_work(CAROL);
         city.run(3);
         worn(&city, HAMMER)
     };
-    let ore = a_minute(GALLERY, [300, 80], IRON_SEAM);
-    let timber = a_minute(WOOD, [500, 640], TIMBER_STAND);
-    // The world's rule: 0.3% a go on stuff as hard as iron; ore is two-thirds as hard, timber a
-    // third.
-    assert_eq!(ore, 12 * 30 * 6_000 / 9_000, "ore");
-    assert_eq!(timber, 12 * 30 * 3_000 / 9_000, "timber");
+    let ore = an_hour(GALLERY, [300, 80], IRON_SEAM);
+    let timber = an_hour(WOOD, [500, 640], TIMBER_STAND);
+    assert!((128..=139).contains(&ore), "ore {ore}");
+    assert!((62..=72).contains(&timber), "timber {timber}");
 }
 
 #[test]
 fn a_tool_worn_to_nothing_is_gone() {
-    // A hammer nearly worn out: one more go at the seam spends it. It is nowhere now, not wreckage
-    // in her hand, and the next go is refused: ore is too hard for a hand.
+    // A hammer nearly worn out: a few more minutes at the seam spend it. It is nowhere now, not
+    // wreckage in her hand, and work at the seam is refused: ore is too hard for a hand.
     let mut pkg = ashford();
     stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
     let mut city = City::from(pkg);
@@ -170,12 +171,10 @@ fn a_tool_worn_to_nothing_is_gone() {
         by: 9_990,
     }));
     city.run(1);
-    city.pick(CAROL, IRON_SEAM);
-    city.run(2);
+    city.work(CAROL, IRON_SEAM);
+    city.run(10);
     assert_eq!(city.read(HAMMER, CONTAINED_IN), None, "worn out");
     assert_eq!(city.read(HAMMER, BROKEN), None, "spent, not broken");
-    city.pick(CAROL, IRON_SEAM);
-    city.run(2);
     assert_eq!(city.refused(CAROL), Some(IRON_SEAM));
 }
 

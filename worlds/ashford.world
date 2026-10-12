@@ -118,8 +118,9 @@ wade_depth_cm = 50                  # no one wades deeper than 50 cm
 ice_bears_mm = 80                   # ice 8 cm thick bears a walker
 bare_hand_hardness = 1000           # bare hands pick fruit and dig soil; stone, ore, and timber need a tool (A-41)
 pit_half_width_cm = 100             # a pit is broken two metres across (A-42)
-tool_wear = 30                      # a go on stuff as hard as the tool costs it 0.3% (A-46)
+tool_wear = 200                     # an hour on stuff as hard as the tool costs it 2% (A-46, A-49)
 go_seconds = 5                      # a go of work — a blow, a handful, a spadeful — takes five seconds (A-48)
+hand_tool_quality = 50              # a bare hand works soft stuff at half the rate a good tool does (A-49)
 
 [rules.living]
 metabolism_step_seconds = 60
@@ -779,9 +780,9 @@ part_below = 3000                   # both this cool: they part
 12 = 703                # the Hill: granite under thin soil
 
 [quarry]
-# material = units a pit holds, each unit's size, the work each unit takes
-703 = 5000, 12x10x8, 40000      # granite, cut in blocks of ten kilos: a hammer, and a while at it
-713 = 100000, 10x10x10, 0       # clay, dug out by the spadeful, by hand
+# material = units a pit holds, each unit's size, units an hour for a worker with a good tool (A-49)
+703 = 5000, 12x10x8, 6          # granite, cut in blocks of ten kilos: six an hour with a pick
+713 = 100000, 10x10x10, 60      # clay, dug out by the spadeful: thirty an hour by hand
 
 # ---- Wear (Amendment A-46): how fast each workplace wears in use, hundredths of a percent an hour
 [wear]
@@ -962,10 +963,10 @@ part_below = 3000                   # both this cool: they part
 
 # ---- Materials ---------------------------------------------------------------------------
 [materials]
-700 = density:700, hardness:3000, flammability:7000, thermal_capacity:1700    # timber
-701 = density:2500, hardness:5500, flammability:0, thermal_capacity:840        # glass
-702 = density:7870, hardness:9000, flammability:0, conductivity:8000           # iron
-703 = density:2700, hardness:7000, flammability:0, thermal_capacity:790        # granite
+700 = density:700, hardness:3000, flammability:7000, thermal_capacity:1700, tool:30    # timber
+701 = density:2500, hardness:5500, flammability:0, thermal_capacity:840, tool:20        # glass
+702 = density:7870, hardness:9000, flammability:0, conductivity:8000, tool:100           # iron
+703 = density:2700, hardness:7000, flammability:0, thermal_capacity:790, tool:40        # granite
 704 = density:800, hardness:500, flammability:2000, edible:10000, nutrition:3000   # apple
 705 = density:1000, hardness:0, flammability:3000, edible:10000, potency:8000, habit:2500   # poppy tincture
 706 = density:600, hardness:0, flammability:3000                              # flour
@@ -979,7 +980,7 @@ part_below = 3000                   # both this cool: they part
 716 = density:4200, hardness:4000, flammability:0, thermal_capacity:540     # copper ore
 717 = density:100, hardness:200, flammability:8000    # wheat, standing or in the sheaf
 713 = density:1800, hardness:800, flammability:0, thermal_capacity:900       # clay: the Vale's soil (Amendment A-42)
-718 = density:8960, hardness:3500, flammability:0, conductivity:9500        # copper (Amendment A-43)
+718 = density:8960, hardness:3500, flammability:0, conductivity:9500, tool:70        # copper (Amendment A-43)
 719 = density:300, hardness:100, flammability:9000    # charcoal
 720 = density:1000, hardness:300, flammability:500, edible:10000, nutrition:3000   # fresh fish (Amendment A-47)
 
@@ -1048,32 +1049,33 @@ part_below = 3000                   # both this cool: they part
 [deposits]
 # deposit = what each unit is made of and its size, how many ripen a day, the most it holds,
 # and how many it holds now
-3100 = made_of:704, size:4x4x8, per_day:20, cap:30, stock:6     # the apple tree
+3100 = made_of:704, size:4x4x8, per_day:20, cap:30, stock:6, rate:120, slots:2     # the apple tree: a personal node (A-49)
 3101 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the manor pantry, in the hall: what the steward brings from the mill (A-47)
 3102 = made_of:704, size:4x4x8, per_day:0, cap:6, stock:4     # a crate of apples in the cellar: what Gwen lays by (A-47)
 3103 = made_of:709, size:8x8x6, per_day:0, cap:8, stock:8     # the rider's provisions, in the cart
-3104 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bilberry patch on Highmoor
-3105 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a cranberry bog on Southfen
+3104 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bilberry patch on Highmoor
+3105 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a cranberry bog on Southfen
 3106 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the Heron's stores: what is left of them (A-47)
 3107 = made_of:710, size:10x4x4, per_day:0, cap:6, stock:4     # a barrel of smoked fish at the harbour gate: what is left (A-47)
 3108 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the farmhouse larder: what is left (A-47)
 3109 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the miller's loaves: no longer filling themselves (A-45)
-3110 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # brambles in the wood
-3111 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush at the foot of the Hill
-3112 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush in the west valley
-3113 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush in the east valley
-3114 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush on the ridgeline
-3115 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush below the cliff
-3116 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6     # a bush by the boulder
+3110 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # brambles in the wood
+3111 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush at the foot of the Hill
+3112 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush in the west valley
+3113 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush in the east valley
+3114 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush on the ridgeline
+3115 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush below the cliff
+3116 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush by the boulder
 123 = made_of:706, size:5x5x5, per_day:0, cap:20, stock:20     # the flour bin: twenty scoops, no longer filling themselves (A-45)
-# Worked with effort and a tool fit for them, renewing by their kind (Amendment A-41):
-3120 = made_of:715, size:6x6x5, per_day:0, cap:2000, stock:2000, renewal:nonrenewable, grade:6000, difficulty:30000    # an iron seam in the deep gallery
-3121 = made_of:716, size:6x6x5, per_day:0, cap:1000, stock:1000, renewal:nonrenewable, grade:4000, difficulty:20000    # a copper seam beside it, poorer
-3122 = made_of:700, size:50x8x8, per_day:1, cap:40, stock:30, renewal:threshold, floor:10, difficulty:15000, grows:400/1500/1000    # a stand of timber in the wood
-3123 = made_of:717, size:10x10x10, per_day:40, cap:200, stock:60, grows:500/2000/2000    # the wheat on the farm
+# Nodes worked with a tool fit for them, renewing by their kind (Amendments A-41, A-49): a rate
+# an hour for each worker with a good tool, and room for so many at once.
+3120 = made_of:715, size:6x6x5, per_day:0, cap:2000, stock:2000, renewal:nonrenewable, rate:12, slots:4    # an iron seam in the deep gallery
+3121 = made_of:716, size:6x6x5, per_day:0, cap:1000, stock:1000, renewal:nonrenewable, rate:8, slots:4    # a copper seam beside it, poorer
+3122 = made_of:700, size:50x8x8, per_day:1, cap:40, stock:30, renewal:threshold, floor:10, grows:400/1500/1000, rate:4, slots:3    # a stand of timber in the wood
+3123 = made_of:717, size:10x10x10, per_day:40, cap:200, stock:60, grows:500/2000/2000, rate:60, slots:6    # the wheat on the farm
 # Living stocks of fish (Amendment A-47): taken by hand, a net's worth at a time.
-3124 = made_of:720, size:15x5x5, per_day:30, cap:40, stock:20     # fish off the quay
-3125 = made_of:720, size:15x5x5, per_day:20, cap:30, stock:15     # fish in the Heron's nets
+3124 = made_of:720, size:15x5x5, per_day:30, cap:40, stock:20, rate:20, slots:3     # fish off the quay
+3125 = made_of:720, size:15x5x5, per_day:20, cap:30, stock:15, rate:20, slots:2     # fish in the Heron's nets
 
 # ---- Making (Amendment A-17) ---------------------------------------------------------------
 [recipes]

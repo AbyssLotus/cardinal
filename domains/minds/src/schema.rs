@@ -142,6 +142,8 @@ pub const STEP_CLAIM: i64 = 9;
 pub const STEP_DIG: i64 = 10;
 /// Mending a thing (Amendment A-45).
 pub const STEP_MEND: i64 = 11;
+/// Working a node until enough lies loose to take (Amendment A-49).
+pub const STEP_WORK: i64 = 12;
 
 /// What a consuming goal is for: the substance a craving wants (an entity reference). Absent for
 /// hunger, which any food meets.
@@ -223,6 +225,8 @@ pub const ACT_PICK: FactType = FactType::new("physical.act.pick");
 /// How many units to bring to hand from a deposit, at most — **Physical Reality's** intent
 /// (Amendment A-48).
 pub const ACT_PICK_UP_TO: FactType = FactType::new("physical.act.pick_up_to");
+/// What node to work — **Physical Reality's** intent, standing until cleared (Amendment A-49).
+pub const ACT_WORK: FactType = FactType::new("physical.act.work");
 /// What to put down (Appendix A, Ruling 16).
 pub const ACT_DROP: FactType = FactType::new("physical.act.drop");
 /// What recipe to make — **Economy's** intent (Appendix A, Ruling 17).
@@ -247,3 +251,8 @@ pub const BELIEF_INTEGRITY: FactType = FactType::new("info.belief.integrity");
 /// Whether the mind believes a thing is a fixture, not a piece to carry off (a fact about a
 /// pair).
 pub const BELIEF_FIXTURE: FactType = FactType::new("info.belief.fixture");
+/// How many units the mind believes lie loose at a node; present, it knows the deposit for a
+/// node (a fact about a pair; Amendment A-49).
+pub const BELIEF_LOOSE: FactType = FactType::new("info.belief.loose");
+/// How good a tool the mind believes a material makes (a fact about a pair; Amendment A-49).
+pub const BELIEF_TOOL_QUALITY: FactType = FactType::new("info.belief.tool_quality");

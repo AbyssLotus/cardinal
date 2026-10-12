@@ -27,6 +27,11 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::PHYS_WORKING_AT,
+    crate::schema::LOOSE,
+    crate::schema::TOOL_QUALITY,
+    crate::schema::RES_LOOSE,
+    crate::schema::PHYS_TOOL_QUALITY,
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
@@ -97,6 +102,8 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::LOOSE,
+    crate::schema::TOOL_QUALITY,
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
@@ -387,6 +394,11 @@ impl Perception {
                 None => {}
             }
             // How much a deposit holds, in whole units (Amendment A-15).
+            // And, at a node, what lies worked loose (Amendment A-49).
+            if let Some(loose) = int(view, FactKey::new(seen, crate::schema::RES_LOOSE)) {
+                let key = FactKey::pair(mind, crate::schema::LOOSE, seen);
+                self.mirror(view, ctx, out, key, Some(Value::Int(loose / 100)), "seen");
+            }
             if let Some(held) = int(view, FactKey::new(seen, RES_STOCK)) {
                 let units = Some(Value::Int(held / 100));
                 self.mirror(
@@ -478,6 +490,12 @@ impl Perception {
                 let key = FactKey::pair(mind, crate::schema::HARDNESS, m);
                 self.mirror(view, ctx, out, key, hard, "seen");
             }
+            // How good a tool it makes (Amendment A-49).
+            let quality = value(view, FactKey::new(m, crate::schema::PHYS_TOOL_QUALITY));
+            if quality.is_some() {
+                let key = FactKey::pair(mind, crate::schema::TOOL_QUALITY, m);
+                self.mirror(view, ctx, out, key, quality, "seen");
+            }
             let fed = value(view, FactKey::new(m, PHYS_NUTRITION));
             if fed.is_some() {
                 self.mirror(
@@ -490,18 +508,42 @@ impl Perception {
                 );
             }
         }
-        // What one picks from, one feels how much is left on, though too dark to see it: the
-        // step after the pick, and the step after its yield (Amendment A-18).
+        // What one picks from, digs, or works, one knows by feel, though too dark to see it: what
+        // it yields, where it is, how much is left in it, and, at a node, what lies worked loose
+        // (Amendments A-18, A-49) — for a pick, the steps after the pick and after its yield.
+        let mut felt: Vec<EntityId> = Vec::new();
         if let Some(picked) = view.read(FactKey::new(mind, PHYS_PICKED)) {
-            let fresh = view.tick() <= picked.provenance.tick + 1;
-            if let (Value::Entity(deposit), true) = (picked.value, fresh) {
-                // Seen, it is known already.
-                let held =
-                    int(view, FactKey::new(deposit, RES_STOCK)).filter(|_| !now.contains(&deposit));
-                if let Some(held) = held {
-                    let key = FactKey::pair(mind, STOCK, deposit);
-                    self.mirror(view, ctx, out, key, Some(Value::Int(held / 100)), "felt");
-                }
+            if let (Value::Entity(deposit), true) =
+                (picked.value, view.tick() <= picked.provenance.tick + 2)
+            {
+                felt.push(deposit);
+            }
+        }
+        if let Some(Value::Entity(node)) =
+            value(view, FactKey::new(mind, crate::schema::PHYS_WORKING_AT))
+        {
+            felt.push(node);
+        }
+        for deposit in felt {
+            // Seen, it is known already.
+            if now.contains(&deposit) {
+                continue;
+            }
+            if let Some(held) = int(view, FactKey::new(deposit, RES_STOCK)) {
+                let key = FactKey::pair(mind, STOCK, deposit);
+                self.mirror(view, ctx, out, key, Some(Value::Int(held / 100)), "felt");
+            }
+            if let Some(loose) = int(view, FactKey::new(deposit, crate::schema::RES_LOOSE)) {
+                let key = FactKey::pair(mind, crate::schema::LOOSE, deposit);
+                self.mirror(view, ctx, out, key, Some(Value::Int(loose / 100)), "felt");
+            }
+            if let Some(yields) = value(view, FactKey::new(deposit, RES_YIELD)) {
+                let key = FactKey::pair(mind, YIELDS, deposit);
+                self.mirror(view, ctx, out, key, Some(yields), "felt");
+            }
+            if let Some(place) = value(view, FactKey::new(deposit, PHYS_CONTAINED_IN)) {
+                let key = FactKey::pair(mind, PLACE_OF, deposit);
+                self.mirror(view, ctx, out, key, Some(place), "felt");
             }
         }
         // Lost sight of: stamp the belief with the last moment it was seen — then leave it be.

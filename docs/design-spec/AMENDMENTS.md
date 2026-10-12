@@ -2041,3 +2041,68 @@ not cross back to the city tier, since carrying things across the seam is not bu
 to see each go's yield.
 
 **Rationale.** `docs/audits/two-towns.md`, T1.
+
+## A-49 — Nodes: work as a rate (2026-10)
+
+**Edits:**
+- Vol. III Ch. 3 (deposits: nodes and stores; yield as a rate)
+- Vol. III Ch. 1 §1.9 (acts: working a node; digging; tool quality)
+- Vol. II Ch. 5 (minds: working a node before taking from it)
+- Appendix B (Ashford: rates, room, tool qualities)
+
+**Change.** The user's proposal: a deposit is a building where every person with a tool inside
+makes P × (x × t) resources, P the people, x the base amount, t the quality of their tool.
+- **Nodes and stores.** A deposit that declares a rate (`rate:`, units an hour) is a node: work
+  turns its stock into something to take. One that does not is a store: what it holds is taken as
+  it is, by hand.
+  - Nodes: an ore seam, a quarry pit, a stand of timber, a wheat field, an apple tree.
+  - Stores: a larder, a flour bin, a pantry.
+  - A node is personal or industrial only by its size and its room for workers (`slots:`): a
+    lone tree has room for two pickers, a seam for four.
+- **Working a node** (`physical.act.work`). A decider sets a body to work a node, once. The
+  intent stands until cleared, or until Physical refuses it:
+  - out of reach (or not in it, for a node that is a place);
+  - with no hand or tool fit for what the node yields.
+
+  While it stands, Physical reports the node the body works (`physical.body.working_at`) and the
+  quality of what it works with (`physical.body.work_quality`), written when they change.
+- **Tool quality** (`tool:`, a material's property, in hundredths). A tool works a node at its
+  quality, if it is no softer than the stuff (A-41). A bare hand works soft stuff at the world's
+  `hand_tool_quality`. A thing of a material that is no tool does not work at all.
+  - Ashford: iron 100, copper 70, granite 40, timber 30, glass 20; a hand 50.
+- **The rate.** Every tick, each node's workers, up to its slots (the lower ids first), each
+  work x × t for the tick's length, dithered. That many hundredths of a unit leave its stock and
+  lie worked loose at the node (`resources.loose`), a quantity, as much as the stock holds. With
+  equal tools it is P × x.
+- **Taking.** Taking from a node takes from its loose pile, by hand, a handful a go (A-48), with
+  no work and no tool. Taking from a store takes from its stock.
+- **Digging only breaks ground** (A-42). The pit it opens is a node, at the quarry's rate (now
+  `units an hour`, in place of the work each unit took), with room for two.
+- **Wear by the hour** (A-46). A tool loses `tool_wear` an hour of work on stuff as hard as
+  itself, less in proportion for softer stuff. Ashford: 2% an hour, so iron on ore lasts some 75
+  hours. (Per go, a tool worked without pause wore out in forty minutes.)
+- **Minds.**
+  - A mind knows a deposit for a node by believing its loose pile (`info.belief.loose`), seen or
+    felt.
+  - Getting from a node with too little loose to take, and more in it, it works it — one
+    decision — and stays until enough lies loose, then stops and takes it.
+  - It fetches a tool first for a node whose stuff is hard. It needs none to take from a store
+    or a pile.
+  - It believes how good a tool a material makes (`info.belief.tool_quality`), and takes up only
+    what is a tool at all.
+- **Superseded:** A-41's blow-by-blow effort — strength, a tool's weight, grade, difficulty, and
+  the work toward each unit — for taking from deposits. Strength still lands blows (A-27).
+
+**In Ashford** (restated: `extract.rs`, `quarry.rs`, `chains.rs`, `wear.rs`, `work_time.rs`,
+`things.rs`, `making.rs`):
+- An hour with the hammer works twelve lumps of ore loose; a granite chisel, four; the two
+  together, sixteen; with room for only one at the seam, twelve.
+- Ore is too hard for a hand: work is refused.
+- An hour at the seam works the same at one-minute and ten-minute ticks. An hour at the apple
+  tree by hand works sixty apples at one-minute ticks, and within one of that at five-second
+  ticks.
+- Digging at the mine mouth breaks ground; an hour works six blocks from the pit. Clay comes by
+  hand, a spadeful every two minutes.
+- An hour of work wears the hammer about 1.33% on ore and 0.67% on timber.
+
+**Rationale.** `docs/audits/nodes.md`.

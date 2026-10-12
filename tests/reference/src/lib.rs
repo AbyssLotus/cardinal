@@ -212,6 +212,7 @@ const FRONT_DOOR_WRITES: &[FactType] = &[
     physical::schema::ACT_CONSUME,
     physical::schema::ACT_PICK,
     physical::schema::ACT_PICK_UP_TO,
+    physical::schema::ACT_WORK,
     physical::schema::ACT_STRIKE,
     physical::schema::ACT_IGNITE,
     physical::schema::ACT_MEND,
@@ -452,6 +453,20 @@ impl City {
     /// tick, for one unit at most (Amendment A-48).
     pub fn pick(&mut self, who: u64, deposit: u64) -> &mut Self {
         self.pick_up_to(who, deposit, 1)
+    }
+
+    /// Ask `who` to work `node` (Amendment A-49): standing until stopped, or refused.
+    pub fn work(&mut self, who: u64, node: u64) -> &mut Self {
+        self.order(who, physical::schema::ACT_WORK, Value::Entity(e(node)));
+        self
+    }
+
+    /// Ask `who` to stop working.
+    pub fn stop_work(&mut self, who: u64) -> &mut Self {
+        self.orders
+            .borrow_mut()
+            .push((e(who), physical::schema::ACT_WORK, Change::Tombstone));
+        self
     }
 
     /// Ask `who` to work at `deposit` for a tick, for at most `units` (Amendment A-48).

@@ -1,17 +1,14 @@
-//! Taking from deposits (Vol. III Ch. 3; Amendment A-41): what is hard is worked only with a tool
-//! no softer than it, go after go, until a unit comes away — sooner for a stronger arm and a
-//! richer seam. Ore never regrows; timber felled below its floor never regrows either; wheat grows
-//! only when it is warm and the ground is wet; a spring refills.
+//! Working nodes (Vol. III Ch. 3; Amendments A-41, A-49): what is hard is worked only with a tool
+//! no softer than it; a node is worked at its rate for each worker, by the quality of their tool,
+//! as many as it has room for, into a pile taken from by hand. Ore never regrows; timber felled
+//! below its floor never regrows either; wheat grows only when it is warm and the ground is wet;
+//! a spring refills.
 
-use kernel::fact::FactKey;
-use kernel::system::CommittedView;
-use kernel::value::Value;
-use packages::model::PositionSpec;
+use packages::model::{BodySpec, MadeOfSpec, PositionSpec};
 use packages::WorldPackage;
-use physical::schema::CONTAINED_IN;
 use reference::id::*;
-use reference::{e, with_tick_seconds, without_minds, City};
-use resources::schema::{COLLAPSED, STOCK, UNIT};
+use reference::{with_tick_seconds, without_minds, City};
+use resources::schema::{COLLAPSED, LOOSE, STOCK, UNIT};
 
 const IRON_SEAM: u64 = 3120;
 const TIMBER: u64 = 3122;
@@ -63,18 +60,41 @@ fn stock(city: &City, deposit: u64) -> i64 {
     city.int(deposit, STOCK).unwrap_or(0) / UNIT
 }
 
-/// How many picks `who` takes at `deposit` before a unit comes away (at most 50), each judged
-/// before the next. A pick is a tick's work (Amendment A-48): at five-second ticks, one blow.
-fn goes_for_one(city: &mut City, who: u64, deposit: u64) -> u32 {
-    let before = stock(city, deposit);
-    for go in 1..=50 {
-        city.pick(who, deposit);
-        city.run(4);
-        if stock(city, deposit) < before {
-            return go;
-        }
-    }
-    51
+fn loose(city: &City, node: u64) -> i64 {
+    city.int(node, LOOSE).unwrap_or(0) / UNIT
+}
+
+/// `who` works `node` for `ticks` ticks, then stops (Amendment A-49).
+fn work_for(city: &mut City, who: u64, node: u64, ticks: u64) {
+    city.work(who, node);
+    city.run(ticks);
+    city.stop_work(who);
+    city.run(3);
+}
+
+/// A granite chisel in `who`'s hand: a poor tool, quality 40, but harder than ore.
+fn chisel(pkg: &mut WorldPackage, who: u64) {
+    let id = 9_300;
+    pkg.containment.push(packages::model::ContainmentSpec {
+        child_id: id,
+        parent_id: who,
+    });
+    pkg.positions.push(PositionSpec {
+        entity_id: id,
+        x: 0,
+        y: 0,
+        z: Some(0),
+    });
+    pkg.bodies.push(BodySpec {
+        entity_id: id,
+        half_width: 2,
+        half_depth: 2,
+        height: 15,
+    });
+    pkg.made_of.push(MadeOfSpec {
+        object_id: id,
+        material_id: 703,
+    });
 }
 
 #[test]
@@ -82,44 +102,59 @@ fn bare_hands_cannot_work_iron_ore_and_a_hammer_can() {
     let mut pkg = ashford();
     stand(&mut pkg, CAROL, GALLERY, [300, 80], false);
     let mut city = City::from(pkg);
-    city.pick(CAROL, IRON_SEAM);
-    city.run(2);
+    city.work(CAROL, IRON_SEAM);
+    city.run(3);
     assert_eq!(
         city.refused(CAROL),
         Some(IRON_SEAM),
         "ore is too hard for a hand"
     );
-    // With the hammer — iron, harder than the ore — a few blows bring a lump away.
-    let mut pkg = at_ticks(5);
+    // With the hammer — iron, harder than the ore, a tool of quality 100 — an hour works the
+    // seam's rate loose: twelve lumps, out of the seam and onto the pile.
+    let mut pkg = ashford();
     stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
     let mut city = City::from(pkg);
-    let goes = goes_for_one(&mut city, CAROL, IRON_SEAM);
-    assert!((2..=20).contains(&goes), "{goes} blows");
-    assert_eq!(stock(&city, IRON_SEAM), 1_999);
+    work_for(&mut city, CAROL, IRON_SEAM, 60);
+    assert_eq!(loose(&city, IRON_SEAM), 12);
+    assert_eq!(stock(&city, IRON_SEAM), 1_988);
 }
 
 #[test]
-fn a_stronger_arm_works_faster_and_a_richer_seam_too() {
-    // At five-second ticks, a pick is a blow (Amendment A-48).
-    let goes = |who: u64, grade: i64| {
-        let mut pkg = at_ticks(5);
-        stand(&mut pkg, who, GALLERY, [300, 80], true);
+fn a_better_tool_works_faster_and_more_hands_up_to_the_room() {
+    // An hour at the seam: the hammer works twelve lumps; a granite chisel, a poorer tool (40),
+    // four; the two together sixteen. With room for only one at the seam, only Carol counts.
+    let hour = |hammer: bool, chiseler: Option<u64>, slots: i64| {
+        let mut pkg = ashford();
+        stand(&mut pkg, CAROL, GALLERY, [300, 80], hammer);
+        if !hammer {
+            chisel(&mut pkg, CAROL);
+        }
+        if let Some(who) = chiseler {
+            stand(&mut pkg, who, GALLERY, [300, -60], false);
+            chisel(&mut pkg, who);
+        }
         pkg.deposits
             .iter_mut()
             .find(|d| d.id == IRON_SEAM)
             .unwrap()
-            .grade = Some(grade);
+            .slots = Some(slots);
         let mut city = City::from(pkg);
-        goes_for_one(&mut city, who, IRON_SEAM)
+        city.work(CAROL, IRON_SEAM);
+        if let Some(who) = chiseler {
+            city.work(who, IRON_SEAM);
+        }
+        city.run(60);
+        city.stop_work(CAROL);
+        if let Some(who) = chiseler {
+            city.stop_work(who);
+        }
+        city.run(3);
+        loose(&city, IRON_SEAM)
     };
-    let carol = goes(CAROL, 6_000);
-    let erin = goes(ERIN, 6_000);
-    assert!(carol < erin, "Carol {carol} blows, Erin {erin}");
-    let poor = goes(CAROL, 3_000);
-    assert!(
-        poor >= 2 * carol - 1,
-        "half the grade, twice the work: {poor} against {carol}"
-    );
+    assert_eq!(hour(true, None, 4), 12, "the hammer");
+    assert_eq!(hour(false, None, 4), 4, "the chisel");
+    assert_eq!(hour(true, Some(ERIN), 4), 16, "both");
+    assert_eq!(hour(true, Some(ERIN), 1), 12, "room for one");
 }
 
 #[test]
@@ -127,42 +162,25 @@ fn ore_never_regrows() {
     let mut pkg = at_ticks(600);
     stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
     let mut city = City::from(pkg);
-    goes_for_one(&mut city, CAROL, IRON_SEAM);
+    work_for(&mut city, CAROL, IRON_SEAM, 6);
+    assert_eq!(stock(&city, IRON_SEAM), 1_988, "an hour's work");
     city.run(3 * 144);
-    assert_eq!(stock(&city, IRON_SEAM), 1_999, "three days on");
+    assert_eq!(stock(&city, IRON_SEAM), 1_988, "three days on");
 }
 
 #[test]
 fn timber_felled_below_its_floor_never_regrows() {
-    // The stand regrows a log a day in spring, down to its floor of ten. Felled to nine, it is
-    // spent for good.
-    let after_felling = |logs: u32| {
+    // The stand regrows a log a day in spring, down to its floor of ten. Felled to ten, it
+    // regrows; felled to nine, it is spent for good. (Worked at six logs an hour with the hammer:
+    // a log a ten-minute tick.)
+    let after_felling = |logs: u64| {
         let mut pkg = at_ticks(600);
         stand(&mut pkg, CAROL, WOOD, [500, 640], true);
-        pkg.deposits
-            .iter_mut()
-            .find(|d| d.id == TIMBER)
-            .unwrap()
-            .stock = 11;
+        let stand_of = pkg.deposits.iter_mut().find(|d| d.id == TIMBER).unwrap();
+        stand_of.stock = 11;
+        stand_of.rate = Some(6);
         let mut city = City::from(pkg);
-        for _ in 0..logs {
-            assert!(goes_for_one(&mut city, CAROL, TIMBER) <= 50);
-            // Put the log down, so the next one is counted afresh.
-            let log = city
-                .store()
-                .entities_with(CONTAINED_IN)
-                .into_iter()
-                .find(|t| {
-                    city.store()
-                        .read(FactKey::new(*t, CONTAINED_IN))
-                        .map(|f| f.value)
-                        == Some(Value::Entity(e(CAROL)))
-                        && *t != e(HAMMER)
-                })
-                .unwrap();
-            city.drop_(CAROL, log.raw());
-            city.run(2);
-        }
+        work_for(&mut city, CAROL, TIMBER, logs);
         let felled = stock(&city, TIMBER);
         city.run(3 * 144);
         (
@@ -214,7 +232,8 @@ fn wheat_grows_when_it_is_warm_and_wet() {
 
 #[test]
 fn a_flowing_deposit_refills() {
-    // Brambles declared to flow, as a spring does: picked bare, they are back to their full
+    // Brambles declared to flow, as a spring does: worked two minutes by hand — a handful a
+    // minute, a hand being half a good tool — they hold two fewer, and are back to their full
     // eight at the next renewal.
     let mut pkg = ashford();
     stand(&mut pkg, CAROL, WOOD, [60, 80], false);
@@ -224,9 +243,10 @@ fn a_flowing_deposit_refills() {
         .unwrap()
         .renewal = Some(4);
     let mut city = City::from(pkg);
-    city.pick(CAROL, BRAMBLES);
-    city.run(3);
-    assert_eq!(stock(&city, BRAMBLES), 5);
+    let before = stock(&city, BRAMBLES);
+    work_for(&mut city, CAROL, BRAMBLES, 2);
+    assert_eq!(loose(&city, BRAMBLES), 2);
+    assert!(stock(&city, BRAMBLES) < 8, "worked down from {before}");
     city.run(60);
     assert_eq!(stock(&city, BRAMBLES), 8);
 }

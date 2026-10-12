@@ -122,6 +122,23 @@ pub const GROUND: FactType = FactType::new("info.belief.ground");
 /// about a pair. Absent: whole, as far as it knows.
 pub const INTEGRITY: FactType = FactType::new("info.belief.integrity");
 
+/// How many units the holder believes lie worked loose at a node (Amendment A-49): a fact about
+/// a pair. Present, the holder knows the deposit for a node, to be worked before taken from.
+pub const LOOSE: FactType = FactType::new("info.belief.loose");
+
+/// How good a tool the holder believes a material makes, in hundredths (Amendment A-49): a fact
+/// about a pair, learned by seeing things made of it.
+pub const TOOL_QUALITY: FactType = FactType::new("info.belief.tool_quality");
+
+/// The node a body is working — **Physical Reality's** (Amendment A-49).
+pub const PHYS_WORKING_AT: FactType = FactType::new("physical.body.working_at");
+
+/// What lies worked loose at a node — **Resources'** (Amendment A-49).
+pub const RES_LOOSE: FactType = FactType::new("resources.loose");
+
+/// How good a tool a material makes — **Physical Reality's** (Amendment A-49).
+pub const PHYS_TOOL_QUALITY: FactType = FactType::new("physical.material.tool_quality");
+
 /// Whether the holder believes a thing is a fixture (Amendment A-45): solid, a body in the way,
 /// not a piece to carry off and use. A fact about a pair, written only for what is one.
 pub const FIXTURE: FactType = FactType::new("info.belief.fixture");
@@ -129,6 +146,8 @@ pub const FIXTURE: FactType = FactType::new("info.belief.fixture");
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
     HARDNESS,
+    LOOSE,
+    TOOL_QUALITY,
     FIXTURE,
     WALLED,
     GROUND,

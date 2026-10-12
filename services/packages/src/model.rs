@@ -102,7 +102,7 @@ pub struct WorldPackage {
     pub ground: Vec<(u64, u64)>,
     /// What a pit dug in ground of a material holds (Amendment A-42): `(material, units, unit
     /// size, work per unit)`.
-    pub quarries: Vec<(u64, i64, [i64; 3], i64)>,
+    pub quarries: Vec<(u64, i64, [i64; 3], i64)>, // (material, units, unit size, rate an hour)
     /// The world's water (Amendment A-39): ponds, rivers, and the sea.
     pub waters: Vec<WaterSpec>,
     /// Which water each pond or river flows on into: `(from, to)`.
@@ -289,6 +289,9 @@ pub enum MaterialProperty {
     Habit,
     /// How much a unit feeds a body, 0..=10000 (Amendment A-16).
     Nutrition,
+    /// How good a tool made of it is, in hundredths: 100 works a node at its rate
+    /// (Amendment A-49).
+    ToolQuality,
 }
 
 /// One material the world defines (Vol. III Ch. 1 §1.9): a material entity and the properties
@@ -519,9 +522,12 @@ pub struct PhysicalRules {
     pub bare_hand_hardness: i64,
     /// How far to either side of a digger a pit is broken, centimetres (Amendment A-42).
     pub pit_half_width_cm: i64,
-    /// What a go of work costs the tool that does it, hundredths of a percent of its integrity,
-    /// working stuff as hard as itself (Amendment A-46).
+    /// What an hour of work costs the tool that does it, hundredths of a percent of its
+    /// integrity, working stuff as hard as itself (Amendments A-46, A-49).
     pub tool_wear: i64,
+    /// How good a bare hand is as a tool, where the stuff is soft enough for one, in hundredths
+    /// (Amendment A-49).
+    pub hand_tool_quality: i64,
     /// How long one go of work takes, seconds: a blow, a handful, a spadeful (Amendment A-48).
     pub go_seconds: i64,
 }
@@ -595,10 +601,11 @@ pub struct DepositSpec {
     pub renewal: Option<i64>,
     /// The units below which a threshold deposit collapses.
     pub floor: Option<i64>,
-    /// Its grade, in hundredths of a percent.
-    pub grade: Option<i64>,
-    /// The work each unit takes at full grade.
-    pub difficulty: Option<i64>,
+    /// Units a worker with a tool of quality 100 works loose in an hour (Amendment A-49): given,
+    /// the deposit is a node, worked into a pile; absent, a store, taken from as it is.
+    pub rate: Option<i64>,
+    /// How many work a node at once (Amendment A-49); absent, one.
+    pub slots: Option<i64>,
     /// That it grows as living things do: `[from, full, water]`.
     pub grows: Option<[i64; 3]>,
 }

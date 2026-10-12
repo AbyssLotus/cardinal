@@ -46,6 +46,12 @@ pub fn property(view: &dyn CommittedView, material: EntityId, property: FactType
         .and_then(|f| f.value.as_int())
 }
 
+/// How good a tool made of a material is, in hundredths (Amendment A-49)
+/// ([`crate::schema::MATERIAL_TOOL_QUALITY`]); absent, it is no tool.
+pub fn tool_quality(view: &dyn CommittedView, material: EntityId) -> Option<i64> {
+    property(view, material, crate::schema::MATERIAL_TOOL_QUALITY)
+}
+
 /// A material's density, in kg/m³ ([`crate::schema::MATERIAL_DENSITY`]).
 pub fn density(view: &dyn CommittedView, material: EntityId) -> Option<i64> {
     property(view, material, MATERIAL_DENSITY)

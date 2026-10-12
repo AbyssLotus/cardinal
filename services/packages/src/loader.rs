@@ -381,6 +381,7 @@ pub fn physical_config(package: &WorldPackage) -> PhysicalConfig {
             bare_hand_hardness: r.bare_hand_hardness,
             tool_wear: r.tool_wear,
             go_seconds: r.go_seconds,
+            hand_quality: r.hand_tool_quality,
         },
         pit_half_width_cm: r.pit_half_width_cm,
         wreckage_height_cm: r.wreckage_height_cm,
@@ -988,12 +989,12 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
     // what it bears and how much (Amendment A-16).
     if has_resources {
         // What a pit dug in each ground holds (Amendment A-42).
-        for &(material, units, size, work) in &package.quarries {
+        for &(material, units, size, rate) in &package.quarries {
             let material = EntityId::from_raw(material);
             for (fact, v) in [
                 (resources::schema::QUARRY_RESERVE, Value::Int(units)),
                 (resources::schema::QUARRY_SIZE, Value::Vec3(size)),
-                (resources::schema::QUARRY_DIFFICULTY, Value::Int(work)),
+                (resources::schema::QUARRY_RATE, Value::Int(rate)),
             ] {
                 store.seed(FactKey::new(material, fact), seeded(v));
             }
@@ -1013,13 +1014,19 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
             ] {
                 store.seed(FactKey::new(deposit, fact), seeded(v));
             }
-            // How it renews, how poor it is, how hard it is to work, and how it grows (A-41).
+            // How it renews and grows (A-41); and, for a node, its rate, its room for workers,
+            // and its pile, empty to begin with (A-49).
+            let node = d.rate.is_some();
             for (fact, v) in [
                 (resources::schema::RENEWAL, d.renewal.map(Value::Int)),
                 (resources::schema::FLOOR, d.floor.map(Value::Int)),
-                (resources::schema::GRADE, d.grade.map(Value::Int)),
-                (resources::schema::DIFFICULTY, d.difficulty.map(Value::Int)),
                 (resources::schema::GROWS, d.grows.map(Value::Vec3)),
+                (resources::schema::RATE, d.rate.map(Value::Int)),
+                (
+                    resources::schema::SLOTS,
+                    node.then(|| Value::Int(d.slots.unwrap_or(1))),
+                ),
+                (resources::schema::LOOSE, node.then_some(Value::Int(0))),
             ] {
                 if let Some(v) = v {
                     store.seed(FactKey::new(deposit, fact), seeded(v));
@@ -1309,15 +1316,26 @@ fn starting_knowledge(
             let units = Value::Int(held / resources::schema::UNIT);
             out.push((FactKey::pair(mind, info::STOCK, thing), units));
         }
+        // A node's pile (Amendment A-49).
+        if let Some(loose) = store
+            .read(FactKey::new(thing, resources::schema::LOOSE))
+            .and_then(|f| f.value.as_int())
+        {
+            let units = Value::Int(loose / resources::schema::UNIT);
+            out.push((FactKey::pair(mind, info::LOOSE, thing), units));
+        }
         for m in store.read_all(FactKey::new(thing, MADE_OF)) {
             out.push((FactKey::pair(mind, info::MADE_OF, thing), m.value));
             if let Value::Entity(material) = m.value {
                 if let Some(fed) = read(material, physical::schema::MATERIAL_NUTRITION) {
                     out.push((FactKey::pair(mind, info::NUTRITION, material), fed));
                 }
-                // How hard it is (Amendment A-45).
+                // How hard it is (Amendment A-45), and how good a tool it makes (A-49).
                 if let Some(hard) = read(material, physical::schema::MATERIAL_HARDNESS) {
                     out.push((FactKey::pair(mind, info::HARDNESS, material), hard));
+                }
+                if let Some(q) = read(material, physical::schema::MATERIAL_TOOL_QUALITY) {
+                    out.push((FactKey::pair(mind, info::TOOL_QUALITY, material), q));
                 }
             }
         }
@@ -1414,6 +1432,7 @@ fn material_fact(property: MaterialProperty) -> FactType {
     match property {
         MaterialProperty::Density => MATERIAL_DENSITY,
         MaterialProperty::Hardness => MATERIAL_HARDNESS,
+        MaterialProperty::ToolQuality => physical::schema::MATERIAL_TOOL_QUALITY,
         MaterialProperty::ThermalCapacity => MATERIAL_THERMAL_CAPACITY,
         MaterialProperty::Flammability => MATERIAL_FLAMMABILITY,
         MaterialProperty::Conductivity => MATERIAL_CONDUCTIVITY,

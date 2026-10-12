@@ -150,6 +150,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut bare_hand_hardness: Option<i64> = None;
     let mut pit_half_width_cm: Option<i64> = None;
     let mut tool_wear: Option<i64> = None;
+    let mut hand_tool_quality: Option<i64> = None;
     let mut go_seconds: Option<i64> = None;
     let mut storms: Vec<(u64, i64, i64, i64)> = Vec::new();
     let mut latitudes: Vec<(u64, i64)> = Vec::new();
@@ -461,6 +462,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "bare_hand_hardness" => bare_hand_hardness = Some(parse_num(value, line_no)?),
                 "pit_half_width_cm" => pit_half_width_cm = Some(parse_num(value, line_no)?),
                 "tool_wear" => tool_wear = Some(parse_num(value, line_no)?),
+                "hand_tool_quality" => hand_tool_quality = Some(parse_num(value, line_no)?),
                 "go_seconds" => go_seconds = Some(parse_num(value, line_no)?),
                 other => {
                     return Err(ParseError::at(
@@ -765,11 +767,11 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 ground.push((parse_num(key, line_no)?, parse_num(value, line_no)?));
             }
             "quarry" => {
-                // material = units a pit holds, unit size XxYxZ, work per unit (Amendment A-42)
+                // material = units a pit holds, unit size XxYxZ, units an hour (A-42, A-49)
                 let material: u64 = parse_num(key, line_no)?;
                 let parts: Vec<&str> = value.split(',').map(str::trim).collect();
                 let [units, size, work] = parts[..] else {
-                    return Err(ParseError::at(line_no, "a quarry is units, XxYxZ, work"));
+                    return Err(ParseError::at(line_no, "a quarry is units, XxYxZ, rate"));
                 };
                 let dims = size
                     .split('x')
@@ -1248,6 +1250,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         bare_hand_hardness: require(bare_hand_hardness, "rules.physical.bare_hand_hardness")?,
         pit_half_width_cm: require(pit_half_width_cm, "rules.physical.pit_half_width_cm")?,
         tool_wear: require(tool_wear, "rules.physical.tool_wear")?,
+        hand_tool_quality: require(hand_tool_quality, "rules.physical.hand_tool_quality")?,
         go_seconds: require(go_seconds, "rules.physical.go_seconds")?,
     };
     let minds_rules = match (
@@ -1494,8 +1497,9 @@ fn parse_deposit(id: u64, value: &str, line_no: usize) -> Result<DepositSpec, Pa
                 })
             }
             "floor" => extra.floor = Some(parse_num(v.trim(), line_no)?),
-            "grade" => extra.grade = Some(parse_num(v.trim(), line_no)?),
-            "difficulty" => extra.difficulty = Some(parse_num(v.trim(), line_no)?),
+            // A node's rate an hour, and how many work it at once (Amendment A-49).
+            "rate" => extra.rate = Some(parse_num(v.trim(), line_no)?),
+            "slots" => extra.slots = Some(parse_num(v.trim(), line_no)?),
             "grows" => {
                 let parts = v
                     .trim()
@@ -1806,6 +1810,7 @@ fn parse_material_properties(
             "potency" => MaterialProperty::Potency,
             "habit" => MaterialProperty::Habit,
             "nutrition" => MaterialProperty::Nutrition,
+            "tool" => MaterialProperty::ToolQuality,
             other => {
                 return Err(ParseError::at(
                     line_no,
@@ -2060,6 +2065,7 @@ ice_bears_mm = 80
 bare_hand_hardness = 1000
 pit_half_width_cm = 100
 tool_wear = 0
+hand_tool_quality = 50
 go_seconds = 5
 [regions]
 1 = 1500

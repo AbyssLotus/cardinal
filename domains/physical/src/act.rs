@@ -22,9 +22,9 @@ use crate::schema::{
     ACT_OPEN, ACT_PICK, ACT_PUSH, ACT_REFUSED, ACT_STRIKE, ACT_TAKE, BODY_SIZE, BROKEN, BURNING,
     CONSUMED, CONTAINED_IN, ENCLOSED, FALL_HEIGHT, HAS_PORTAL, HEADING, IMPACT, INTEGRITY,
     LEADS_TO, MADE_OF, MATERIAL_DENSITY, MATERIAL_EDIBLE, MATERIAL_FLAMMABILITY, MATERIAL_HARDNESS,
-    MOBILE, MOTION_END, MOTION_START, MOTION_TARGET, OPAQUE, PERCENT_FULL, PICKED, PICK_EFFORT,
-    PORTAL_FAR_SIDE, PORTAL_OPEN, POSITION, SOLID, STRENGTH, TERRAIN_SAMPLE, TERRAIN_SPACING,
-    WHOLE_SHAPE, YIELD_MADE_OF,
+    MOBILE, MOTION_END, MOTION_START, MOTION_TARGET, OPAQUE, PERCENT_FULL, PICKED, PORTAL_FAR_SIDE,
+    PORTAL_OPEN, POSITION, SOLID, STRENGTH, TERRAIN_SAMPLE, TERRAIN_SPACING, WHOLE_SHAPE,
+    YIELD_MADE_OF,
 };
 use crate::space::{far_side, local_position, portal_destination};
 use crate::terrain::is_true;
@@ -40,6 +40,11 @@ use std::collections::BTreeMap;
 const ARRIVAL_GAP_CM: i64 = 5;
 
 const ACT_READS: &[FactType] = &[
+    crate::schema::ACT_WORK,
+    crate::schema::WORKING_AT,
+    crate::schema::WORK_QUALITY,
+    crate::schema::RESOURCE_RATE,
+    crate::schema::MATERIAL_TOOL_QUALITY,
     crate::schema::ACT_PICK_UP_TO,
     crate::schema::YIELD_SIZE,
     crate::schema::MEND_MATERIAL,
@@ -97,6 +102,7 @@ const ACT_READS: &[FactType] = &[
     WHOLE_SHAPE,
 ];
 const ACT_WRITES: &[FactType] = &[
+    crate::schema::ACT_WORK,
     crate::schema::PICK_GOES,
     crate::schema::PICK_ROOM,
     crate::schema::ACT_PICK_UP_TO,
@@ -104,7 +110,8 @@ const ACT_WRITES: &[FactType] = &[
     crate::schema::ACT_DIG,
     crate::schema::PIT,
     MADE_OF,
-    PICK_EFFORT,
+    crate::schema::WORKING_AT,
+    crate::schema::WORK_QUALITY,
     ACT_PUSH,
     ACT_MEND,
     IMPACT,
@@ -197,13 +204,16 @@ pub struct StrikeRules {
     /// The hardest material a bare hand works (Amendment A-41): fruit, soil. Anything harder is
     /// taken only with a tool no softer than it.
     pub bare_hand_hardness: i64,
-    /// What a go of work costs the tool that does it, in hundredths of a percent of its
-    /// integrity, when the stuff worked is as hard as the tool (Amendment A-46); less, in
+    /// What an hour of work costs the tool that does it, in hundredths of a percent of its
+    /// integrity, when the stuff worked is as hard as the tool (Amendments A-46, A-49); less, in
     /// proportion, for softer stuff.
     pub tool_wear: i64,
     /// How long one go of work takes, in seconds: a blow, a handful, a spadeful (Amendment A-48).
     /// Work is done for the tick's length, as many goes as fit.
     pub go_seconds: i64,
+    /// How good a bare hand is as a tool, where the stuff is soft enough for one, in hundredths
+    /// (Amendment A-49).
+    pub hand_quality: i64,
 }
 
 /// A tool a go of work is done with, and how hard it is (Amendment A-46); `None`, a bare hand.
@@ -413,9 +423,13 @@ impl Act {
             return Vec::new();
         };
         let mut rng = ctx.rng(tool.raw() ^ (1 << 63));
+        // The goes' time, at the world's rate an hour (Amendment A-49).
         let worn = kernel::fixed::div_dither(
-            self.strike.tool_wear as i128 * worked.max(0) as i128 * goes.max(0) as i128,
-            hard.max(1) as i128,
+            self.strike.tool_wear as i128
+                * worked.max(0) as i128
+                * goes.max(0) as i128
+                * self.strike.go_seconds.max(1) as i128,
+            hard.max(1) as i128 * 3_600,
             &mut rng,
         ) as i64;
         if worn <= 0 {
@@ -545,64 +559,49 @@ impl Act {
         tools.chain(std::iter::once(hand)).max().unwrap_or(0) as i64
     }
 
-    /// How hard `body` works `deposit` with one go (Amendment A-41): the hardest blow it can land
-    /// with what is fit for what the deposit yields — a tool no softer than it, or a bare hand if
-    /// it is soft enough — or `None` if it has nothing fit.
-    fn working_effort(
-        &self,
-        view: &dyn CommittedView,
-        body: EntityId,
-        deposit: EntityId,
-    ) -> Option<(i64, Tool, i64)> {
-        let yields = match view
+    /// How hard what `deposit` yields is (Amendment A-41): what a tool working it must match.
+    fn yield_hardness(view: &dyn CommittedView, deposit: EntityId) -> i64 {
+        match view
             .read(FactKey::new(deposit, YIELD_MADE_OF))
             .map(|f| f.value)
         {
             Some(Value::Entity(m)) => crate::materials::hardness(view, m).unwrap_or(0),
             _ => crate::materials::structural_hardness(view, deposit).unwrap_or(0),
-        };
-        self.effort_on(view, body, yields)
-            .map(|(effort, tool)| (effort, tool, yields))
+        }
     }
 
-    /// How hard `body` works a material `yields` hard with one go, and what with: the hardest
-    /// blow it lands with a tool no softer than it — the lower id among equals — or a bare hand if
-    /// it is soft enough and lands as hard; or `None`.
-    fn effort_on(
+    /// What `body` works stuff `worked` hard with, and how well (Amendment A-49): the best of a
+    /// bare hand — where the stuff is no harder than a hand works — and the tools it holds that
+    /// are no softer than the stuff and are tools at all, by their material's quality; the lower
+    /// id among equals, and the hand before a tool as good. `None` if it has nothing fit.
+    fn work_tool(
         &self,
         view: &dyn CommittedView,
         body: EntityId,
-        yields: i64,
+        worked: i64,
     ) -> Option<(i64, Tool)> {
-        let strength = view
-            .read(FactKey::new(body, STRENGTH))
-            .and_then(|f| f.value.as_int())
-            .unwrap_or(0)
-            .max(0) as i128;
         let r = &self.strike;
-        let mut best: Option<(i128, Tool)> = (yields <= r.bare_hand_hardness)
-            .then_some((strength * r.hand_percent as i128 / 100, None));
+        let mut best: Option<(i64, Tool)> =
+            (worked <= r.bare_hand_hardness).then_some((r.hand_quality, None));
         let mut held = crate::nearby::contents(view, body);
         held.sort_unstable();
         for tool in held {
-            let (Some(hard), Some(grams)) = (
-                crate::materials::structural_hardness(view, tool),
-                crate::materials::weight_g(view, tool),
-            ) else {
+            let Some(hard) = crate::materials::structural_hardness(view, tool) else {
                 continue;
             };
-            if hard < yields {
+            if hard < worked {
                 continue;
             }
-            let swung = (strength
-                * (r.hand_percent as i128 * 1000 + r.tool_percent_per_kg as i128 * grams as i128)
-                / 100_000)
-                .min(hard as i128);
-            if best.map_or(true, |(b, _)| swung > b) {
-                best = Some((swung, Some((tool, hard))));
+            let quality = crate::materials::materials_of(view, tool)
+                .into_iter()
+                .filter_map(|m| crate::materials::tool_quality(view, m))
+                .min()
+                .unwrap_or(0);
+            if quality > 0 && best.map_or(true, |(q, _)| quality > q) {
+                best = Some((quality, Some((tool, hard))));
             }
         }
-        best.map(|(e, tool)| (e as i64, tool))
+        best
     }
 
     /// The integrity a blow by `body` takes from `target`, or `None` if it cannot land or leaves
@@ -770,6 +769,8 @@ impl System for Act {
             ACT_IGNITE,
             ACT_MEND,
             crate::schema::ACT_DIG,
+            crate::schema::ACT_WORK,
+            crate::schema::WORKING_AT,
         ] {
             actors.extend(view.entities_with(fact));
         }
@@ -1208,8 +1209,9 @@ impl System for Act {
                     None => refused = Some(target),
                 }
             }
-            // Digging (Amendment A-42): the ground where the body stands, if there is ground to
-            // dig — at a pit in reach that is not dug bare, or, if none, breaking a new one.
+            // Digging (Amendments A-42, A-49): breaking ground where the body stands, if there is
+            // ground to dig and no pit in reach not dug bare — with a hand or a tool fit for the
+            // ground. The pit it opens is a node, worked like any.
             if is_true(view, body, crate::schema::ACT_DIG) {
                 push(
                     body,
@@ -1220,35 +1222,11 @@ impl System for Act {
                 match self.ground_under(view, body) {
                     None => refused = Some(container_of(view, body).unwrap_or(body)),
                     Some((place, ground)) => match self.pit_at_hand(view, body, place) {
-                        Some(pit) => match self.working_effort(view, body, pit) {
-                            Some((effort, tool, worked)) => {
-                                let room = self.room_for(view, body, pit);
-                                if room == 0 {
-                                    refused = Some(body); // hands full
-                                } else {
-                                    let goes = self.goes(ctx, body);
-                                    for (fact, value) in [
-                                        (PICKED, Value::Entity(pit)),
-                                        (PICK_EFFORT, Value::Int(effort)),
-                                        (crate::schema::PICK_GOES, Value::Int(goes)),
-                                        (crate::schema::PICK_ROOM, Value::Int(room)),
-                                    ] {
-                                        push(body, fact, Change::Set(value), "dug");
-                                    }
-                                    for (e, fact, change, why) in
-                                        self.wear(view, ctx, tool, worked, goes)
-                                    {
-                                        push(e, fact, change, why);
-                                    }
-                                    succeeded = true;
-                                }
-                            }
-                            None => refused = Some(pit),
-                        },
+                        Some(_) => succeeded = true, // a pit here already
                         None => {
                             let hard = crate::materials::hardness(view, ground).unwrap_or(0);
-                            match self.effort_on(view, body, hard) {
-                                Some((effort, tool)) => {
+                            match self.work_tool(view, body, hard) {
+                                Some((_, tool)) => {
                                     for (e, fact, change, why) in
                                         self.wear(view, ctx, tool, hard, 1)
                                     {
@@ -1266,8 +1244,15 @@ impl System for Act {
                                     ] {
                                         push(pit, fact, change, "broke_ground");
                                     }
-                                    push(body, PICKED, Change::Set(Value::Entity(pit)), "dug");
-                                    push(body, PICK_EFFORT, Change::Set(Value::Int(effort)), "dug");
+                                    // Reported as dug into, nothing taken: the digger knows the
+                                    // pit by feel (Amendment A-49).
+                                    for (fact, value) in [
+                                        (PICKED, Value::Entity(pit)),
+                                        (crate::schema::PICK_GOES, Value::Int(0)),
+                                        (crate::schema::PICK_ROOM, Value::Int(0)),
+                                    ] {
+                                        push(body, fact, Change::Set(value), "dug");
+                                    }
                                     succeeded = true;
                                 }
                                 None => refused = Some(place),
@@ -1276,35 +1261,88 @@ impl System for Act {
                     },
                 }
             }
-            // Taking from a deposit (Amendments A-15, A-41, A-48): within reach, and with a hand
-            // or a tool hard enough for what it yields. A go's effort, how many goes the tick
-            // held, and how many more units the hands have room for are reported with it.
+            // Working a node (Amendment A-49): standing until cleared or refused. Within reach of
+            // it, or in it, with a hand or a tool fit for what it yields, the body works it; its
+            // node and its tool's quality are written when they change, for Resources to count,
+            // and the tool wears by the goes the tick holds (A-46, A-48). Out of reach, or with
+            // nothing fit, it is refused and stops; with no work asked, it stops.
+            let asked = entity_at(view, body, crate::schema::ACT_WORK);
+            let was = entity_at(view, body, crate::schema::WORKING_AT);
+            let judged = asked.and_then(|node| {
+                view.read(FactKey::new(node, crate::schema::RESOURCE_RATE))?;
+                let near =
+                    container_of(view, body) == Some(node) || self.within_reach(view, body, node);
+                if !near {
+                    return None;
+                }
+                let worked = Self::yield_hardness(view, node);
+                self.work_tool(view, body, worked)
+                    .map(|(quality, tool)| (node, quality, tool, worked))
+            });
+            let quality_was = view
+                .read(FactKey::new(body, crate::schema::WORK_QUALITY))
+                .and_then(|f| f.value.as_int());
+            match (asked, judged) {
+                (Some(node), None) => {
+                    refused = Some(node);
+                    push(body, crate::schema::ACT_WORK, Change::Tombstone, "refused");
+                }
+                (Some(_), Some((node, quality, tool, worked))) => {
+                    if was != Some(node) {
+                        let at = Change::Set(Value::Entity(node));
+                        push(body, crate::schema::WORKING_AT, at, "working");
+                    }
+                    if quality_was != Some(quality) {
+                        let q = Change::Set(Value::Int(quality));
+                        push(body, crate::schema::WORK_QUALITY, q, "working");
+                    }
+                    let goes = self.goes(ctx, body);
+                    for (e, fact, change, why) in self.wear(view, ctx, tool, worked, goes) {
+                        push(e, fact, change, why);
+                    }
+                    succeeded = true;
+                }
+                (None, _) => {}
+            }
+            if was.is_some() && judged.is_none() {
+                push(
+                    body,
+                    crate::schema::WORKING_AT,
+                    Change::Tombstone,
+                    "stopped",
+                );
+                if quality_was.is_some() {
+                    push(
+                        body,
+                        crate::schema::WORK_QUALITY,
+                        Change::Tombstone,
+                        "stopped",
+                    );
+                }
+            }
+            // Taking from a deposit (Amendments A-15, A-48, A-49): a handful a go, by hand —
+            // from a node's pile of what was worked loose, or from a store as it is. Within reach;
+            // how many goes the tick held and how many more units the hands have room for are
+            // reported with it. With no room, refused: the hands are full.
             if let Some(deposit) = entity_at(view, body, ACT_PICK) {
                 push(body, ACT_PICK, Change::Tombstone, "considered");
-                match self.working_effort(view, body, deposit) {
-                    // As many goes as the tick holds, for no more than the hands have room for
-                    // (Amendment A-48); with no room, refused: the hands are full.
-                    Some((effort, tool, worked)) if self.within_reach(view, body, deposit) => {
-                        let room = self.room_for(view, body, deposit);
-                        if room == 0 {
-                            refused = Some(body);
-                        } else {
-                            let goes = self.goes(ctx, body);
-                            for (fact, value) in [
-                                (PICKED, Value::Entity(deposit)),
-                                (PICK_EFFORT, Value::Int(effort)),
-                                (crate::schema::PICK_GOES, Value::Int(goes)),
-                                (crate::schema::PICK_ROOM, Value::Int(room)),
-                            ] {
-                                push(body, fact, Change::Set(value), "picked");
-                            }
-                            for (e, fact, change, why) in self.wear(view, ctx, tool, worked, goes) {
-                                push(e, fact, change, why);
-                            }
-                            succeeded = true;
+                if !self.within_reach(view, body, deposit) {
+                    refused = Some(deposit);
+                } else {
+                    let room = self.room_for(view, body, deposit);
+                    if room == 0 {
+                        refused = Some(body);
+                    } else {
+                        let goes = self.goes(ctx, body);
+                        for (fact, value) in [
+                            (PICKED, Value::Entity(deposit)),
+                            (crate::schema::PICK_GOES, Value::Int(goes)),
+                            (crate::schema::PICK_ROOM, Value::Int(room)),
+                        ] {
+                            push(body, fact, Change::Set(value), "picked");
                         }
+                        succeeded = true;
                     }
-                    _ => refused = Some(deposit),
                 }
             }
             // A limit asked with the work lasts the go it was asked with (Amendment A-48).

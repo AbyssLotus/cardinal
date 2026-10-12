@@ -18,8 +18,9 @@ use crate::schema::{
     WORK_CARRIES, WORK_FROM, WORK_HOURS, WORK_KEEP, WORK_MAKES, WORK_ROLE, WORK_TO,
 };
 use crate::schema::{
-    ACT_DIG, ACT_MEND, BELIEF_FIXTURE, BELIEF_GROUND, BELIEF_HARDNESS, BELIEF_INTEGRITY,
-    BELIEF_WALLED, REASON_REPAIR, STEP_DIG, STEP_MEND,
+    ACT_DIG, ACT_MEND, ACT_WORK, BELIEF_FIXTURE, BELIEF_GROUND, BELIEF_HARDNESS, BELIEF_INTEGRITY,
+    BELIEF_LOOSE, BELIEF_TOOL_QUALITY, BELIEF_WALLED, REASON_REPAIR, STEP_DIG, STEP_MEND,
+    STEP_WORK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -93,6 +94,8 @@ pub struct MindRules {
 const THINK_READS: &[FactType] = &[
     BELIEF_HARDNESS,
     BELIEF_FIXTURE,
+    BELIEF_LOOSE,
+    BELIEF_TOOL_QUALITY,
     BELIEF_WALLED,
     BELIEF_GROUND,
     BELIEF_INTEGRITY,
@@ -151,6 +154,7 @@ const THINK_WRITES: &[FactType] = &[
     ABOUT,
     ACT_PICK,
     ACT_PICK_UP_TO,
+    ACT_WORK,
     ACT_TAKE,
     ACT_CONSUME,
     RESTING,
@@ -337,6 +341,34 @@ impl Mind<'_> {
             })
             .min()
             .map(|(_, m)| m)
+    }
+
+    /// Whether the mind believes `deposit` has something to give: stock in it, or, at a node,
+    /// something worked loose (Amendment A-49).
+    fn bears(&self, deposit: EntityId) -> bool {
+        self.belief_int(BELIEF_STOCK, deposit)
+            .is_some_and(|n| n > 0)
+            || self.loose(deposit).is_some_and(|n| n > 0)
+    }
+
+    /// How many units the mind believes lie loose at `deposit`, if it knows it for a node
+    /// (Amendment A-49): worked before taken from.
+    fn loose(&self, deposit: EntityId) -> Option<i64> {
+        self.belief_int(BELIEF_LOOSE, deposit)
+    }
+
+    /// How good a tool the mind believes `thing` makes: as the poorest of what it is believed made
+    /// of (Amendment A-49); none, if any of it is no tool.
+    fn tool_quality(&self, thing: EntityId) -> i64 {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .map(|m| match m.value {
+                Value::Entity(m) => self.belief_int(BELIEF_TOOL_QUALITY, m).unwrap_or(0),
+                _ => 0,
+            })
+            .min()
+            .unwrap_or(0)
     }
 
     /// Whether the mind believes `thing` is a fixture: solid, not a piece to carry off and use
@@ -692,10 +724,7 @@ impl Think {
                 .view
                 .read_about(mind.me, BELIEF_YIELDS)
                 .into_iter()
-                .filter(|(d, m)| {
-                    matches!(m.value, Value::Entity(m) if feeds(m))
-                        && mind.belief_int(BELIEF_STOCK, *d).is_some_and(|n| n > 0)
-                })
+                .filter(|(d, m)| matches!(m.value, Value::Entity(m) if feeds(m)) && mind.bears(*d))
                 .map(|(d, _)| d);
             for target in food.into_iter().chain(trees) {
                 if mind.gave_up_on(target) || mind.others(target) {
@@ -983,7 +1012,7 @@ impl Think {
 
     /// Let go of the goal and its plan.
     fn settle(acts: &mut Acts, why: &'static str) {
-        for fact in [GOAL, REASON, SCORE, STEP, VIA, OBJECT] {
+        for fact in [GOAL, REASON, SCORE, STEP, VIA, OBJECT, ACT_WORK] {
             acts.clear(fact, why);
         }
     }
@@ -1103,6 +1132,12 @@ impl Think {
         let refused = mind.own_entity(REFUSED) == Some(thing);
         let bears = mind.belief_entity(BELIEF_YIELDS, thing).is_some();
         let same = mind.own_entity(OBJECT) == Some(thing);
+        // A node with too little loose to take, and more in it: work it first (Amendment A-49).
+        let work_first = bears
+            && mind.loose(thing).is_some_and(|loose| {
+                loose < want.max(1)
+                    && (loose == 0 || mind.belief_int(BELIEF_STOCK, thing).is_some_and(|s| s > 0))
+            });
         let (get_step, get_act, why) = if bears {
             (STEP_PICK, ACT_PICK, "picking")
         } else {
@@ -1116,6 +1151,10 @@ impl Think {
                     acts.clear(TRAVEL_TO, "could_not_reach_it");
                 }
             }
+            Some(STEP_FETCH) if same && settled && going.is_none() && work_first => {
+                acts.set(STEP, Value::Int(STEP_WORK), "working");
+                acts.set(ACT_WORK, Value::Entity(thing), "working");
+            }
             Some(STEP_FETCH) if same && settled && going.is_none() => {
                 acts.set(STEP, Value::Int(get_step), why);
                 acts.set(get_act, Value::Entity(thing), why);
@@ -1123,6 +1162,19 @@ impl Think {
                     acts.set(ACT_PICK_UP_TO, Value::Int(want.max(1)), why);
                 }
             }
+            // Working: refused — no tool fit, or out of reach — give it up; with enough loose,
+            // stop and take it (Amendment A-49).
+            Some(STEP_WORK) if same && settled && refused => {
+                Self::settle(acts, "could_not_work_it");
+                acts.give_up_on(thing);
+            }
+            Some(STEP_WORK) if same && !work_first => {
+                acts.clear(ACT_WORK, "enough_loose");
+                acts.set(STEP, Value::Int(get_step), why);
+                acts.set(get_act, Value::Entity(thing), why);
+                acts.set(ACT_PICK_UP_TO, Value::Int(want.max(1)), why);
+            }
+            Some(STEP_WORK) if same => {}
             Some(STEP_TAKE | STEP_PICK) if same && settled && refused => {
                 Self::settle(acts, "could_not_reach_it");
                 acts.give_up_on(thing);
@@ -1284,10 +1336,7 @@ impl Think {
             }
         };
         for (deposit, yields) in mind.view.read_about(mind.me, BELIEF_YIELDS) {
-            let bears = yields.value == Value::Entity(material)
-                && mind
-                    .belief_int(BELIEF_STOCK, deposit)
-                    .is_some_and(|n| n > 0);
+            let bears = yields.value == Value::Entity(material) && mind.bears(deposit);
             if let (true, Some(place)) = (bears, mind.belief_entity(BELIEF_PLACE_OF, deposit)) {
                 consider(deposit, place);
             }
@@ -1356,7 +1405,9 @@ impl Think {
         if need <= self.rules.bare_hand_hardness {
             return Hand::Ready;
         }
-        let fits = |t: EntityId| mind.hardness_of(t).is_some_and(|h| h >= need);
+        let fits = |t: EntityId| {
+            mind.hardness_of(t).is_some_and(|h| h >= need) && mind.tool_quality(t) > 0
+        };
         if mind.carried().into_iter().any(fits) {
             return Hand::Ready;
         }
@@ -1521,8 +1572,10 @@ impl Think {
             // Gathering, an extra one does no harm: reach again once the last reach has told. What
             // is too hard for a hand is worked only with a tool, fetched first (Amendment A-45).
             Work::Get(thing) => {
+                // A tool for working a node; none for taking from a store (Amendment A-49).
                 let need = mind
-                    .belief_entity(BELIEF_YIELDS, thing)
+                    .loose(thing)
+                    .and(mind.belief_entity(BELIEF_YIELDS, thing))
                     .and_then(|m| mind.hardness(m))
                     .unwrap_or(0);
                 match self.tool_for(mind, here, need) {
@@ -1762,7 +1815,7 @@ impl Think {
             }
             Some(
                 STEP_FETCH | STEP_TAKE | STEP_CONSUME | STEP_PICK | STEP_DROP | STEP_MAKE
-                | STEP_CLAIM | STEP_DIG | STEP_MEND,
+                | STEP_CLAIM | STEP_DIG | STEP_MEND | STEP_WORK,
             ) => Self::go(acts, goal, speed, "resume"),
             Some(STEP_OPEN) => {
                 if via.is_some() && mind.own_entity(REFUSED) == via {

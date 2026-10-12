@@ -164,7 +164,9 @@ reference engine is being built here, from the specification, in roadmap order
       (A-46); every store filled by someone: the Hill's trades, fish, and the manor's bread (A-47)
 - [ ] Two towns ([plan](docs/audits/two-towns.md)): work that keeps time — a go lasts the tick,
       a whole load carried and set down at once, the carry limit counting all one holds (A-48);
-      next, settlements that own their nodes, farms agents sow, and a second town
+      nodes ([plan](docs/audits/nodes.md)): deposits worked at P × (x × t) by those there with a
+      tool, into a pile hauled away, tools worn by the hour (A-49); next, store rooms, workshops
+      as rates, the city tier on nodes, then settlements, farms, and a second town
 - [ ] Minds that flee fire and break a way through; fire and storm at the city tier
 - [ ] Carrying things across the seam; city generation at scale; the hot store; parallel shards
 - [ ] Hardening, from the hostile audit: a sealed mutation path, multi-cause provenance,
