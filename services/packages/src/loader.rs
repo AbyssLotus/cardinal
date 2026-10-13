@@ -306,6 +306,8 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             bare_hand_hardness: package.physical_rules.bare_hand_hardness,
             repair_value: r.repair_value,
             repair_below: r.repair_below,
+            commitment_percent: r.commitment_percent,
+            cold_cost_percent: r.cold_cost_percent,
         },
         // A resident crossing into the scene keeps their pace and their hours (Amendment A-24).
         residents: package.residents_rules.map(|rr| minds::seam::ResidentMind {
@@ -1163,6 +1165,20 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 FactKey::new(EntityId::from_raw(who), mind::TEMPERAMENT),
                 seeded(Value::Vec3([a, b, c])),
             );
+        }
+        // Motives and style (Amendment A-51): dials, each `[which, dial, 0]`.
+        for (fact, dials) in [
+            (mind::MOTIVE, &package.motives),
+            (mind::STYLE, &package.style),
+        ] {
+            for (who, set) in dials {
+                for &(which, dial) in set {
+                    store.seed(
+                        FactKey::new(EntityId::from_raw(*who), fact),
+                        seeded(Value::Vec3([which, dial, 0])),
+                    );
+                }
+            }
         }
         for &(who, from, to, target) in &package.routines {
             store.seed(

@@ -136,13 +136,21 @@ Worked out (2026-10-13), the user's instruction being "implement more features":
   rooms), carrying things across the seam (A-25), a store's room for so much (capacity),
   robbery as a want.
 
-### N3. Workshops (A-51)
+### N3. Workshops
 
 Recipes become rates too. A workshop (the mill, the oven, the forge) with workers present makes
 its recipe at a rate, from its own store of inputs, into its pile. The maker no longer carries
 the inputs in hand and waits out the making.
 
-### N4. The city tier on nodes (A-52)
+**Fires burn fuel** (the user, 2026-10-13: "what if he knew that the forge will be hot … oh but
+its not hot because no coal"). Today the oven, the kiln, and the forge are kept fires (A-43)
+that burn forever. In N3 a kept fire burns its fuel from the workshop's store at a rate, and goes
+out with none. Then the forge is hot only while Kit's charcoal keeps it so, and the warmth of the
+smithy — which already counts for any choice that goes there (A-51) — depends on his own work. A
+mind that sees this coming needs foresight: reasoning about the state its acts will bring
+(`needs-matrix.md`, long plans).
+
+### N4. The city tier on nodes
 
 A resident whose day plan has them working at a node counts as one of its workers, at a standard
 rate. What they work loose piles the same way. A million-person city works its nodes for the
@@ -176,4 +184,5 @@ Fenwick (`docs/audits/two-towns.md`, T2 to T5), built on nodes.
   - arriving in a store room one came to eat from met the goal before anything was eaten;
   - a hauler who set down a load would not see it in the store until the store took it in, a
     tick on, and could go for more meanwhile: what was just put in counts as seen.
-- N3, N4: not begun.
+- N3, N4: not begun. Their amendment numbers are the next free when built: A-51 went to the needs
+  matrix's D2 (`docs/audits/needs-matrix.md`).

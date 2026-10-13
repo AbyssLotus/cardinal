@@ -208,6 +208,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut work_value: Option<i64> = None;
     let mut repair_value: Option<i64> = None;
     let mut repair_below: Option<i64> = None;
+    let mut commitment_percent: Option<i64> = None;
+    let mut cold_cost_percent: Option<i64> = None;
+    let mut motives: Vec<(u64, Vec<(i64, i64)>)> = Vec::new();
+    let mut style: Vec<(u64, Vec<(i64, i64)>)> = Vec::new();
     let mut tired_margin: Option<i64> = None;
     let mut sleep_hours: Option<(i64, i64)> = None;
     let mut courtship_step: Option<u64> = None;
@@ -535,6 +539,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "work_value" => work_value = Some(parse_num(value, line_no)?),
                 "repair_value" => repair_value = Some(parse_num(value, line_no)?),
                 "repair_below" => repair_below = Some(parse_num(value, line_no)?),
+                "commitment_percent" => commitment_percent = Some(parse_num(value, line_no)?),
+                "cold_cost_percent" => cold_cost_percent = Some(parse_num(value, line_no)?),
                 "tired_margin" => tired_margin = Some(parse_num(value, line_no)?),
                 "sleep_hours" => sleep_hours = Some(parse_hours(value, line_no)?),
                 other => {
@@ -558,6 +564,38 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             "temperament" => {
                 let mind: u64 = parse_num(key, line_no)?;
                 temperament.push((mind, parse_ints::<3>(value, line_no, "a, b, c")?));
+            }
+            // A mind's motives and style (Amendment A-51): `mind = name:dial, name:dial`.
+            "motives" | "style" => {
+                let mind: u64 = parse_num(key, line_no)?;
+                let names = if section == "motives" {
+                    minds::schema::MOTIVES
+                } else {
+                    minds::schema::STYLES
+                };
+                let mut dials = Vec::new();
+                for part in value.split(',') {
+                    let (name, dial) = part.split_once(':').ok_or_else(|| {
+                        ParseError::at(line_no, format!("expected name:dial, got {part:?}"))
+                    })?;
+                    let code = names
+                        .iter()
+                        .find(|(n, _)| *n == name.trim())
+                        .map(|(_, c)| *c)
+                        .ok_or_else(|| {
+                            ParseError::at(line_no, format!("no {section} named {:?}", name.trim()))
+                        })?;
+                    let dial: i64 = parse_num(dial, line_no)?;
+                    if !(0..=100).contains(&dial) {
+                        return Err(ParseError::at(line_no, "a dial runs from 0 to 100"));
+                    }
+                    dials.push((code, dial));
+                }
+                if section == "motives" {
+                    motives.push((mind, dials));
+                } else {
+                    style.push((mind, dials));
+                }
             }
             "rules.resources" => match key {
                 "regrow_step_seconds" => regrow_step = Some(parse_num(value, line_no)?),
@@ -1311,6 +1349,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             sleep_hours: require(sleep_hours, "rules.minds.sleep_hours")?,
             repair_value: require(repair_value, "rules.minds.repair_value")?,
             repair_below: require(repair_below, "rules.minds.repair_below")?,
+            commitment_percent: require(commitment_percent, "rules.minds.commitment_percent")?,
+            cold_cost_percent: require(cold_cost_percent, "rules.minds.cold_cost_percent")?,
         }),
     };
     let resources_rules = regrow_step.map(|regrow_step_seconds| ResourcesRules {
@@ -1446,6 +1486,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         knows,
         minds,
         temperament,
+        motives,
+        style,
         need_kinds,
         deposits,
         stores,

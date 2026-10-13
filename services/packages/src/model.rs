@@ -119,6 +119,11 @@ pub struct WorldPackage {
     /// Each mind's temperament: `(mind, [three traits])`, each in hundredths of a percent
     /// (Amendment A-11).
     pub temperament: Vec<(u64, [i64; 3])>,
+    /// Each mind's motives (Amendment A-51): `(mind, [(motive code, dial)])`, dials 0 to 100. A
+    /// motive not given is ordinary.
+    pub motives: Vec<(u64, Vec<(i64, i64)>)>,
+    /// Each mind's style (Amendment A-51): `(mind, [(style code, dial)])`, dials 0 to 100.
+    pub style: Vec<(u64, Vec<(i64, i64)>)>,
     /// The kinds of need that can arise (Amendment A-11), each an entity with its rules.
     pub need_kinds: Vec<NeedKindSpec>,
     /// Deposits that regrow and yield items when picked (Amendment A-15): every one a node,
@@ -577,6 +582,12 @@ pub struct MindsRules {
     /// How whole, in hundredths of a percent, a thing of one's own must fall below before it is
     /// worth mending (Amendment A-46).
     pub repair_below: i64,
+    /// How much more than the switch margin a rival must beat a choice by, as a percent of the
+    /// choice's own score, for a mind of ordinary persistence (Amendment A-51).
+    pub commitment_percent: i64,
+    /// How much going somewhere colder while cold counts against a choice, as a percent of the
+    /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51).
+    pub cold_cost_percent: i64,
 }
 
 /// Tunable rules deposits follow (Amendment A-15).

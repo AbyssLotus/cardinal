@@ -224,6 +224,9 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
     for &(who, _) in &package.curiosity {
         must_exist(who, who, "the mind given curiosity");
     }
+    for (who, _) in package.motives.iter().chain(&package.style) {
+        must_exist(*who, *who, "the mind given motives or style");
+    }
     for &(who, _, _) in &package.likes {
         must_exist(who, who, "the mind given likes");
     }

@@ -168,6 +168,8 @@ hungry_above = 4000                 # past 40% hungry, a mind goes looking for f
 work_value = 250                    # what working one's job is worth, in its hours
 repair_value = 280                  # what mending one's own is worth: more than work (A-45)
 repair_below = 9500                 # a thing is worth mending once worn below 95% (A-46)
+commitment_percent = 20             # a choice in hand holds against rivals by a fifth of its worth (A-51)
+cold_cost_percent = 75              # going into the cold while cold costs 75% of the warmth that would draw one back (A-51)
 sleep_hours = 22-6                  # the hours a mind with nothing to do sleeps, once at all tired
 
 [rules.resources]

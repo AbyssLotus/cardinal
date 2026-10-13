@@ -22,6 +22,11 @@ use crate::schema::{
     BELIEF_HELD, BELIEF_INTEGRITY, BELIEF_LOOSE, BELIEF_TOOL_QUALITY, BELIEF_WALLED, REASON_REPAIR,
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
+use crate::schema::{
+    MOTIVE, MOTIVE_ACQUISITIVENESS, MOTIVE_APPETITE, MOTIVE_COMFORT, MOTIVE_CURIOSITY,
+    MOTIVE_INDUSTRY, MOTIVE_ORDER, MOTIVE_ROMANCE, ORDINARY, PARTS, STYLE, STYLE_FORESIGHT,
+    STYLE_PERSISTENCE,
+};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -56,6 +61,13 @@ pub struct MindRules {
     pub routine_value: i64,
     /// How much better a new choice must be before a mind abandons the one it has made.
     pub switch_margin: i64,
+    /// And by how much more, as a percent of the kept choice's own score, for a mind of ordinary
+    /// persistence (Amendment A-51): the more a choice is worth, the more it takes to drop it.
+    pub commitment_percent: i64,
+    /// How much going somewhere colder while cold counts against a choice, as a percent of the
+    /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51): the
+    /// cold one will feel there, against the cold one feels now.
+    pub cold_cost_percent: i64,
     /// Fatigue, in hundredths of a percent, above which a mind is tired: it rests when it has
     /// nowhere it wants to go, and lets routines wait (Amendment A-10).
     pub tired_above: i64,
@@ -92,6 +104,9 @@ pub struct MindRules {
 }
 
 const THINK_READS: &[FactType] = &[
+    MOTIVE,
+    STYLE,
+    PARTS,
     BELIEF_HELD,
     BELIEF_HARDNESS,
     BELIEF_FIXTURE,
@@ -145,6 +160,7 @@ const THINK_READS: &[FactType] = &[
     AT,
 ];
 const THINK_WRITES: &[FactType] = &[
+    PARTS,
     ACT_PICK_OF,
     ACT_DIG,
     ACT_MEND,
@@ -209,14 +225,89 @@ impl Think {
     }
 }
 
-/// One option a mind weighs.
-#[derive(Clone, Copy, Debug)]
+/// One option a mind weighs (Amendment A-51): what it is for, every need it meets, and the way
+/// there.
+#[derive(Clone, Debug)]
 struct Choice {
     target: EntityId,
+    /// The lead need: the one whose plan the choice follows.
     reason: i64,
+    /// Every need's points, less the way there.
     score: i64,
-    // For a craving: the substance the goal is for.
+    /// For a craving: the substance the goal is for.
     about: Option<EntityId>,
+    /// Every need it meets, `(reason, points)`, weighed; the lead's first.
+    parts: Vec<(i64, i64)>,
+    /// What the way there costs.
+    effort: i64,
+    /// Where it happens, for the presence needs met there.
+    place: Option<EntityId>,
+}
+
+impl Choice {
+    fn new(
+        target: EntityId,
+        reason: i64,
+        points: i64,
+        effort: i64,
+        place: Option<EntityId>,
+    ) -> Self {
+        Self {
+            target,
+            reason,
+            score: points - effort,
+            about: None,
+            parts: vec![(reason, points)],
+            effort,
+            place,
+        }
+    }
+
+    fn about(mut self, substance: EntityId) -> Self {
+        self.about = Some(substance);
+        self
+    }
+
+    fn rescore(&mut self) {
+        self.score = self.parts.iter().map(|(_, p)| p).sum::<i64>() - self.effort;
+    }
+
+    /// Led by the need that weighs most in it, the lower reason among equals.
+    fn lead_by_points(&mut self) {
+        if let Some(&(reason, _)) = self.parts.iter().max_by_key(|(r, p)| (*p, -*r)) {
+            self.reason = reason;
+        }
+    }
+}
+
+/// How much each need weighs for one mind, in percent, by reason (Amendment A-51): the mean of the
+/// motives that weigh it, 2% a point, so an ordinary dial weighs 100%. A need no motive weighs —
+/// a craving — weighs 100%.
+struct Weights([i64; 10]);
+
+impl Weights {
+    fn of(mind: &Mind) -> Self {
+        let dial = |m: i64| mind.dial(MOTIVE, m);
+        let mut w = [100; 10];
+        for (reason, motives) in [
+            (REASON_WARMTH, &[MOTIVE_COMFORT][..]),
+            (REASON_ROUTINE, &[MOTIVE_ORDER]),
+            (REASON_NEED, &[MOTIVE_ROMANCE]),
+            (REASON_HUNGER, &[MOTIVE_APPETITE]),
+            (REASON_WORK, &[MOTIVE_INDUSTRY]),
+            (REASON_CURIOSITY, &[MOTIVE_CURIOSITY]),
+            (REASON_WANT, &[MOTIVE_ACQUISITIVENESS]),
+            (REASON_REPAIR, &[MOTIVE_ORDER]),
+        ] {
+            let mean = motives.iter().map(|m| dial(*m)).sum::<i64>() / motives.len() as i64;
+            w[reason as usize] = mean * 100 / ORDINARY;
+        }
+        Self(w)
+    }
+
+    fn weigh(&self, reason: i64, points: i64) -> i64 {
+        points * self.0.get(reason as usize).copied().unwrap_or(100) / 100
+    }
 }
 
 /// What a mind's work or wants ask of it next (Amendments A-18, A-19).
@@ -267,6 +358,18 @@ impl Mind<'_> {
     }
     fn own_int(&self, fact: FactType) -> Option<i64> {
         self.own(fact)?.value.as_int()
+    }
+    /// One of the mind's dials — a motive or a style (Amendment A-51) — from 0 to 100; ordinary,
+    /// if the mind has none set.
+    fn dial(&self, fact: FactType, which: i64) -> i64 {
+        self.view
+            .read_all(FactKey::new(self.me, fact))
+            .into_iter()
+            .find_map(|f| match f.value.as_vec3() {
+                Some([w, v, _]) if w == which => Some(v.clamp(0, 100)),
+                _ => None,
+            })
+            .unwrap_or(ORDINARY)
     }
     /// One of the mind's own levels — felt hunger, felt fatigue — as it stands at `tick`
     /// (Amendment A-20).
@@ -583,6 +686,7 @@ struct Acts<'a> {
     ctx: &'a TickContext,
     me: EntityId,
     out: &'a mut Vec<Proposal>,
+    view: &'a dyn CommittedView,
 }
 
 impl Acts<'_> {
@@ -604,6 +708,25 @@ impl Acts<'_> {
     /// One more of a set the act holds: one more thing to put down in one go (Amendment A-48).
     fn add(&mut self, fact: FactType, value: Value, why: &'static str) {
         self.push(fact, Change::Add(value), why);
+    }
+    /// The trace's parts (Amendment A-51): the set becomes `parts`, value by value.
+    fn set_parts(&mut self, parts: &[(i64, i64)], why: &'static str) {
+        let now: BTreeSet<Value> = parts
+            .iter()
+            .map(|&(reason, points)| Value::Vec3([reason, points, 0]))
+            .collect();
+        let held: BTreeSet<Value> = self
+            .view
+            .read_all(FactKey::new(self.me, PARTS))
+            .into_iter()
+            .map(|f| f.value)
+            .collect();
+        for v in held.difference(&now) {
+            self.push(PARTS, Change::Remove(*v), why);
+        }
+        for v in now.difference(&held) {
+            self.push(PARTS, Change::Add(*v), why);
+        }
     }
     /// Give up trying to get `thing`, for now (Amendment A-18).
     fn give_up_on(&mut self, thing: EntityId) {
@@ -629,11 +752,27 @@ impl Think {
         (10_000 * half / (half + age)) as i64
     }
 
-    /// What the mind could do, best first, and what staying put is worth.
+    /// What the mind could do, best first, and what staying put is worth (Amendment A-51).
+    ///
+    /// Each drive offers its candidates, each with its lead need's points and the way there. Every
+    /// need's points are weighed by the mind's motives. Then each candidate also scores the
+    /// presence needs — warmth, habit, longing — met where it goes; of the candidates for one
+    /// target, the best is kept.
     fn options(&self, mind: &Mind, here: EntityId, tick: u64) -> (Vec<Choice>, i64) {
         let r = &self.rules;
-        let mut options = Vec::new();
+        let weights = Weights::of(mind);
+        let mut options: Vec<Choice> = Vec::new();
+        // Presence needs, by the place where they are met: `(reason, points)`, weighed.
+        let mut presence: BTreeMap<EntityId, Vec<(i64, i64)>> = BTreeMap::new();
         let mut stay = 0;
+        // The openings on the way to `place`: none to where the mind is, or to its own hand.
+        let hops_to = |place: EntityId| -> Option<i64> {
+            if place == here || place == mind.me {
+                Some(0)
+            } else {
+                mind.route(here, place).map(|r| r.len() as i64)
+            }
+        };
 
         // Warmth: the colder it feels, the more a place remembered warmer than here is worth.
         let cold = mind
@@ -655,14 +794,20 @@ impl Think {
                 let worth = cold as i128 * gain as i128 / 100
                     * self.trust(tick, felt.provenance.tick) as i128
                     / 10_000;
-                let score = worth as i64 - r.hop_cost * route.len() as i64;
-                if score > 0 {
-                    options.push(Choice {
-                        target: place,
-                        reason: REASON_WARMTH,
-                        score,
-                        about: None,
-                    });
+                let points = weights.weigh(REASON_WARMTH, worth as i64);
+                presence
+                    .entry(place)
+                    .or_default()
+                    .push((REASON_WARMTH, points));
+                let effort = r.hop_cost * route.len() as i64;
+                if points > effort {
+                    options.push(Choice::new(
+                        place,
+                        REASON_WARMTH,
+                        points,
+                        effort,
+                        Some(place),
+                    ));
                 }
             }
         }
@@ -676,23 +821,35 @@ impl Think {
             if !in_window(time_of_day, from, to) {
                 continue;
             }
+            let points = weights.weigh(REASON_ROUTINE, r.routine_value);
             if mind.at(target) {
-                stay = stay.max(r.routine_value);
+                stay = stay.max(points);
                 continue;
             }
-            let Some(route) = mind.place_of(target).and_then(|p| mind.route(here, p)) else {
+            let Some(place) = mind.place_of(target) else {
                 continue;
             };
-            options.push(Choice {
+            let Some(route) = mind.route(here, place) else {
+                continue;
+            };
+            if place == target {
+                presence
+                    .entry(place)
+                    .or_default()
+                    .push((REASON_ROUTINE, points));
+            }
+            let effort = r.hop_cost * route.len() as i64;
+            options.push(Choice::new(
                 target,
-                reason: REASON_ROUTINE,
-                score: r.routine_value - r.hop_cost * route.len() as i64,
-                about: None,
-            });
+                REASON_ROUTINE,
+                points,
+                effort,
+                Some(place),
+            ));
         }
 
         // Needs that arose, met by presence: go where their object is believed to be
-        // (Amendment A-11). Believed here already, there is nothing to go for.
+        // (Amendment A-11). Believed here already, staying meets them (Amendment A-51).
         for (object, felt) in mind.view.read_about(mind.me, FELT_NEED) {
             let urgency = felt.value.as_int().unwrap_or(0) - r.need_above;
             let met_by = mind.belief_int(FELT_NEED_MET_BY, object);
@@ -702,15 +859,20 @@ impl Think {
             let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, object) else {
                 continue; // it does not know where they are
             };
-            let Some(route) = mind.route(here, place).filter(|_| place != here) else {
+            let points = weights.weigh(REASON_NEED, urgency * r.need_weight / 100);
+            if place == here {
+                stay += points;
+                continue;
+            }
+            let Some(route) = mind.route(here, place) else {
                 continue;
             };
-            options.push(Choice {
-                target: place,
-                reason: REASON_NEED,
-                score: urgency * r.need_weight / 100 - r.hop_cost * route.len() as i64,
-                about: None,
-            });
+            presence
+                .entry(place)
+                .or_default()
+                .push((REASON_NEED, points));
+            let effort = r.hop_cost * route.len() as i64;
+            options.push(Choice::new(place, REASON_NEED, points, effort, Some(place)));
         }
 
         // Needs that arose, met by a dose: things believed made of the substance, wherever they
@@ -720,6 +882,7 @@ impl Think {
             if urgency <= 0 || mind.belief_int(FELT_NEED_MET_BY, substance) != Some(MET_BY_DOSE) {
                 continue;
             }
+            let points = weights.weigh(REASON_DOSE, urgency * r.need_weight / 100);
             let mut things: Vec<EntityId> = mind
                 .view
                 .read_about(mind.me, BELIEF_MADE_OF)
@@ -735,30 +898,18 @@ impl Think {
                 let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, thing) else {
                     continue;
                 };
-                let hops = if place == mind.me {
-                    0
-                } else {
-                    match mind.route(here, place) {
-                        Some(route) => route.len() as i64,
-                        None => continue,
-                    }
+                let Some(hops) = hops_to(place) else {
+                    continue;
                 };
-                options.push(Choice {
-                    target: thing,
-                    reason: REASON_DOSE,
-                    score: urgency * r.need_weight / 100 - r.hop_cost * hops,
-                    about: Some(substance),
-                });
+                let choice =
+                    Choice::new(thing, REASON_DOSE, points, r.hop_cost * hops, Some(place));
+                options.push(choice.about(substance));
             }
             // And stores believed to hold it (Amendment A-50).
-            for store in self.stores_with(mind, here, |m| m == substance) {
-                let (store, hops) = store;
-                options.push(Choice {
-                    target: store,
-                    reason: REASON_DOSE,
-                    score: urgency * r.need_weight / 100 - r.hop_cost * hops,
-                    about: Some(substance),
-                });
+            for (store, hops) in self.stores_with(mind, here, |m| m == substance) {
+                let place = mind.place_of(store);
+                let choice = Choice::new(store, REASON_DOSE, points, r.hop_cost * hops, place);
+                options.push(choice.about(substance));
             }
         }
 
@@ -804,30 +955,27 @@ impl Think {
                 let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, target) else {
                     continue;
                 };
-                let hops = if place == mind.me {
-                    0
-                } else {
-                    match mind.route(here, place) {
-                        Some(route) => route.len() as i64,
-                        None => continue,
-                    }
+                let Some(hops) = hops_to(place) else {
+                    continue;
                 };
-                options.push(Choice {
+                let points =
+                    weights.weigh(REASON_HUNGER, hunger * r.need_weight / 100 + fills(target));
+                let effort = r.hop_cost * hops;
+                options.push(Choice::new(
                     target,
-                    reason: REASON_HUNGER,
-                    score: hunger * r.need_weight / 100 + fills(target) - r.hop_cost * hops,
-                    about: None,
-                });
+                    REASON_HUNGER,
+                    points,
+                    effort,
+                    Some(place),
+                ));
             }
             // Stores believed to hold food, by the most filling food in each (Amendment A-50).
             for (store, hops) in self.stores_with(mind, here, feeds) {
                 let fills = mind.food_in(store, None).map_or(0, |(_, fed)| fed / 100);
-                options.push(Choice {
-                    target: store,
-                    reason: REASON_HUNGER,
-                    score: hunger * r.need_weight / 100 + fills - r.hop_cost * hops,
-                    about: None,
-                });
+                let points = weights.weigh(REASON_HUNGER, hunger * r.need_weight / 100 + fills);
+                let place = mind.place_of(store);
+                let effort = r.hop_cost * hops;
+                options.push(Choice::new(store, REASON_HUNGER, points, effort, place));
             }
         }
 
@@ -835,18 +983,10 @@ impl Think {
         // to do for it — at the worth the world gives work, less the way to where it happens.
         if let Some(job) = mind.own_entity(WORK_ROLE) {
             if let Some((_, place, _)) = self.work_next(mind, here, tick) {
-                let hops = if place == here || place == mind.me {
-                    Some(0)
-                } else {
-                    mind.route(here, place).map(|r| r.len() as i64)
-                };
-                if let Some(hops) = hops {
-                    options.push(Choice {
-                        target: job,
-                        reason: REASON_WORK,
-                        score: r.work_value - r.hop_cost * hops,
-                        about: None,
-                    });
+                if let Some(hops) = hops_to(place) {
+                    let points = weights.weigh(REASON_WORK, r.work_value);
+                    let at = (place != mind.me).then_some(place);
+                    options.push(Choice::new(job, REASON_WORK, points, r.hop_cost * hops, at));
                 }
             }
         }
@@ -867,14 +1007,17 @@ impl Think {
                 .collect();
             unseen.sort_unstable();
             unseen.dedup();
+            let points = weights.weigh(REASON_CURIOSITY, curiosity);
             for place in unseen {
                 if let Some(route) = mind.route(here, place) {
-                    options.push(Choice {
-                        target: place,
-                        reason: REASON_CURIOSITY,
-                        score: curiosity - r.hop_cost * route.len() as i64,
-                        about: None,
-                    });
+                    let effort = r.hop_cost * route.len() as i64;
+                    options.push(Choice::new(
+                        place,
+                        REASON_CURIOSITY,
+                        points,
+                        effort,
+                        Some(place),
+                    ));
                 }
             }
         }
@@ -882,64 +1025,110 @@ impl Think {
         // Wants (Amendment A-19): what it owns, to keep at home; what no one owns, made of
         // something it likes, to claim.
         if let Some((thing, _, place, worth)) = self.want_next(mind, here) {
-            let hops = if place == here || place == mind.me {
-                Some(0)
-            } else {
-                mind.route(here, place).map(|r| r.len() as i64)
-            };
-            if let Some(hops) = hops {
-                options.push(Choice {
-                    target: thing,
-                    reason: REASON_WANT,
-                    score: worth - r.hop_cost * hops,
-                    about: None,
-                });
+            if let Some(hops) = hops_to(place) {
+                let points = weights.weigh(REASON_WANT, worth);
+                let at = (place != mind.me).then_some(place);
+                options.push(Choice::new(
+                    thing,
+                    REASON_WANT,
+                    points,
+                    r.hop_cost * hops,
+                    at,
+                ));
             }
         }
 
         // Repair (Amendment A-45): what is the mind's own, or its household's — or its home itself
         // — that it believes worn or damaged enough to be worth mending (Amendment A-46), or is
-        // mending already and not yet whole, and can reach.
+        // mending already and not yet whole, and can reach. Worth half the world's value at the
+        // least damage worth mending, rising to all of it at twice that (Amendment A-51).
         let home = mind.own_entity(HOME);
         let mending = (mind.own_int(REASON) == Some(REASON_REPAIR))
             .then(|| mind.own_entity(GOAL))
             .flatten();
+        let threshold = (10_000 - r.repair_below).max(1);
         for (thing, whole) in mind.view.read_about(mind.me, BELIEF_INTEGRITY) {
             let below = if mending == Some(thing) {
                 10_000
             } else {
                 r.repair_below
             };
-            let damaged = whole.value.as_int().is_some_and(|w| w < below);
+            let Some(whole) = whole.value.as_int() else {
+                continue;
+            };
             let owner = mind.belief_entity(BELIEF_OWNER, thing);
             let ours =
                 Some(thing) == home || owner == Some(mind.me) || (owner.is_some() && owner == home);
             // Given up for want of a tool or the stuff, it is taken up again once both are to be
             // had (Amendment A-47): a woodpile stacked since, a tool found.
-            if !damaged || !ours || (mind.gave_up_on(thing) && !self.could_mend(mind, here, thing))
+            if whole >= below
+                || !ours
+                || (mind.gave_up_on(thing) && !self.could_mend(mind, here, thing))
             {
                 continue;
             }
             let Some(place) = mind.place_of(thing) else {
                 continue;
             };
-            let hops = if place == here {
-                Some(0)
-            } else {
-                mind.route(here, place).map(|r| r.len() as i64)
+            let Some(hops) = hops_to(place) else {
+                continue;
             };
-            if let Some(hops) = hops {
-                options.push(Choice {
-                    target: thing,
-                    reason: REASON_REPAIR,
-                    score: r.repair_value - r.hop_cost * hops,
-                    about: None,
-                });
-            }
+            let damage = 10_000 - whole;
+            let share = (damage * 10_000 / (2 * threshold)).clamp(5_000, 10_000);
+            let points = weights.weigh(REASON_REPAIR, r.repair_value * share / 10_000);
+            let effort = r.hop_cost * hops;
+            options.push(Choice::new(
+                thing,
+                REASON_REPAIR,
+                points,
+                effort,
+                Some(place),
+            ));
         }
 
-        // Best first; among equals, the lower id.
+        // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
+        // whatever else takes the mind there. A choice to go somewhere is led by whichever of
+        // them weighs most there. And going somewhere colder while cold counts against it: a
+        // share of the warmth the way back would be worth, as far ahead as the mind looks. What
+        // pulls a mind out of the cold also holds it out until it has warmed enough.
+        let foresight = mind.dial(STYLE, STYLE_FORESIGHT);
+        let cold_cost = r.cold_cost_percent * foresight / ORDINARY;
+        for o in &mut options {
+            if let Some(at) = o.place.filter(|p| *p != here) {
+                for &(reason, points) in presence.get(&at).into_iter().flatten() {
+                    if !o.parts.iter().any(|(r, _)| *r == reason) {
+                        o.parts.push((reason, points));
+                    }
+                }
+                let colder = (cold > 0)
+                    .then(|| mind.view.read(FactKey::pair(mind.me, BELIEF_WARMTH_OF, at)))
+                    .flatten()
+                    .and_then(|felt| {
+                        let loss = air_here? - felt.value.as_int()?;
+                        let worth = cold as i128 * loss as i128 / 100
+                            * self.trust(tick, felt.provenance.tick) as i128
+                            / 10_000
+                            * cold_cost as i128
+                            / 100;
+                        (loss > 0).then_some(worth as i64)
+                    });
+                if let Some(worth) = colder {
+                    if !o.parts.iter().any(|(r, _)| *r == REASON_WARMTH) {
+                        o.parts
+                            .push((REASON_WARMTH, -weights.weigh(REASON_WARMTH, worth)));
+                    }
+                }
+            }
+            if matches!(o.reason, REASON_WARMTH | REASON_ROUTINE | REASON_NEED) {
+                o.lead_by_points();
+            }
+            o.rescore();
+        }
+
+        // Best first; among equals, the lower id; of the choices for one target, the best.
         options.sort_by(|a, b| b.score.cmp(&a.score).then(a.target.cmp(&b.target)));
+        let mut targets: BTreeSet<EntityId> = BTreeSet::new();
+        options.retain(|o| targets.insert(o.target));
         (options, stay)
     }
 
@@ -990,7 +1179,7 @@ impl Think {
         };
         let tick = ctx.tick();
         let (mut options, stay) = self.options(&mind, here, tick);
-        let mut acts = Acts { ctx, me, out };
+        let mut acts = Acts { ctx, me, out, view };
         let speed = mind.own_int(WALK_SPEED).unwrap_or(0);
 
         // Tired, a mind lets its routines and its work wait; the cold still moves it. Already up
@@ -1014,7 +1203,7 @@ impl Think {
             self.rules.sleep_to_seconds,
         );
         let sleepy = tired || (night && fatigue > self.rules.rested_below);
-        let best = options.first().copied().filter(|o| o.score > stay);
+        let best = options.first().cloned().filter(|o| o.score > stay);
 
         if mind.own(RESTING).map(|f| f.value) == Some(Value::Bool(true)) {
             // Resting: get up for something worth getting up for, or once rested. In the
@@ -1023,9 +1212,9 @@ impl Think {
             let call = if night {
                 options
                     .iter()
-                    .copied()
                     .find(|o| presses(o.reason))
                     .filter(|o| o.score > stay)
+                    .cloned()
             } else {
                 best
             };
@@ -1052,13 +1241,14 @@ impl Think {
 
         // Arrived, the goal is met — but a thing to mend is mended where one stands by it, and a
         // store room one came to eat from is eaten from (Amendment A-50).
-        let fetching_from_store = matches!(mind.own_int(REASON), Some(REASON_DOSE | REASON_HUNGER))
-            && !mind.held(goal).is_empty();
-        if mind.at(goal) && mind.own_int(REASON) != Some(REASON_REPAIR) && !fetching_from_store {
+        let reason = mind.own_int(REASON);
+        let fetching_from_store =
+            matches!(reason, Some(REASON_DOSE | REASON_HUNGER)) && !mind.held(goal).is_empty();
+        if mind.at(goal) && reason != Some(REASON_REPAIR) && !fetching_from_store {
             Self::settle(&mut acts, "arrived");
             return;
         }
-        let Some(kept) = options.iter().find(|o| o.target == goal) else {
+        let Some(kept) = options.iter().find(|o| o.target == goal).cloned() else {
             // No longer wanted, or no way to it believed: let it go, and stop walking for it.
             Self::settle(&mut acts, "no_longer_wanted");
             if mind.own_entity(GOING_TO).is_some() {
@@ -1066,11 +1256,16 @@ impl Think {
             }
             return;
         };
+        // Commitment (Amendment A-51): a rival must beat the choice in hand by the world's margin,
+        // and by a share of the choice's own worth, as persistent as the mind is.
+        let persistence = mind.dial(STYLE, STYLE_PERSISTENCE);
+        let hold = self.rules.switch_margin
+            + kept.score.max(0) * self.rules.commitment_percent * persistence / (100 * ORDINARY);
         if let Some(best) = options
             .first()
-            .filter(|b| b.target != goal && b.score > kept.score + self.rules.switch_margin)
+            .filter(|b| b.target != goal && b.score > kept.score + hold)
         {
-            self.adopt(&mut acts, *best, speed);
+            self.adopt(&mut acts, best.clone(), speed);
             return;
         }
         self.pursue(&mind, &mut acts, here, goal, tick, speed);
@@ -1098,6 +1293,7 @@ impl Think {
         acts.set(GOAL, Value::Entity(choice.target), why);
         acts.set(REASON, Value::Int(choice.reason), why);
         acts.set(SCORE, Value::Int(choice.score), why);
+        acts.set_parts(&choice.parts, why);
         acts.clear(AT, why);
         acts.clear(OBJECT, why);
         match choice.about {
@@ -1129,6 +1325,7 @@ impl Think {
         for fact in [GOAL, REASON, SCORE, STEP, VIA, OBJECT, ACT_WORK] {
             acts.clear(fact, why);
         }
+        acts.set_parts(&[], why);
     }
 
     /// Carry the plan for `goal` one step further, once the last step has had time to tell.

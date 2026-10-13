@@ -2207,3 +2207,70 @@ into items in hand again; anyone in the store room can take; a store's owner is 
 - Things other than meals in a pantry when it leaves the scene are not counted back.
 
 **Rationale.** `docs/audits/nodes.md`, N2.
+
+---
+
+## A-51 — Needs summed, and who weighs them how (2026-10)
+
+**Edits:**
+- Vol. I Ch. 4 §11 (cognition: pressures summed per action; the trace's parts)
+- Vol. II Ch. 5 (minds: motives, style, commitment, warmth that holds)
+- Vol. V Ch. 9 §9.3 (the reference mind's utility)
+- Appendix B (Ashford: the rule for commitment)
+
+**Change.** D2 of `docs/audits/needs-matrix.md`: the user's goal is people who act from many needs
+at once, weighed as each person weighs them.
+- **Needs, each stated once.** Each drive's level and its points are worked out in one place:
+  warmth, hunger, longing, craving, habit, work, curiosity, possessions, upkeep.
+- **Actions sum the needs they meet.** Each candidate action has a lead need, whose plan it
+  follows. It also scores every presence need — warmth, habit, longing — met where it goes.
+  - A choice to go somewhere is led by whichever presence need weighs most there.
+  - Of the candidates for one target, the best is kept.
+  - The way there is counted once.
+  - Staying put scores the presence needs met here: habit, as before, and longing, if the one
+    longed for is here.
+- **Going somewhere colder while cold counts against it**: `cold_cost_percent` of the warmth the
+  way back would be worth (the same cold times the same difference of air), as far ahead as the
+  mind looks — scaled by its foresight, a style dial. What pulls a mind out of the cold holds it
+  out until it has warmed enough to go back. Ashford: 75%.
+- **The trace keeps the parts.** `mind.goal.parts` holds every contributing need and its points,
+  `[reason, points, 0]`. `mind.goal.reason` is the lead; `mind.goal.score` the sum.
+- **Motives** (`[motives]`, `mind.motive`): dials from 0 to 100, ordinary 50, per mind. A need's
+  weight is the mean of the dials that weigh it, at 2% a point: ordinary weighs 100%.
+  - Appetite weighs hunger; comfort, warmth; romance, longing; curiosity, curiosity;
+    acquisitiveness, possessions; order, habit and upkeep; industry, work.
+  - Status, power, honor, idealism, kindness, compassion, vengeance, independence, sociability,
+    and caution are kept for the needs to come.
+- **Style** (`[style]`, `mind.style`): dials from 0 to 100, ordinary 50. Persistence sets the
+  commitment: a rival must beat the action in hand by the world's switch margin and by
+  `commitment_percent` of the action's own score, scaled by persistence. Foresight, candour,
+  and boldness are kept for the phases that use them.
+- **Upkeep scales with damage.** Mending is worth half `repair_value` at the least damage worth
+  mending, rising to all of it at twice that. Once begun, it is worth at least half until whole.
+- **Work stays flat** until purpose (D3) and security (D5) rebuild what it is worth.
+
+**Found along the way:**
+- **Warming up until warm kept people warming all day.** The first rule held a mind in the warm
+  place it came to until its body was a degree past the cold line. Ashford's spring leaves bodies
+  just below the line all day, so Carol stayed in the kitchen and Jory on the Hill from dawn to
+  dusk. Dropped.
+- **Commitment alone does not stop the miner's flip.** Arriving somewhere warmer ends the goal, so
+  the next choice has nothing to hold. What stops it is the cost of going back into the cold.
+- **At the full warmth, the cold cost a day's work.** Kit, chilled in the wood, warmed in the
+  cabin from eight till two: Ashford's bodies warm a quarter of a degree an hour, so he went back
+  only near the comfort line, and his charcoal reached the forge after the smith's hours. Cold
+  to be felt later now counts for less than cold felt now. Below about 55% the miner turns again.
+- **The cost of the cold delays the start of work.** Chilled from the night, Carol stays in the
+  warm kitchen until she has warmed enough to go out to the orchard, mid-morning, not at dawn;
+  Jory, in an 11 °C gallery, waits in the cabin until midday. Both still work every day.
+
+**In Ashford** (`tests/reference/tests/motives.rs`):
+- Finn, chilled and hungry on the doorstep, with apples on the tree beside him and apples in the
+  warm kitchen: he goes to the kitchen. Hunger leads; warmth is part of it.
+- With his comfort at nothing, he eats at the tree.
+- Carol fills the kitchen's apples on an ordinary morning; with no industry, she never works.
+- Jory at the seam in an 11 °C gallery makes at most twenty choices in a ten-hour day, not
+  fifteen an hour, and works the seam.
+- Mending Carol's crate is worth 168 at 6% off, and 280 half smashed.
+
+**Rationale.** `docs/audits/needs-matrix.md`, D2.
