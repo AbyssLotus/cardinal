@@ -256,3 +256,8 @@ pub const BELIEF_FIXTURE: FactType = FactType::new("info.belief.fixture");
 pub const BELIEF_LOOSE: FactType = FactType::new("info.belief.loose");
 /// How good a tool the mind believes a material makes (a fact about a pair; Amendment A-49).
 pub const BELIEF_TOOL_QUALITY: FactType = FactType::new("info.belief.tool_quality");
+/// What the mind believes a store holds: a set of `[material, whole units, 0]` (a fact about a
+/// pair; Amendment A-50).
+pub const BELIEF_HELD: FactType = FactType::new("info.belief.held");
+/// Which material a pick at a store is to take — **Physical Reality's** intent (Amendment A-50).
+pub const ACT_PICK_OF: FactType = FactType::new("physical.act.pick_of");

@@ -226,6 +226,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::WORK_QUALITY,
     schema::PICK_GOES,
     schema::PICK_ROOM,
+    schema::PICK_OF,
     schema::PIT,
     schema::MEND_MATERIAL,
     schema::BROKEN,
@@ -364,6 +365,9 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::PICK_GOES
             || fact_type == schema::PICK_ROOM
             || fact_type == schema::ACT_PICK_UP_TO
+            || fact_type == schema::ACT_PICK_OF
+            || fact_type == schema::PICK_OF
+            || fact_type == schema::ACT_DROP_INTO
             || fact_type == schema::MEND_MATERIAL
             || fact_type == schema::WEAR_PER_HOUR
             || fact_type == schema::GROUND
@@ -663,6 +667,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_REFUSED
             || fact_type == schema::CONSUMED
             || fact_type == schema::PICKED
+            || fact_type == schema::PICK_OF
             || fact_type == schema::WORKING_AT
             || fact_type == schema::SEEN_WHOLE
         {
@@ -674,6 +679,8 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_CONSUME
             || fact_type == schema::ACT_ARRIVE
             || fact_type == schema::ACT_PICK
+            || fact_type == schema::ACT_PICK_OF
+            || fact_type == schema::ACT_DROP_INTO
             || fact_type == schema::ACT_WORK
             || fact_type == schema::ACT_STRIKE
             || fact_type == schema::ACT_IGNITE

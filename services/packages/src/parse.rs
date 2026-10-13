@@ -217,6 +217,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut need_kinds: Vec<NeedKindSpec> = Vec::new();
     let mut dependence: Vec<(u64, u64, i64)> = Vec::new();
     let mut deposits: Vec<DepositSpec> = Vec::new();
+    let mut stores: Vec<(u64, Vec<(u64, i64)>)> = Vec::new();
+    let mut units: Vec<(u64, [i64; 3])> = Vec::new();
     let mut recipes: Vec<RecipeSpec> = Vec::new();
     let mut jobs: Vec<JobSpec> = Vec::new();
     let mut roles: Vec<(u64, u64)> = Vec::new();
@@ -234,7 +236,6 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut r_body: Option<[i64; 3]> = None;
     let mut r_sight: Option<i64> = None;
     let mut r_meal_material: Option<u64> = None;
-    let mut r_meal_size: Option<[i64; 3]> = None;
     let mut r_pantry_body: Option<[i64; 3]> = None;
     let mut pantries: Vec<(u64, u64)> = Vec::new();
     let mut residency: Vec<(u64, i64)> = Vec::new();
@@ -571,6 +572,41 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 let id: u64 = parse_num(key, line_no)?;
                 deposits.push(parse_deposit(id, value, line_no)?);
             }
+            // Stores (Amendment A-50): `store = MxN MxN`, so many units of each material, or
+            // nothing for an empty one.
+            "stores" => {
+                let id: u64 = parse_num(key, line_no)?;
+                let mut held = Vec::new();
+                for item in value.split_whitespace() {
+                    let (material, count) = item.split_once('x').ok_or_else(|| {
+                        ParseError::at(line_no, format!("a store holds MxN, not {item:?}"))
+                    })?;
+                    let count: i64 = parse_num(count, line_no)?;
+                    if count < 0 {
+                        return Err(ParseError::at(
+                            line_no,
+                            "a store holds no less than nothing",
+                        ));
+                    }
+                    held.push((parse_num(material, line_no)?, count));
+                }
+                stores.push((id, held));
+            }
+            // The size of a unit of a material kept in stores (Amendment A-50): `material = XxYxZ`.
+            "units" => {
+                let material: u64 = parse_num(key, line_no)?;
+                let dims = value
+                    .split('x')
+                    .map(|n| parse_num(n, line_no))
+                    .collect::<Result<Vec<i64>, _>>()?;
+                let [x, y, z] = dims[..] else {
+                    return Err(ParseError::at(line_no, "a unit is XxYxZ"));
+                };
+                if x <= 0 || y <= 0 || z <= 0 {
+                    return Err(ParseError::at(line_no, "a unit has a size"));
+                }
+                units.push((material, [x, y, z]));
+            }
             "recipes" => {
                 let id: u64 = parse_num(key, line_no)?;
                 recipes.push(parse_recipe(id, value, line_no)?);
@@ -605,13 +641,6 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                     }
                     "sight_cm" => r_sight = Some(parse_num(value, line_no)?),
                     "meal_material" => r_meal_material = Some(parse_num(value, line_no)?),
-                    "meal_size" => {
-                        r_meal_size = Some(parse_ints::<3>(
-                            value,
-                            line_no,
-                            "half_width, half_depth, height",
-                        )?)
-                    }
                     "pantry_body" => {
                         r_pantry_body = Some(parse_ints::<3>(
                             value,
@@ -1419,6 +1448,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         temperament,
         need_kinds,
         deposits,
+        stores,
+        units,
         recipes,
         jobs,
         roles,
@@ -1436,7 +1467,6 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 body: require(r_body, "rules.residents.body")?,
                 sight_cm: require(r_sight, "rules.residents.sight_cm")?,
                 meal_material: r_meal_material,
-                meal_size: r_meal_size,
                 pantry_body: r_pantry_body,
             })
         } else {
@@ -1456,8 +1486,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     })
 }
 
-/// Parse a deposit: `made_of:M, size:XxYxZ, per_day:N, cap:N, stock:N` (Amendment A-15). Every
-/// field is required.
+/// Parse a deposit: `made_of:M, size:XxYxZ, per_day:N, cap:N, stock:N, rate:N` (Amendments A-15,
+/// A-49, A-50). Every field is required.
 fn parse_deposit(id: u64, value: &str, line_no: usize) -> Result<DepositSpec, ParseError> {
     let (mut made_of, mut size, mut per_day, mut cap, mut stock) = (None, None, None, None, None);
     let mut extra = DepositSpec::default();
@@ -1523,6 +1553,12 @@ fn parse_deposit(id: u64, value: &str, line_no: usize) -> Result<DepositSpec, Pa
         }
     }
     let missing = |name: &str| ParseError::at(line_no, format!("deposit {id} lacks {name}"));
+    // What is taken as it is, is a store (Amendment A-50).
+    if extra.rate.is_none() {
+        return Err(missing(
+            "rate (a deposit is a node; what is taken as it is goes under [stores])",
+        ));
+    }
     Ok(DepositSpec {
         id,
         made_of: made_of.ok_or_else(|| missing("made_of"))?,

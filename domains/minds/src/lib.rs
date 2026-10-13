@@ -161,6 +161,7 @@ mod tests {
             "physical.act.consume",
             "physical.act.pick",
             "physical.act.pick_up_to",
+            "physical.act.pick_of",
             "physical.act.work",
             "physical.act.drop",
             "economy.act.make",

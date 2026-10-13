@@ -212,6 +212,8 @@ const FRONT_DOOR_WRITES: &[FactType] = &[
     physical::schema::ACT_CONSUME,
     physical::schema::ACT_PICK,
     physical::schema::ACT_PICK_UP_TO,
+    physical::schema::ACT_PICK_OF,
+    physical::schema::ACT_DROP_INTO,
     physical::schema::ACT_WORK,
     physical::schema::ACT_STRIKE,
     physical::schema::ACT_IGNITE,
@@ -474,6 +476,41 @@ impl City {
         self.order(who, physical::schema::ACT_PICK, Value::Entity(e(deposit)));
         self.order(who, physical::schema::ACT_PICK_UP_TO, Value::Int(units));
         self
+    }
+
+    /// Ask `who` to take, for a tick, at most `units` of `material` from `store` (Amendment A-50).
+    pub fn pick_of(&mut self, who: u64, store: u64, material: u64, units: i64) -> &mut Self {
+        self.pick_up_to(who, store, units);
+        self.order(
+            who,
+            physical::schema::ACT_PICK_OF,
+            Value::Entity(e(material)),
+        );
+        self
+    }
+
+    /// Ask `who` to put `thing` into `store`, a store thing within reach (Amendment A-50).
+    pub fn drop_into(&mut self, who: u64, thing: u64, store: u64) -> &mut Self {
+        self.drop_(who, thing);
+        self.order(
+            who,
+            physical::schema::ACT_DROP_INTO,
+            Value::Entity(e(store)),
+        );
+        self
+    }
+
+    /// How many whole units of `material` `store` holds (Amendment A-50).
+    pub fn held(&self, store: u64, material: u64) -> i64 {
+        self.store()
+            .read(FactKey::pair(
+                e(store),
+                resources::schema::HELD,
+                e(material),
+            ))
+            .and_then(|f| f.value.as_int())
+            .unwrap_or(0)
+            / resources::schema::UNIT
     }
 
     /// Ask `who` to make `recipe` — bake a pie at the hearth (Amendment A-17).

@@ -232,11 +232,8 @@ pub fn resources_config(package: &WorldPackage) -> Option<ResourcesConfig> {
         clock: SimClock::new(package.clock.tick_ms),
         regrow_step_seconds: r.regrow_step_seconds,
         // Households' larders in the scene (Amendment A-26), if any household has a pantry.
-        pantries: pantry_rules(package).map(|(meal_material, meal_size, _)| {
-            resources::systems::PantryRules {
-                meal_material: EntityId::from_raw(meal_material),
-                meal_size,
-            }
+        pantries: pantry_rules(package).map(|(meal_material, _)| resources::systems::PantryRules {
+            meal_material: EntityId::from_raw(meal_material),
         }),
     })
 }
@@ -274,6 +271,7 @@ pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
                 meal_seconds: rr.meal_minutes * 60,
                 walk_speed_cm_s: rr.walk_speed_cm_s,
                 hours_spread_seconds: rr.hours_spread_minutes * 60,
+                meal_material: pantry_rules(package).map(|(m, _)| EntityId::from_raw(m)),
                 hunger_per_hour: living.map_or(0, |l| l.hunger_per_hour),
                 tire_per_hour: living.map_or(0, |l| l.tire_per_hour),
                 rest_per_hour: living.map_or(0, |l| l.rest_per_hour),
@@ -332,7 +330,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         affection_per_hour: rules.affection_per_hour,
         affection_fade_per_day: rules.affection_fade_per_day,
         residents: package.residents_rules.is_some(),
-        meal_material: pantry_rules(package).map(|(m, _, _)| EntityId::from_raw(m)),
+        meal_material: pantry_rules(package).map(|(m, _)| EntityId::from_raw(m)),
     })
 }
 
@@ -373,7 +371,7 @@ pub fn physical_config(package: &WorldPackage) -> PhysicalConfig {
         sight_min_illumination: r.sight_min_illumination,
         carry_limit_kg: r.carry_limit_kg,
         resident_body: package.residents_rules.map(|rr| rr.body),
-        pantry_body: pantry_rules(package).map(|(_, _, body)| body),
+        pantry_body: pantry_rules(package).map(|(_, body)| body),
         strike: physical::act::StrikeRules {
             hand_percent: r.hand_strike_percent,
             tool_percent_per_kg: r.tool_strike_percent_per_kg,
@@ -458,14 +456,14 @@ pub fn physical_config(package: &WorldPackage) -> PhysicalConfig {
     }
 }
 
-/// What households' pantries need (Amendment A-26) — the meal material, a meal's size, and a
-/// pantry's — if any household has one and the rules declare all three.
-fn pantry_rules(package: &WorldPackage) -> Option<(u64, [i64; 3], [i64; 3])> {
+/// What households' pantries need (Amendment A-26) — the meal material, a meal a unit of it
+/// (Amendment A-50), and a pantry's size — if any household has one and the rules declare both.
+fn pantry_rules(package: &WorldPackage) -> Option<(u64, [i64; 3])> {
     let rr = package.residents_rules?;
     if package.pantries.is_empty() {
         return None;
     }
-    Some((rr.meal_material?, rr.meal_size?, rr.pantry_body?))
+    Some((rr.meal_material?, rr.pantry_body?))
 }
 
 /// The engine version this build presents to packages (from the crate version).
@@ -999,6 +997,26 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 store.seed(FactKey::new(material, fact), seeded(v));
             }
         }
+        // Units of what stores keep, and the stores and what they hold (Amendment A-50).
+        for &(material, size) in &package.units {
+            store.seed(
+                FactKey::new(EntityId::from_raw(material), resources::schema::UNIT_SIZE),
+                seeded(Value::Vec3(size)),
+            );
+        }
+        for (id, held) in &package.stores {
+            let kept = EntityId::from_raw(*id);
+            store.seed(
+                FactKey::new(kept, resources::schema::STORE),
+                seeded(Value::Bool(true)),
+            );
+            for &(material, units) in held.iter().filter(|(_, n)| *n > 0) {
+                store.seed(
+                    FactKey::pair(kept, resources::schema::HELD, EntityId::from_raw(material)),
+                    seeded(Value::Int(units * resources::schema::UNIT)),
+                );
+            }
+        }
         for d in &package.deposits {
             let deposit = EntityId::from_raw(d.id);
             let unit = resources::schema::UNIT;
@@ -1315,6 +1333,24 @@ fn starting_knowledge(
         {
             let units = Value::Int(held / resources::schema::UNIT);
             out.push((FactKey::pair(mind, info::STOCK, thing), units));
+        }
+        // What a store holds (Amendment A-50), and what each thing in it is.
+        for (material, held) in store.read_about(thing, resources::schema::HELD) {
+            let units = held.value.as_int().unwrap_or(0) / resources::schema::UNIT;
+            if units <= 0 {
+                continue;
+            }
+            let held = Value::Vec3([material.raw() as i64, units, 0]);
+            out.push((FactKey::pair(mind, info::HELD, thing), held));
+            for (fact, belief) in [
+                (physical::schema::MATERIAL_NUTRITION, info::NUTRITION),
+                (physical::schema::MATERIAL_HARDNESS, info::HARDNESS),
+                (physical::schema::MATERIAL_TOOL_QUALITY, info::TOOL_QUALITY),
+            ] {
+                if let Some(v) = read(material, fact) {
+                    out.push((FactKey::pair(mind, belief, material), v));
+                }
+            }
         }
         // A node's pile (Amendment A-49).
         if let Some(loose) = store

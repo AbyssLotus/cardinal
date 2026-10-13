@@ -186,7 +186,7 @@ hours_spread_minutes = 45           # each keeps the hours up to 45 minutes thei
 body = 25, 15, 175                  # crossing into the scene (Amendment A-24): a body this size
 sight_cm = 3000                     # and sight to 30 m
 meal_material = 711                 # a larder in the scene is a pantry of meals (Amendment A-26),
-meal_size = 8, 8, 6                 # each feeding what a meal feeds at the city tier
+                                    # each feeding what a meal feeds at the city tier
 pantry_body = 40, 30, 120
 
 [rules.society]
@@ -1050,15 +1050,8 @@ part_below = 3000                   # both this cool: they part
 # deposit = what each unit is made of and its size, how many ripen a day, the most it holds,
 # and how many it holds now
 3100 = made_of:704, size:4x4x8, per_day:20, cap:30, stock:6, rate:120, slots:2     # the apple tree: a personal node (A-49)
-3101 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the manor pantry, in the hall: what the steward brings from the mill (A-47)
-3102 = made_of:704, size:4x4x8, per_day:0, cap:6, stock:4     # a crate of apples in the cellar: what Gwen lays by (A-47)
-3103 = made_of:709, size:8x8x6, per_day:0, cap:8, stock:8     # the rider's provisions, in the cart
 3104 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bilberry patch on Highmoor
 3105 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a cranberry bog on Southfen
-3106 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the Heron's stores: what is left of them (A-47)
-3107 = made_of:710, size:10x4x4, per_day:0, cap:6, stock:4     # a barrel of smoked fish at the harbour gate: what is left (A-47)
-3108 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the farmhouse larder: what is left (A-47)
-3109 = made_of:709, size:8x8x6, per_day:0, cap:6, stock:4     # the miller's loaves: no longer filling themselves (A-45)
 3110 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # brambles in the wood
 3111 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush at the foot of the Hill
 3112 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush in the west valley
@@ -1066,7 +1059,6 @@ part_below = 3000                   # both this cool: they part
 3114 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush on the ridgeline
 3115 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush below the cliff
 3116 = made_of:708, size:2x2x2, per_day:4, cap:8, stock:6, rate:120, slots:2     # a bush by the boulder
-123 = made_of:706, size:5x5x5, per_day:0, cap:20, stock:20     # the flour bin: twenty scoops, no longer filling themselves (A-45)
 # Nodes worked with a tool fit for them, renewing by their kind (Amendments A-41, A-49): a rate
 # an hour for each worker with a good tool, and room for so many at once.
 3120 = made_of:715, size:6x6x5, per_day:0, cap:2000, stock:2000, renewal:nonrenewable, rate:12, slots:4    # an iron seam in the deep gallery
@@ -1076,6 +1068,46 @@ part_below = 3000                   # both this cool: they part
 # Living stocks of fish (Amendment A-47): taken by hand, a net's worth at a time.
 3124 = made_of:720, size:15x5x5, per_day:30, cap:40, stock:20, rate:20, slots:3     # fish off the quay
 3125 = made_of:720, size:15x5x5, per_day:20, cap:30, stock:15, rate:20, slots:2     # fish in the Heron's nets
+
+# ---- Stores (Amendment A-50) ---------------------------------------------------------------
+# What is kept, by the unit: a unit set down in a store goes into what it holds, and comes out
+# of it a unit again. Anything else set down there stays a thing.
+[units]
+700 = 50x8x8            # a log
+702 = 10x5x5            # an iron bar
+703 = 12x10x8           # a block of granite
+704 = 4x4x8             # an apple
+706 = 5x5x5             # a scoop of flour
+707 = 10x10x5           # a pie
+708 = 2x2x2             # a handful of berries
+709 = 8x8x6             # a loaf
+710 = 10x4x4            # a smoked fish
+711 = 8x8x6             # a household's meal (Amendment A-26)
+715 = 6x6x5             # a lump of iron ore
+716 = 6x6x5             # a lump of copper ore
+717 = 10x10x10          # a sheaf of wheat
+718 = 10x5x5            # a copper bar
+719 = 10x10x10          # a lump of charcoal
+720 = 15x5x5            # a fresh fish
+
+[stores]
+# store = what it holds at the start, so many units of each material
+# Store rooms, where each trade keeps what it brings and makes:
+103 =                   # Alice's kitchen: apples and pies
+102 =                   # her cellar: the apples Gwen lays by
+301 =                   # the manor's hall: the bread the steward fetches
+604 =                   # the mill: wheat, flour, loaves, and granite for the millstone
+402 =                   # the miners' cabin: ore, charcoal, and the smith's bars
+112 =                   # the woodpile: logs for mending
+# Store things:
+3101 = 709x4            # the manor pantry, in the hall (A-47)
+3102 = 704x4            # a crate of apples in the cellar
+3103 = 709x8            # the rider's provisions, in the cart
+3106 = 709x4            # the Heron's stores: what is left of them
+3107 = 710x4            # a barrel of smoked fish at the harbour gate: what is left
+3108 = 709x4            # the farmhouse larder: what is left
+3109 = 709x4            # the miller's loaves (A-45)
+123 = 706x20            # the flour bin: twenty scoops
 
 # ---- Making (Amendment A-17) ---------------------------------------------------------------
 [recipes]

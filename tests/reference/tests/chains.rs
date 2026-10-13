@@ -6,7 +6,7 @@
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
 use kernel::value::Value;
-use packages::model::{BodySpec, ContainmentSpec, DepositSpec, MadeOfSpec, PositionSpec};
+use packages::model::{BodySpec, ContainmentSpec, MadeOfSpec, PositionSpec};
 use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, MADE_OF};
 use reference::id::*;
@@ -81,7 +81,8 @@ fn move_to(pkg: &mut WorldPackage, thing: u64, place: u64, at: [i64; 2]) {
     place_at(pkg, thing, at);
 }
 
-/// A heap of `material` in `place` at `at`: a deposit to pick from, as id `id`.
+/// A heap of `material` in `place` at `at`: a store of ten to take from, as id `id` (Amendment
+/// A-50).
 fn heap(pkg: &mut WorldPackage, id: u64, material: u64, place: u64, at: [i64; 2]) {
     pkg.containment.push(ContainmentSpec {
         child_id: id,
@@ -98,15 +99,7 @@ fn heap(pkg: &mut WorldPackage, id: u64, material: u64, place: u64, at: [i64; 2]
         object_id: id,
         material_id: material,
     });
-    pkg.deposits.push(DepositSpec {
-        id,
-        made_of: material,
-        size: [10, 10, 10],
-        per_day: 0,
-        cap: 10,
-        stock: 10,
-        ..Default::default()
-    });
+    pkg.stores.push((id, vec![(material, 10)]));
 }
 
 /// What `who` holds that is made of `material`.
@@ -186,11 +179,11 @@ fn the_mill_grinds_while_the_brack_runs_and_not_once_it_freezes() {
     let grind = |frost: bool| {
         let mut pkg = ashford();
         move_to(&mut pkg, FLOUR_BIN, MILL, [0, 80]);
-        pkg.deposits
+        pkg.stores
             .iter_mut()
-            .find(|d| d.id == FLOUR_BIN)
+            .find(|(id, _)| *id == FLOUR_BIN)
             .unwrap()
-            .made_of = WHEAT;
+            .1 = vec![(WHEAT, 20)];
         if frost {
             pkg.regions
                 .iter_mut()

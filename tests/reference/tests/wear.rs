@@ -194,8 +194,13 @@ fn mill_at(seconds: u64, per_hour: i64) -> WorldPackage {
         }
     }
     place_at(&mut pkg, FLOUR_BIN, [0, 80]);
-    let bin = pkg.deposits.iter_mut().find(|d| d.id == FLOUR_BIN).unwrap();
-    bin.made_of = WHEAT;
+    // A bin of wheat, now (Amendment A-50: the bin is a store).
+    let bin = pkg
+        .stores
+        .iter_mut()
+        .find(|(id, _)| *id == FLOUR_BIN)
+        .unwrap();
+    bin.1 = vec![(WHEAT, 20)];
     pkg
 }
 
@@ -248,11 +253,11 @@ fn a_millstone_worn_through_grinds_nothing() {
     // A millstone all but worn through breaks in its next grinding, and the miller can grind on
     // it no more.
     let mut pkg = mill(600);
-    pkg.deposits
+    pkg.stores
         .iter_mut()
-        .find(|d| d.id == FLOUR_BIN)
+        .find(|(id, _)| *id == FLOUR_BIN)
         .unwrap()
-        .stock = 20;
+        .1 = vec![(WHEAT, 20)];
     let mut city = City::from(pkg);
     city.attach(Box::new(Knock {
         thing: MILLSTONE,

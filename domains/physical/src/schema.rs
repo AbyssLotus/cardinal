@@ -568,6 +568,40 @@ pub const YIELD_MADE_OF: FactType = FactType::new("resources.yield.made_of");
 /// A-42): a pit dug bare is passed over for a new one.
 pub const RESOURCE_STOCK: FactType = FactType::new("resources.stock");
 
+/// A decider's intent that a body's pick at a store take a material (Amendment A-50): an entity
+/// reference, lasting the go it was asked with. Absent, the first the store holds.
+pub const ACT_PICK_OF: FactType = FactType::new("physical.act.pick_of");
+
+/// The material a body's last pick at a store took (Amendment A-50): reported with [`PICKED`],
+/// for Resources to judge.
+pub const PICK_OF: FactType = FactType::new("physical.body.pick_of");
+
+/// A decider's intent that what a body puts down this tick go into a store thing within its
+/// reach — a bin, a crate (Amendment A-50): an entity reference, lasting the tick it was asked
+/// in. Absent, things are put down where the body stands.
+pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
+
+/// That a place or a thing is a store — **Resources'** fact, read by id (Amendment A-50): a unit
+/// put down in it goes into what it holds.
+pub const RESOURCE_STORE: FactType = FactType::new("resources.store");
+
+/// How much of a material a store holds — **Resources'** fact about the pair (store, material),
+/// read by id (Amendment A-50).
+pub const RESOURCE_HELD: FactType = FactType::new("resources.held");
+
+/// The size of a unit of a material kept in stores — **Resources'** fact, read by id (Amendment
+/// A-50): what is put into a store must be that size, and what comes out of it is.
+pub const RESOURCE_UNIT: FactType = FactType::new("resources.unit");
+
+/// Units of a material delivered to a store — **Resources'** intent about the pair (store,
+/// material), open to anyone (Amendments A-26, A-50): what Physical Reality proposes for each
+/// unit put into a store.
+pub const RESOURCE_RESTOCK: FactType = FactType::new("resources.act.restock");
+
+/// Who owns a thing — **Economy's** fact, read by id (Amendment A-19): what is someone's is put
+/// down as itself, never into a store (Amendment A-50).
+pub const OWNER: FactType = FactType::new("economy.owner");
+
 /// What a place's ground is made of (Amendment A-42): a material. World data, inherited down
 /// the nesting, as climate is: a quarry on the Hill is cut from the Hill's granite.
 pub const GROUND: FactType = FactType::new("physical.space.ground");

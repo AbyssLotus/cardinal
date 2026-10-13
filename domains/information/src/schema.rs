@@ -126,6 +126,21 @@ pub const INTEGRITY: FactType = FactType::new("info.belief.integrity");
 /// a pair. Present, the holder knows the deposit for a node, to be worked before taken from.
 pub const LOOSE: FactType = FactType::new("info.belief.loose");
 
+/// What the holder believes a store holds (Amendment A-50): a fact about the pair (holder, store)
+/// holding a set of `[material id, whole units, 0]`. No values: it believes it holds nothing
+/// worth taking, or does not know it for a store.
+pub const HELD: FactType = FactType::new("info.belief.held");
+
+/// That a place or a thing is a store — **Resources'** (Amendment A-50).
+pub const RES_STORE: FactType = FactType::new("resources.store");
+
+/// Units of a material delivered to a store and not yet taken in — **Resources'** intent about
+/// the pair (store, material) (Amendment A-50): seen in the store, as what was just put there.
+pub const RES_RESTOCK: FactType = FactType::new("resources.act.restock");
+
+/// How much of a material a store holds, in hundredths — **Resources'** (Amendment A-50).
+pub const RES_HELD: FactType = FactType::new("resources.held");
+
 /// How good a tool the holder believes a material makes, in hundredths (Amendment A-49): a fact
 /// about a pair, learned by seeing things made of it.
 pub const TOOL_QUALITY: FactType = FactType::new("info.belief.tool_quality");
@@ -148,6 +163,7 @@ pub const OWNED: &[FactType] = &[
     HARDNESS,
     LOOSE,
     TOOL_QUALITY,
+    HELD,
     FIXTURE,
     WALLED,
     GROUND,

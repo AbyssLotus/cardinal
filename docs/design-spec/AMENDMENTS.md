@@ -2106,3 +2106,104 @@ makes P × (x × t) resources, P the people, x the base amount, t the quality of
 - An hour of work wears the hammer about 1.33% on ore and 0.67% on timber.
 
 **Rationale.** `docs/audits/nodes.md`.
+
+## A-50 — Store rooms: what is kept, by the unit (2026-10)
+
+**Edits:**
+- Vol. III Ch. 3 (stores: quantities of many materials; units; deposits are nodes)
+- Vol. III Ch. 1 §1.9 (acts: putting into a store; taking from one by material)
+- Vol. II Ch. 4 (perception: what a store holds)
+- Vol. II Ch. 5 (minds: stores as sources, food, and tools; the job's store counted)
+- Vol. III Ch. 5 (households: a pantry is a store of meals)
+- Appendix B (Ashford: units, store rooms, store things)
+
+**Change.** The user's N2 (`docs/audits/nodes.md`): a store holds quantities of any number of
+things; putting what one carries in makes it part of the quantity; taking out makes a handful
+into items in hand again; anyone in the store room can take; a store's owner is who it belongs to.
+- **Stores** (Resources). A place (a store room) or a thing (a bin, a crate, a barrel, a pantry)
+  declared a store (`resources.store`). It holds `resources.held` (store, material), in hundredths
+  of a unit, of as many materials as are put in it.
+- **Units** (`[units]`, `resources.unit` on a material). The size of one of what a store keeps: a
+  log, a loaf, a scoop of flour. A thing is a unit of its material when it is:
+  - made of that material and nothing else, and that size;
+  - whole, not broken, not burning, holding nothing;
+  - no one's own.
+- **Putting in** (Physical). A unit set down in a store room, or into a store thing within reach
+  (`physical.act.drop_into`), leaves the world in that tick. Physical delivers it to the store:
+  `resources.act.restock` (store, material), +1, now a fact about the pair (A-26). The store takes
+  it in the next tick.
+  - Anything that is not a unit is set down as a thing, where the body stands.
+  - Asked to put into what is no store, or out of reach, nothing is put down; the act is refused,
+    naming it.
+- **Taking out** (Physical, Resources). A pick at a store names the material
+  (`physical.act.pick_of`), or takes the first the store holds a whole unit of. It is made in the
+  store room, or within reach of the store thing.
+  - Physical reports it (`physical.body.pick_of`) with the goes and the room, by the material's
+    unit.
+  - Resources brings as many units into the hand as the goes, the room, and the store allow (A-48),
+    each a new thing of that material, a unit in size.
+  - A store with no whole unit of what was asked refuses.
+- **Anyone may take.** Reach is all a pick needs. A store's owner is who it belongs to (A-19), and
+  minds leave another's store alone, as they leave another's things. A store one's job names
+  (`from:` or `to:`) is never another's to that mind.
+- **Deposits are nodes.** Every deposit declares a rate (A-49). What was a rate-less deposit, taken
+  as it is, is a store, declared under `[stores]`.
+- **Pantries** (A-26) are stores of meals. A meal is a unit of the meal material, so
+  `[rules.residents] meal_size` is gone. The seam marks the pantry a store and sets what it holds;
+  the rhythm counts back what it holds of meals, and any meals delivered and not yet taken in.
+  Residents crossing in know what their pantry holds.
+- **Seeing a store** (Information). A mind knows what a store holds, `info.belief.held` (mind,
+  store), a set of `[material, whole units, 0]`, when:
+  - it stands in the store room, by sight or by feel, as it knows the ground underfoot;
+  - the store thing is in view;
+  - it has just picked from the store.
+
+  The belief is written afresh on arriving or on the store coming into sight. What was delivered
+  and not yet taken in counts, so a hauler sees its load in the store the tick it leaves the hand.
+  The materials held are learned as seen: what they feed, how hard they are, how good a tool.
+- **Minds.**
+  - The job's store counts what the mind believes it holds of the goods, trusted by age, beside
+    things believed lying in it.
+  - A store believed to hold a material is a source of it, beside nodes and pieces; taking from it
+    is a pick naming the material, by hand.
+  - Hungry, a store believed to hold food is a choice, scored by the most filling food in it.
+    Craving, a store believed to hold the substance is.
+  - A store believed to hold a tool material hard enough is where to fetch a tool.
+  - Arrived in a store room come to eat from, a mind eats from it; the arrival is not the goal.
+  - A store given up on is tried again once the mind sees what it holds change.
+- **Ashford.**
+  - Units: a log, an iron bar, a block of granite, an apple, a scoop of flour, a pie, a handful of
+    berries, a loaf, a smoked fish, a household's meal, a lump of each ore, a sheaf of wheat, a
+    copper bar, a lump of charcoal, a fresh fish.
+  - Store rooms, one for each trade's store: Alice's kitchen and cellar, the manor's hall, the mill,
+    the miners' cabin, and the woodpile.
+  - Store things, once rate-less deposits: the manor pantry, the cellar's crate, the rider's
+    provisions, the Heron's stores, the fish barrel, the farmhouse larder, the miller's loaves, and
+    the flour bin.
+  - A plank is timber but no log: set down in a store, it stays a plank.
+
+**In Ashford** (`tests/reference/tests/stores.rs`; restated: `jobs.rs`, `labour.rs`, `chains.rs`,
+`wear.rs`, `crossing.rs`):
+- Bob sets the apple at his feet down in the kitchen. It is no thing now; the kitchen holds one
+  apple, and Bob knows it does. Taken out again, it is an apple in his hand, an apple's size.
+- The kitchen holds an apple and a scoop of flour at once. A scoop from the flour bin goes back
+  into the bin, not onto the kitchen floor.
+- Into a bin out of reach, nothing is put down; asked for apples, the flour bin refuses.
+- In a yard made a store for the test, the bottle (glass, which no store keeps) lies where it is
+  set down. So does Bob's own apple in the kitchen.
+- Bob takes flour from Alice's bin: reach is all a pick needs.
+- Three apples carried in at once are three in the kitchen.
+- Carol keeps the kitchen in apples and Bob bakes pies into it. The trades keep the cabin, the
+  mill, the hall, and the woodpile; Carol mends her crate with logs taken from the woodpile.
+- The Lanes' pantries are stores of meals, eaten from and restocked in the scene, and counted
+  back into the larders exactly.
+- A week with nobody directed: nobody starves, pies are eaten every day, every trade is worked.
+
+**Not yet:**
+- Minds deliver only to store rooms; Physical can put into a store thing, but no job keeps one.
+- A store holds as much as is put in it: no capacity.
+- Taking from someone else's store is open to anyone, and minds never do it: robbery as a want
+  is to come.
+- Things other than meals in a pantry when it leaves the scene are not counted back.
+
+**Rationale.** `docs/audits/nodes.md`, N2.

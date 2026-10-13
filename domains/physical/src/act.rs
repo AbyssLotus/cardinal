@@ -40,6 +40,12 @@ use std::collections::BTreeMap;
 const ARRIVAL_GAP_CM: i64 = 5;
 
 const ACT_READS: &[FactType] = &[
+    crate::schema::ACT_PICK_OF,
+    crate::schema::ACT_DROP_INTO,
+    crate::schema::RESOURCE_STORE,
+    crate::schema::RESOURCE_HELD,
+    crate::schema::RESOURCE_UNIT,
+    crate::schema::OWNER,
     crate::schema::ACT_WORK,
     crate::schema::WORKING_AT,
     crate::schema::WORK_QUALITY,
@@ -102,6 +108,10 @@ const ACT_READS: &[FactType] = &[
     WHOLE_SHAPE,
 ];
 const ACT_WRITES: &[FactType] = &[
+    crate::schema::ACT_PICK_OF,
+    crate::schema::ACT_DROP_INTO,
+    crate::schema::PICK_OF,
+    crate::schema::RESOURCE_RESTOCK,
     crate::schema::ACT_WORK,
     crate::schema::PICK_GOES,
     crate::schema::PICK_ROOM,
@@ -383,22 +393,28 @@ impl Act {
     /// How many more units of what `deposit` yields `body`'s hands have room for (Amendment
     /// A-48), at most as many as its decider asked for.
     fn room_for(&self, view: &dyn CommittedView, body: EntityId, deposit: EntityId) -> i64 {
+        let size = view
+            .read(FactKey::new(deposit, crate::schema::YIELD_SIZE))
+            .and_then(|f| f.value.as_vec3());
+        let material = entity_at(view, deposit, YIELD_MADE_OF);
+        self.room_for_units(view, body, size, material)
+    }
+
+    /// How many more units `size` big, of `material`, `body`'s hands have room for, at most as
+    /// many as its decider asked for (Amendments A-48, A-50).
+    fn room_for_units(
+        &self,
+        view: &dyn CommittedView,
+        body: EntityId,
+        size: Option<[i64; 3]>,
+        material: Option<EntityId>,
+    ) -> i64 {
         let asked = view
             .read(FactKey::new(body, crate::schema::ACT_PICK_UP_TO))
             .and_then(|f| f.value.as_int())
             .unwrap_or(i64::MAX);
-        let unit_g = view
-            .read(FactKey::new(deposit, crate::schema::YIELD_SIZE))
-            .and_then(|f| f.value.as_vec3())
-            .zip(
-                match view
-                    .read(FactKey::new(deposit, YIELD_MADE_OF))
-                    .map(|f| f.value)
-                {
-                    Some(Value::Entity(m)) => crate::materials::density(view, m),
-                    _ => None,
-                },
-            )
+        let unit_g = size
+            .zip(material.and_then(|m| crate::materials::density(view, m)))
             .map(|([hx, hy, h], density)| {
                 (2 * hx as i128 * 2 * hy as i128 * h as i128 * density as i128 / 1000) as i64
             })
@@ -406,6 +422,46 @@ impl Act {
         let free = (self.carry_limit_g - Self::held_g(view, body)).max(0);
         let fits = if unit_g > 0 { free / unit_g } else { i64::MAX };
         fits.min(asked).max(0)
+    }
+
+    /// The material `thing` is a unit of, if it is one (Amendment A-50): made of that and nothing
+    /// else, the size the world gives a unit of it, whole, not burning, holding nothing, and no
+    /// one's. Only a unit goes into a store; anything else put down there stays a thing.
+    fn unit_of(view: &dyn CommittedView, thing: EntityId) -> Option<EntityId> {
+        let [material] = crate::materials::materials_of(view, thing)[..] else {
+            return None;
+        };
+        let unit = view
+            .read(FactKey::new(material, crate::schema::RESOURCE_UNIT))?
+            .value
+            .as_vec3()?;
+        let whole = view
+            .read(FactKey::new(thing, INTEGRITY))
+            .and_then(|f| f.value.as_int())
+            .map_or(true, |w| w >= PERCENT_FULL);
+        let burning = view
+            .read(FactKey::new(thing, BURNING))
+            .and_then(|f| f.value.as_int())
+            .is_some_and(|b| b > 0);
+        let plain = size_of(view, thing) == Some(unit)
+            && whole
+            && !burning
+            && !is_true(view, thing, BROKEN)
+            && !is_true(view, thing, SOLID)
+            && !is_true(view, thing, MOBILE)
+            && view
+                .read(FactKey::new(thing, crate::schema::OWNER))
+                .is_none()
+            && crate::nearby::contents(view, thing).is_empty();
+        plain.then_some(material)
+    }
+
+    /// The first material `store` holds a whole unit of, the lowest id first (Amendment A-50).
+    fn first_held(view: &dyn CommittedView, store: EntityId) -> Option<EntityId> {
+        view.read_about(store, crate::schema::RESOURCE_HELD)
+            .into_iter()
+            .find(|(_, f)| f.value.as_int().is_some_and(|n| n >= 100))
+            .map(|(m, _)| m)
     }
 
     /// What a go of work on stuff `worked` hard costs `tool` (Amendment A-46): integrity, by the
@@ -763,6 +819,7 @@ impl System for Act {
             ACT_FACE,
             ACT_TAKE,
             ACT_DROP,
+            crate::schema::ACT_DROP_INTO,
             ACT_CONSUME,
             ACT_PICK,
             ACT_STRIKE,
@@ -779,6 +836,8 @@ impl System for Act {
         // Door faces already set this tick, and to what; things already handled this tick.
         let mut doors: BTreeMap<EntityId, bool> = BTreeMap::new();
         let mut handled: std::collections::BTreeSet<EntityId> = Default::default();
+        // Units put into stores this tick, as (store, material): delivered once all else is done.
+        let mut stored: Vec<(EntityId, EntityId)> = Vec::new();
 
         // What breaks (Amendment A-27), before anything is done with what it held.
         for broken in Self::breaking(view, ctx.basis_tick()) {
@@ -1065,13 +1124,45 @@ impl System for Act {
                     succeeded = true;
                 }
             }
-            // Putting down: everything asked, in one go (Amendment A-48).
+            // Putting down: everything asked, in one go (Amendment A-48) — into a store, if the
+            // body stands in a store room or asked to put it into a store thing within its reach:
+            // each unit leaves the world and is delivered to the store (Amendment A-50). Asked
+            // into what is no store, or out of reach, nothing is put down.
+            let into = entity_at(view, body, crate::schema::ACT_DROP_INTO);
+            if into.is_some() {
+                push(
+                    body,
+                    crate::schema::ACT_DROP_INTO,
+                    Change::Tombstone,
+                    "considered",
+                );
+            }
+            let is_store = |e: EntityId| is_true(view, e, crate::schema::RESOURCE_STORE);
+            let store = match into {
+                Some(s) if is_store(s) && self.within_reach(view, body, s) => Some(Some(s)),
+                Some(_) => None,
+                None => Some(container_of(view, body).filter(|p| is_store(*p))),
+            };
             for asked in view.read_all(FactKey::new(body, ACT_DROP)) {
                 push(body, ACT_DROP, Change::Remove(asked.value), "considered");
                 let Value::Entity(thing) = asked.value else {
                     continue;
                 };
+                let Some(store) = store else {
+                    refused = into;
+                    continue;
+                };
                 let held = container_of(view, thing) == Some(body);
+                let unit = store.and_then(|_| Self::unit_of(view, thing));
+                if let (Some(store), Some(material), true) = (store, unit, held) {
+                    if handled.insert(thing) {
+                        push(thing, CONTAINED_IN, Change::Tombstone, "stored");
+                        push(thing, POSITION, Change::Tombstone, "stored");
+                        stored.push((store, material));
+                        succeeded = true;
+                        continue;
+                    }
+                }
                 match container_of(view, body).filter(|_| held && handled.insert(thing)) {
                     Some(place) => {
                         let at = local_position(view, body);
@@ -1324,12 +1415,37 @@ impl System for Act {
             // from a node's pile of what was worked loose, or from a store as it is. Within reach;
             // how many goes the tick held and how many more units the hands have room for are
             // reported with it. With no room, refused: the hands are full.
+            // At a store (Amendment A-50), the pick takes the material asked for — or the first it
+            // holds — by that material's unit; in the store room, or within reach of the store
+            // thing. A store holding none of it refuses.
             if let Some(deposit) = entity_at(view, body, ACT_PICK) {
                 push(body, ACT_PICK, Change::Tombstone, "considered");
-                if !self.within_reach(view, body, deposit) {
+                let near = container_of(view, body) == Some(deposit)
+                    || self.within_reach(view, body, deposit);
+                let store = is_true(view, deposit, crate::schema::RESOURCE_STORE);
+                let of = store
+                    .then(|| {
+                        entity_at(view, body, crate::schema::ACT_PICK_OF)
+                            .or_else(|| Self::first_held(view, deposit))
+                    })
+                    .flatten();
+                let there = of.map_or(0, |m| {
+                    view.read(FactKey::pair(deposit, crate::schema::RESOURCE_HELD, m))
+                        .and_then(|f| f.value.as_int())
+                        .unwrap_or(0)
+                });
+                if !near || (store && there < 100) {
                     refused = Some(deposit);
                 } else {
-                    let room = self.room_for(view, body, deposit);
+                    let room = match of {
+                        Some(m) => {
+                            let size = view
+                                .read(FactKey::new(m, crate::schema::RESOURCE_UNIT))
+                                .and_then(|f| f.value.as_vec3());
+                            self.room_for_units(view, body, size, Some(m))
+                        }
+                        None => self.room_for(view, body, deposit),
+                    };
                     if room == 0 {
                         refused = Some(body);
                     } else {
@@ -1340,6 +1456,10 @@ impl System for Act {
                             (crate::schema::PICK_ROOM, Value::Int(room)),
                         ] {
                             push(body, fact, Change::Set(value), "picked");
+                        }
+                        if let Some(m) = of {
+                            let of = Change::Set(Value::Entity(m));
+                            push(body, crate::schema::PICK_OF, of, "picked");
                         }
                         succeeded = true;
                     }
@@ -1353,6 +1473,18 @@ impl System for Act {
                 push(
                     body,
                     crate::schema::ACT_PICK_UP_TO,
+                    Change::Tombstone,
+                    "considered",
+                );
+            }
+            // So does the material asked for (Amendment A-50).
+            if view
+                .read(FactKey::new(body, crate::schema::ACT_PICK_OF))
+                .is_some()
+            {
+                push(
+                    body,
+                    crate::schema::ACT_PICK_OF,
                     Change::Tombstone,
                     "considered",
                 );
@@ -1404,6 +1536,16 @@ impl System for Act {
                     "pushed",
                 );
             }
+        }
+        // Each unit put into a store is delivered to it, to be taken in next tick (A-26, A-50).
+        for (store, material) in stored {
+            out.push(Proposal::new(
+                self.id(),
+                FactKey::pair(store, crate::schema::RESOURCE_RESTOCK, material),
+                ctx.basis_tick(),
+                Change::Delta(1),
+                Cause::new("put_in_store"),
+            ));
         }
         out
     }

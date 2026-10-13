@@ -164,11 +164,13 @@ pub mod schema {
     pub const LIVING_HEALTH: FactType = FactType::new("living.vital.health");
     /// Whether an organism has lain down to rest — **Living Systems'** intent.
     pub const LIVING_REST: FactType = FactType::new("living.act.rest");
-    /// A deposit's stock, in hundredths of a unit — **Resources'**.
-    pub const STOCK: FactType = FactType::new("resources.stock");
-    /// Whole units delivered to a deposit, not yet taken in — **Resources'** intent.
+    /// How much of a material a store holds, in hundredths of a unit — **Resources'** fact about
+    /// the pair (store, material) (Amendment A-50).
+    pub const HELD: FactType = FactType::new("resources.held");
+    /// Whole units of a material delivered to a store, not yet taken in — **Resources'** intent
+    /// about the pair (store, material).
     pub const RESTOCK: FactType = FactType::new("resources.act.restock");
-    /// One whole unit of a deposit's stock, in its hundredths — **Resources'**.
+    /// One whole unit of what a store holds, in its hundredths — **Resources'**.
     pub const UNIT: i64 = 100;
 }
 

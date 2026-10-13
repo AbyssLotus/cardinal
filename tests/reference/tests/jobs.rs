@@ -1,7 +1,8 @@
 //! Jobs (Vol. III Ch. 5 §5.4; Vol. V Ch. 9 §9.3; Amendment A-18): Carol works the orchard round —
 //! she picks the apple tree and carries the apples in to the kitchen — and Bob bakes, making pies
 //! from what he can find and leaving them in the kitchen. Each works only in their hours, and the
-//! hungry eat what they made.
+//! hungry eat what they made. The kitchen is a store room (Amendment A-50): what they set down
+//! there it holds.
 
 use economy::schema::MADE;
 use kernel::fact::FactKey;
@@ -12,7 +13,6 @@ use minds::schema::{REASON, REASON_WORK};
 use physical::schema::{CONSUMED, CONTAINED_IN, MADE_OF};
 use reference::id::*;
 use reference::{e, well_fed, with_tick_seconds, City};
-use resources::schema::{STOCK, UNIT};
 
 const HOUR: u64 = 6; // ten-minute ticks
 
@@ -74,12 +74,9 @@ fn carol_brings_the_harvest_in() {
     let mut city = ashford(well_fed);
     city.run(6 * HOUR);
     assert!(watch_work(&mut city, CAROL, 10 * HOUR), "she worked");
-    // By four in the afternoon the kitchen floor holds apples the tree grew that morning.
-    let grown: Vec<u64> = things_in(&city, KITCHEN, APPLE_STUFF)
-        .into_iter()
-        .filter(|a| *a >= RUNTIME_ID_FLOOR)
-        .collect();
-    assert!(grown.len() >= 4, "{} apples brought in", grown.len());
+    // By four in the afternoon the kitchen holds apples the tree grew that morning.
+    let grown = city.held(KITCHEN, APPLE_STUFF);
+    assert!(grown >= 4, "{grown} apples brought in");
 }
 
 #[test]
@@ -87,15 +84,15 @@ fn bob_bakes_pies_for_the_kitchen() {
     let mut city = ashford(well_fed);
     city.run(8 * HOUR);
     assert!(watch_work(&mut city, BOB, 12 * HOUR), "he worked");
-    let pies = things_in(&city, KITCHEN, PIE);
-    assert!(!pies.is_empty(), "a pie in the kitchen by eight");
+    let pies = city.held(KITCHEN, PIE) + things_in(&city, KITCHEN, PIE).len() as i64;
+    assert!(pies > 0, "a pie in the kitchen by eight");
     let Some(Value::Entity(made)) = city.read(BOB, MADE) else {
         panic!("he made nothing");
     };
     assert!(made.raw() >= RUNTIME_ID_FLOOR);
-    // The pies took flour from the bin, which the mill tops up more slowly than he scoops.
-    let flour = city.int(FLOUR_BIN, STOCK).unwrap();
-    assert!(flour < 20 * UNIT, "{flour}");
+    // The pies took flour from the bin.
+    let flour = city.held(FLOUR_BIN, FLOUR);
+    assert!(flour < 20, "{flour}");
 }
 
 #[test]

@@ -121,8 +121,15 @@ pub struct WorldPackage {
     pub temperament: Vec<(u64, [i64; 3])>,
     /// The kinds of need that can arise (Amendment A-11), each an entity with its rules.
     pub need_kinds: Vec<NeedKindSpec>,
-    /// Deposits that regrow and yield items when picked (Amendment A-15).
+    /// Deposits that regrow and yield items when picked (Amendment A-15): every one a node,
+    /// worked at a rate (Amendments A-49, A-50).
     pub deposits: Vec<DepositSpec>,
+    /// Stores and what each holds at the start (Amendment A-50): `(store, [(material, units)])` —
+    /// a place (a store room) or a thing (a bin, a crate).
+    pub stores: Vec<(u64, Vec<(u64, i64)>)>,
+    /// The size of a unit of each material kept in stores (Amendment A-50): `(material, [half-width,
+    /// half-depth, height])`, cm.
+    pub units: Vec<(u64, [i64; 3])>,
     /// Recipes: what makers make, from what, where, and how long it takes (Amendment A-17).
     pub recipes: Vec<RecipeSpec>,
     /// Job kinds: the work the world declares (Amendment A-18).
@@ -601,8 +608,9 @@ pub struct DepositSpec {
     pub renewal: Option<i64>,
     /// The units below which a threshold deposit collapses.
     pub floor: Option<i64>,
-    /// Units a worker with a tool of quality 100 works loose in an hour (Amendment A-49): given,
-    /// the deposit is a node, worked into a pile; absent, a store, taken from as it is.
+    /// Units a worker with a tool of quality 100 works loose in an hour (Amendment A-49): the
+    /// deposit is a node, worked into a pile. Required: what is taken as it is, is a store
+    /// (Amendment A-50).
     pub rate: Option<i64>,
     /// How many work a node at once (Amendment A-49); absent, one.
     pub slots: Option<i64>,
@@ -697,10 +705,9 @@ pub struct ResidentsRules {
     /// How far a resident sees once in the scene, in centimetres.
     pub sight_cm: i64,
     /// What a meal is made of, in a household's pantry in the scene (Amendment A-26): an edible
-    /// material feeding exactly a meal's nutrition. Required if any larder has a pantry.
+    /// material feeding exactly a meal's nutrition, a meal a unit of it (Amendment A-50). Required
+    /// if any larder has a pantry.
     pub meal_material: Option<u64>,
-    /// A meal's size, `[half-width, half-depth, height]`, cm.
-    pub meal_size: Option<[i64; 3]>,
     /// A pantry's size in the scene, `[half-width, half-depth, height]`, cm.
     pub pantry_body: Option<[i64; 3]>,
 }

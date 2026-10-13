@@ -3,7 +3,9 @@
 //! Owns (Appendix A): definitions, deposits, grades, non-living stocks, regeneration. First,
 //! deposits that regrow and yield items when picked (Amendment A-15): a fruit tree's stock of
 //! fruit, ripening at its declared rate up to a cap; each pick Physical Reality reports takes one
-//! unit and brings a new item into the picker's hand.
+//! unit and brings a new item into the picker's hand. Then stores (Amendment A-50): store rooms
+//! and bins holding quantities of many materials, filled by what is put in them unit by unit,
+//! and taken from by the handful.
 //!
 //! Must be cleanly absent when disabled (Vol. IV Ch. 2 selection): worlds that switch
 //! this domain off carry no trace of it -- Pelagia is watching (Vol. IV Ch. 8 §8.3).
@@ -38,9 +40,21 @@ pub mod schema {
     pub const YIELD_CAP: FactType = FactType::new("resources.yield.cap");
     /// The tick of the last pick judged for a picker, so each pick yields once.
     pub const PICK_JUDGED: FactType = FactType::new("resources.pick_judged");
-    /// Whole units delivered to a deposit, to be added to its stock (Amendment A-26): an intent
-    /// open to anyone. Deliveries proposed in one tick add up; the deposit takes them in the next.
+    /// Whole units of a material delivered to a store, to be added to what it holds (Amendments
+    /// A-26, A-50): a fact about the pair (store, material), an intent open to anyone. Deliveries
+    /// proposed in one tick add up; the store takes them in the next.
     pub const RESTOCK: FactType = FactType::new("resources.act.restock");
+
+    /// That a place or a thing is a store (Amendment A-50): a store room, a bin, a pantry. It
+    /// holds quantities of any number of materials, taken from by hand as they are.
+    pub const STORE: FactType = FactType::new("resources.store");
+    /// How much of a material a store holds, in hundredths of a unit (Amendment A-50): a fact
+    /// about the pair (store, material).
+    pub const HELD: FactType = FactType::new("resources.held");
+    /// The size of a unit of a material kept in stores, as a body's size `[half-width,
+    /// half-depth, height]`, cm (Amendment A-50): a log, a loaf, a scoop of flour. A fact on the
+    /// material; world data. A material without one is not kept in stores.
+    pub const UNIT_SIZE: FactType = FactType::new("resources.unit");
 
     /// How a deposit renews (Vol. III Ch. 3 §3.4; Amendment A-41): [`NONRENEWABLE`],
     /// [`RENEWABLE`], [`THRESHOLD`], or [`FLOW`]. Absent, renewable.
@@ -98,6 +112,9 @@ pub mod schema {
         QUARRY_RESERVE,
         QUARRY_SIZE,
         QUARRY_RATE,
+        STORE,
+        HELD,
+        UNIT_SIZE,
     ];
 
     /// One whole unit of stock, in the stock's hundredths.
@@ -114,6 +131,8 @@ pub mod schema {
     pub const PICK_GOES: FactType = FactType::new("physical.body.pick_goes");
     /// How many more units the body's hands have room for — **Physical Reality's** (A-48).
     pub const PICK_ROOM: FactType = FactType::new("physical.body.pick_room");
+    /// The material a body's last pick at a store asked for — **Physical Reality's** (A-50).
+    pub const PICK_OF: FactType = FactType::new("physical.body.pick_of");
     /// A place's air temperature — **Physical Reality's**.
     pub const TEMPERATURE: FactType = FactType::new("physical.environment.temperature");
     /// How wet a climate's ground is — **Physical Reality's** (A-38).
@@ -141,10 +160,11 @@ pub mod schema {
 /// Hermetic transformations owned by the Resources domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
     use crate::schema::{
-        ACT_ARRIVE, BODY_SIZE, COLLAPSED, CONTAINED_IN, FLOOR, FLOW, GROUND_WATER, GROWS, LARDER,
-        LOOSE, MADE_OF, NONRENEWABLE, PANTRY_CROSSING, PANTRY_LEAVING, PICKED, PICK_GOES,
-        PICK_JUDGED, PICK_ROOM, RATE, RENEWAL, RESTOCK, SLOTS, STOCK, TEMPERATURE, THRESHOLD, UNIT,
-        WORKING_AT, WORK_QUALITY, YIELD_CAP, YIELD_MADE_OF, YIELD_PER_DAY, YIELD_SIZE,
+        ACT_ARRIVE, BODY_SIZE, COLLAPSED, CONTAINED_IN, FLOOR, FLOW, GROUND_WATER, GROWS, HELD,
+        LARDER, LOOSE, MADE_OF, NONRENEWABLE, PANTRY_CROSSING, PANTRY_LEAVING, PICKED, PICK_GOES,
+        PICK_JUDGED, PICK_OF, PICK_ROOM, RATE, RENEWAL, RESTOCK, SLOTS, STOCK, STORE, TEMPERATURE,
+        THRESHOLD, UNIT, UNIT_SIZE, WORKING_AT, WORK_QUALITY, YIELD_CAP, YIELD_MADE_OF,
+        YIELD_PER_DAY, YIELD_SIZE,
     };
     use kernel::fact::{Cause, FactKey, FactType, SystemId};
     use kernel::fixed::div_dither;
@@ -152,9 +172,13 @@ pub mod systems {
     use kernel::proposal::{Change, Proposal};
     use kernel::system::{Cadence, CommittedView, System, TickContext};
     use kernel::value::Value;
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, BTreeSet};
 
     const DEPOSIT_READS: &[FactType] = &[
+        STORE,
+        HELD,
+        UNIT_SIZE,
+        PICK_OF,
         STOCK,
         LOOSE,
         RATE,
@@ -179,6 +203,7 @@ pub mod systems {
         CONTAINED_IN,
     ];
     const DEPOSIT_WRITES: &[FactType] = &[
+        HELD,
         STOCK,
         LOOSE,
         PICK_JUDGED,
@@ -220,7 +245,7 @@ pub mod systems {
         warmth * wet / FULL
     }
 
-    /// Deposits (Vol. III Ch. 3; Amendments A-15, A-41, A-49).
+    /// Deposits and stores (Vol. III Ch. 3; Amendments A-15, A-41, A-49, A-50).
     ///
     /// **Nodes are worked.** Every tick, each node's workers — the bodies Physical Reality
     /// reports working it, up to its slots, the lower ids first — each work its rate times their
@@ -228,10 +253,15 @@ pub mod systems {
     /// stock and lie loose at it, as much as the stock holds.
     ///
     /// **Taking.** Each go at a deposit Physical Reality reported and this domain has not judged
-    /// takes, the lower picker id first, a unit a go, no more than the hands have room for: from
-    /// a node's loose pile, or from a store's stock. Each unit is a new item, made of the
-    /// deposit's material and of its size, in the hand. Units delivered (Amendment A-26) are
-    /// added before anything is taken.
+    /// takes, the lower picker id first, a unit a go, no more than the hands have room for, from
+    /// the node's loose pile. Each unit is a new item, made of the deposit's material and of its
+    /// size, in the hand.
+    ///
+    /// **Stores** (Amendment A-50). Units of a material delivered to a store (Amendment A-26) are
+    /// taken into what it holds of that material. Then each pick at it, the lower picker id first,
+    /// takes a unit a go of the material the pick asked for (or, asking for none, the first the
+    /// store holds a whole unit of), as many as the hands have room for and the store holds: each a
+    /// new item of that material, a unit of it in size, in the hand.
     ///
     /// **Renewal.** Every `regrow_ticks` ticks the stock renews as its class says: a
     /// nonrenewable deposit never; a flow refills to its cap; a renewable or threshold deposit
@@ -321,14 +351,6 @@ pub mod systems {
                 let loose_before = int(view, FactKey::new(deposit, LOOSE));
                 let node = int(view, FactKey::new(deposit, RATE));
                 let mut loose = loose_before.unwrap_or(0);
-                if let Some(units) = int(view, FactKey::new(deposit, RESTOCK)) {
-                    stock += units.max(0) * UNIT;
-                    push(
-                        FactKey::new(deposit, RESTOCK),
-                        Change::Tombstone,
-                        "restocked",
-                    );
-                }
                 // Worked: x × t for each worker it has room for, for the tick's length.
                 if let (Some(rate), Some(qualities)) = (node, workers.remove(&deposit)) {
                     let slots = int(view, FactKey::new(deposit, SLOTS)).unwrap_or(1).max(0);
@@ -342,7 +364,8 @@ pub mod systems {
                     stock -= worked;
                     loose += worked;
                 }
-                // Taken: a unit a go, from the pile or the store, as the hands have room.
+                // Taken: a unit a go, from the pile, as the hands have room. A deposit with no
+                // rate is worked by no one, and nothing lies loose at it (Amendment A-50).
                 for picker in picks.remove(&deposit).unwrap_or_default() {
                     let goes = int(view, FactKey::new(picker, PICK_GOES))
                         .unwrap_or(1)
@@ -350,14 +373,9 @@ pub mod systems {
                     let room = int(view, FactKey::new(picker, PICK_ROOM))
                         .unwrap_or(1)
                         .max(0);
-                    let held = if node.is_some() { loose } else { stock };
-                    let units = goes.min(room).min(held / UNIT);
+                    let units = goes.min(room).min(loose / UNIT);
                     for _ in 0..units {
-                        if node.is_some() {
-                            loose -= UNIT;
-                        } else {
-                            stock -= UNIT;
-                        }
+                        loose -= UNIT;
                         let item = ctx.new_entity();
                         if let Some(Value::Entity(m)) = view
                             .read(FactKey::new(deposit, YIELD_MADE_OF))
@@ -422,6 +440,82 @@ pub mod systems {
                         Change::Set(Value::Int(stock)),
                         "ripening",
                     );
+                }
+            }
+            // Stores (Amendment A-50): only those delivered to or picked from this tick.
+            let mut stores: BTreeSet<EntityId> = view.entities_with(RESTOCK).into_iter().collect();
+            stores.extend(
+                picks
+                    .keys()
+                    .filter(|s| view.read(FactKey::new(**s, STORE)).is_some()),
+            );
+            for store in stores {
+                let before: BTreeMap<EntityId, i64> = view
+                    .read_about(store, HELD)
+                    .into_iter()
+                    .filter_map(|(m, f)| Some((m, f.value.as_int()?)))
+                    .collect();
+                let mut held = before.clone();
+                for (material, units) in view.read_about(store, RESTOCK) {
+                    *held.entry(material).or_insert(0) +=
+                        units.value.as_int().unwrap_or(0).max(0) * UNIT;
+                    push(
+                        FactKey::pair(store, RESTOCK, material),
+                        Change::Tombstone,
+                        "restocked",
+                    );
+                }
+                for picker in picks.remove(&store).unwrap_or_default() {
+                    let asked = match view.read(FactKey::new(picker, PICK_OF)).map(|f| f.value) {
+                        Some(Value::Entity(m)) => Some(m),
+                        _ => held.iter().find(|(_, n)| **n >= UNIT).map(|(m, _)| *m),
+                    };
+                    let Some(material) = asked else {
+                        continue;
+                    };
+                    let goes = int(view, FactKey::new(picker, PICK_GOES))
+                        .unwrap_or(1)
+                        .max(0);
+                    let room = int(view, FactKey::new(picker, PICK_ROOM))
+                        .unwrap_or(1)
+                        .max(0);
+                    let there = held.entry(material).or_insert(0);
+                    let units = goes.min(room).min(*there / UNIT);
+                    *there -= units * UNIT;
+                    let size = view
+                        .read(FactKey::new(material, UNIT_SIZE))
+                        .map(|f| f.value);
+                    for _ in 0..units {
+                        let item = ctx.new_entity();
+                        push(
+                            FactKey::new(item, MADE_OF),
+                            Change::Add(Value::Entity(material)),
+                            "taken_from_store",
+                        );
+                        if let Some(size) = size {
+                            push(
+                                FactKey::new(item, BODY_SIZE),
+                                Change::Set(size),
+                                "taken_from_store",
+                            );
+                        }
+                        push(
+                            FactKey::new(item, ACT_ARRIVE),
+                            Change::Set(Value::Entity(picker)),
+                            "taken_from_store",
+                        );
+                    }
+                }
+                for (material, now) in held {
+                    let key = FactKey::pair(store, HELD, material);
+                    match (before.get(&material), now) {
+                        (Some(_), 0) => push(key, Change::Tombstone, "emptied"),
+                        (None, 0) => {}
+                        (was, n) if was != Some(&n) => {
+                            push(key, Change::Set(Value::Int(n)), "stored")
+                        }
+                        _ => {}
+                    }
                 }
             }
             out
@@ -512,22 +606,20 @@ pub mod systems {
     }
 
     /// How a household's larder stands in the scene as its pantry (Amendment A-26): what each
-    /// meal is made of, and how big it is.
+    /// meal is made of. A meal is a unit of it (Amendment A-50).
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
     pub struct PantryRules {
         /// The material a meal is made of.
         pub meal_material: EntityId,
-        /// A meal's size, `[half-width, half-depth, height]`, cm.
-        pub meal_size: [i64; 3],
     }
 
     const SEAM_READS: &[FactType] = &[PANTRY_CROSSING, PANTRY_LEAVING, LARDER];
-    const SEAM_WRITES: &[FactType] = &[STOCK, YIELD_MADE_OF, YIELD_SIZE, YIELD_PER_DAY, YIELD_CAP];
+    const SEAM_WRITES: &[FactType] = &[STORE, HELD];
 
-    /// Resources' side of the seam for larders (Amendment A-26): a household's larder coming into
-    /// the scene becomes its pantry, a deposit holding the larder's meals that does not regrow;
-    /// a pantry leaving the scene is retired from this domain's keeping, and Society counts what
-    /// is left back into the larder.
+    /// Resources' side of the seam for larders (Amendments A-26, A-50): a household's larder
+    /// coming into the scene becomes its pantry, a store holding the larder's meals; a pantry
+    /// leaving the scene is retired from this domain's keeping, and Society counts what is left
+    /// back into the larder.
     pub struct Seam {
         rules: PantryRules,
     }
@@ -560,7 +652,7 @@ pub mod systems {
                 .map(|pantry| {
                     Proposal::new(
                         self.id(),
-                        FactKey::new(pantry, STOCK),
+                        FactKey::new(pantry, STORE),
                         ctx.basis_tick(),
                         Change::Retire,
                         Cause::new("left_the_scene"),
@@ -575,20 +667,19 @@ pub mod systems {
                     continue;
                 };
                 let meals = int(view, FactKey::new(home, LARDER)).unwrap_or(0).max(0);
-                for (fact, value) in [
-                    (STOCK, Value::Int(meals * UNIT)),
-                    (YIELD_MADE_OF, Value::Entity(r.meal_material)),
-                    (YIELD_SIZE, Value::Vec3(r.meal_size)),
-                    (YIELD_PER_DAY, Value::Int(0)),
-                    (YIELD_CAP, Value::Int(0)),
-                ] {
+                let mut set = |key: FactKey, value: Value| {
                     out.push(Proposal::new(
                         self.id(),
-                        FactKey::new(pantry, fact),
+                        key,
                         ctx.basis_tick(),
                         Change::Set(value),
                         Cause::new("crossed"),
                     ));
+                };
+                set(FactKey::new(pantry, STORE), Value::Bool(true));
+                if meals > 0 {
+                    let key = FactKey::pair(pantry, HELD, r.meal_material);
+                    set(key, Value::Int(meals * UNIT));
                 }
             }
             out
@@ -653,8 +744,8 @@ impl Domain for ResourcesDomain {
         _current: Option<Value>,
         changes: &[Change],
     ) -> Result<Resolved, ResolveError> {
-        // Deliveries add up; the deposit taking in the last tick's clears it, and any made in
-        // the same tick are the next to be taken in (Amendment A-26).
+        // Deliveries add up; the store taking in the last tick's clears it, and any made in
+        // the same tick are the next to be taken in (Amendments A-26, A-50).
         if fact_type == schema::RESTOCK {
             let mut units = 0i64;
             let mut taken = false;
@@ -680,7 +771,7 @@ impl Domain for ResourcesDomain {
     }
 
     fn validate(&self, fact_type: FactType, value: &Resolved) -> Result<(), ValidationError> {
-        if fact_type == schema::STOCK {
+        if fact_type == schema::STOCK || fact_type == schema::HELD {
             if let Resolved::Write(Value::Int(v)) = value {
                 if *v < 0 {
                     return Err(ValidationError::new("a stock cannot fall below nothing"));

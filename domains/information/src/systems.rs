@@ -27,6 +27,10 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::HELD,
+    crate::schema::RES_HELD,
+    crate::schema::RES_RESTOCK,
+    crate::schema::RES_STORE,
     crate::schema::PHYS_WORKING_AT,
     crate::schema::LOOSE,
     crate::schema::TOOL_QUALITY,
@@ -102,6 +106,7 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::HELD,
     crate::schema::LOOSE,
     crate::schema::TOOL_QUALITY,
     crate::schema::HARDNESS,
@@ -252,6 +257,51 @@ impl Perception {
         }
     }
 
+    /// Bring what `mind` believes `store` holds in line with what it holds (Amendment A-50): so
+    /// many whole units of each material, counting what was just put in and is not yet taken in.
+    /// `afresh` — come into sight, or arrived in it — every value is written again, so the belief
+    /// is as fresh as the look. Returns the materials held.
+    #[allow(clippy::too_many_arguments)]
+    fn know_held(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        out: &mut Vec<Proposal>,
+        mind: EntityId,
+        store: EntityId,
+        afresh: bool,
+        why: &'static str,
+    ) -> Vec<EntityId> {
+        let mut held: std::collections::BTreeMap<EntityId, i64> = Default::default();
+        for (m, f) in view.read_about(store, crate::schema::RES_HELD) {
+            *held.entry(m).or_insert(0) += f.value.as_int().unwrap_or(0);
+        }
+        for (m, f) in view.read_about(store, crate::schema::RES_RESTOCK) {
+            *held.entry(m).or_insert(0) += f.value.as_int().unwrap_or(0) * 100;
+        }
+        let now: BTreeSet<Value> = held
+            .into_iter()
+            .filter_map(|(m, hundredths)| {
+                let units = hundredths / 100;
+                (units > 0).then_some(Value::Vec3([m.raw() as i64, units, 0]))
+            })
+            .collect();
+        let key = FactKey::pair(mind, crate::schema::HELD, store);
+        let believed: BTreeSet<Value> = view.read_all(key).into_iter().map(|f| f.value).collect();
+        for v in &now {
+            if afresh || !believed.contains(v) {
+                out.push(self.propose(ctx, key, Change::Add(*v), why));
+            }
+        }
+        for v in believed.difference(&now) {
+            out.push(self.propose(ctx, key, Change::Remove(*v), why));
+        }
+        now.iter()
+            .filter_map(|v| v.as_vec3())
+            .map(|[m, _, _]| EntityId::from_raw(m as u64))
+            .collect()
+    }
+
     fn perceive(
         &self,
         view: &dyn CommittedView,
@@ -382,6 +432,19 @@ impl Perception {
         let before = entities(view, FactKey::new(mind, IN_SIGHT));
         // Every material seen this step, in anything — each learned once (Amendment A-16).
         let mut materials: BTreeSet<EntityId> = BTreeSet::new();
+        let is_store = |e: EntityId| {
+            view.read(FactKey::new(e, crate::schema::RES_STORE))
+                .is_some()
+        };
+        // The store one stands in (Amendment A-50): what it holds is known by sight or by feel, as
+        // the ground underfoot is — afresh on arriving.
+        if let Some(Value::Entity(place)) =
+            here.filter(|p| matches!(p, Value::Entity(e) if is_store(*e)))
+        {
+            let arrived = value(view, FactKey::pair(mind, PLACE_OF, mind)) != here;
+            let held = self.know_held(view, ctx, out, mind, place, arrived, "felt");
+            materials.extend(held);
+        }
         for &seen in now.iter().filter(|e| **e != mind) {
             let place = value(view, FactKey::new(seen, PHYS_CONTAINED_IN));
             let key = FactKey::pair(mind, PLACE_OF, seen);
@@ -409,6 +472,11 @@ impl Perception {
                     units,
                     "seen",
                 );
+            }
+            // What a store holds, afresh as it comes into sight (Amendment A-50).
+            if is_store(seen) && here != Some(Value::Entity(seen)) {
+                let came = !before.contains(&seen);
+                materials.extend(self.know_held(view, ctx, out, mind, seen, came, "seen"));
             }
             // How whole it is, and, for a place, whether it is walled (Amendment A-45).
             let whole = value(view, FactKey::new(seen, crate::schema::PHYS_INTEGRITY));
@@ -481,6 +549,16 @@ impl Perception {
                     Some(Value::Bool(open)),
                     "seen",
                 );
+            }
+        }
+        // A store just picked from, out of sight, is known by feel (Amendment A-50).
+        if let Some(picked) = view.read(FactKey::new(mind, PHYS_PICKED)) {
+            if let (Value::Entity(store), true) =
+                (picked.value, view.tick() <= picked.provenance.tick + 2)
+            {
+                if is_store(store) && !now.contains(&store) && here != Some(picked.value) {
+                    materials.extend(self.know_held(view, ctx, out, mind, store, false, "felt"));
+                }
             }
         }
         for m in materials {

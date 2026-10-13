@@ -84,6 +84,58 @@ carries into a store makes it part of the store's quantity. Taking from a store 
 into items in hand again. Anyone in the store room can take; a store's owner is who it belongs
 to, not who can reach it. Hauled goods, larders, and bins are stores.
 
+Worked out (2026-10-13), the user's instruction being "implement more features":
+
+- **What a store is.** A place (a store room: the kitchen, the mill, the forge cabin, the
+  woodpile) or a thing (a bin, a crate, a barrel, a pantry), declared a store
+  (`resources.store`). It holds `resources.held` (store, material), in hundredths of a unit, of
+  any number of materials.
+- **Units.** A material kept in stores declares the size of its unit (`resources.unit`: a log,
+  a loaf, a scoop of flour). A thing is a unit of its material when it is made of that and nothing
+  else, is that size, is whole, is not burning, holds nothing, and is no one's. Other things set
+  down in a store stay things.
+  - Why per material and not per store: the store need not learn a size from what is first put
+    in, and what comes out is always the same as what went in.
+  - A plank is timber, but no log: set down in a store, it stays a plank.
+- **Putting in** (Physical). A unit set down in a store room, or into a store thing within reach
+  (`physical.act.drop_into`), leaves the world, and Physical delivers it:
+  `resources.act.restock` (store, material), +1 (A-26's deliveries, now by material). The next
+  tick the store takes it in.
+- **Taking out** (Physical, Resources). A pick at a store names what (`physical.act.pick_of`);
+  in the store room, or within reach of the store thing. Physical reports it
+  (`physical.body.pick_of`) with the goes and the room, by that material's unit. Resources makes
+  that many units into items in the hand, as many as the store holds.
+- **Deposits are nodes.** A deposit without a rate was a store of one material. It is now a store
+  (`[stores]`), and every deposit declares a rate. The Deposits system loses its store branch.
+- **Pantries** (A-26) are stores of meals: the seam, the rhythm's count back, and the knowledge
+  of one's pantry read and write `held` (pantry, meal).
+- **Seeing a store** (Information). The store one stands in; a store thing in view; one just
+  picked from: a mind knows what it holds, `info.belief.held` (mind, store), many values
+  `[material, units, 0]`, and the materials in it as seen.
+  - Store rooms are known by sight or by feel, as the ground underfoot is, not only when lit.
+    Minds working in a dark mill would otherwise count nothing in it.
+  - What was just put in counts, though the store takes it in only next tick. A hauler who set
+    down a load sees it there at once, and does not go for more it does not need.
+  - A unit goes from the hand into the store in one tick; it never lies in the room. So no one
+    believes it lying there after it is gone.
+- **Minds.**
+  - The job's store counts what the mind believes it holds of the goods, plus things believed
+    lying there, trusted by age as before.
+  - Getting a material: stores believed to hold it are sources, beside nodes and pieces
+    (`Work::Take(store, material)`); taking from one is a pick naming the material.
+  - Hunger and doses: a store believed to hold food or the substance is a choice, scored by the
+    most filling food it holds.
+  - Tools: a store believed to hold a tool material hard enough is where to fetch one.
+  - Someone else's store is left alone, as their things are (A-19), except a store one's own job
+    names (`from:` or `to:`).
+- **Ashford.** Store rooms: the kitchen, the cellar, the manor hall, the mill, the miners' cabin,
+  and the woodpile. The manor pantry, the cellar crate, the rider's provisions, the Heron's stores,
+  the fish barrel, the farmhouse larder, the miller's loaves, and the flour bin become store
+  things, as do the Lanes' pantries.
+- **Not in this slice:** minds delivering into a store thing (Physical can; jobs keep store
+  rooms), carrying things across the seam (A-25), a store's room for so much (capacity),
+  robbery as a want.
+
 ### N3. Workshops (A-51)
 
 Recipes become rates too. A workshop (the mill, the oven, the forge) with workers present makes
@@ -118,4 +170,10 @@ Fenwick (`docs/audits/two-towns.md`, T2 to T5), built on nodes.
     picks from, digs, or works, one now knows by feel;
   - a tree worked bare, its apples lying loose, no longer counted as food: a node bears while
     anything lies loose.
-- N2 to N4: not begun.
+- **N2, built:** A-50. New: `stores.rs`. Restated: `jobs.rs`, `labour.rs`, `chains.rs`,
+  `wear.rs`, `crossing.rs`. Found along the way:
+  - a store room is picked from by standing in it, not by reach: one is in it, not beside it;
+  - arriving in a store room one came to eat from met the goal before anything was eaten;
+  - a hauler who set down a load would not see it in the store until the store took it in, a
+    tick on, and could go for more meanwhile: what was just put in counts as seen.
+- N3, N4: not begun.
