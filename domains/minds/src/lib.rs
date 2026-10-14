@@ -125,6 +125,11 @@ mod tests {
                 repair_below: 10_000,
                 commitment_percent: 20,
                 cold_cost_percent: 60,
+                warmth_doubling_centi_c: 50,
+                warmth_urgency: 30,
+                urgency_doubling: 1_500,
+                urgency_points: 60,
+                satiety_reserve: 4_000,
             },
             residents: Some(seam::ResidentMind {
                 walk_speed_cm_s: 120,

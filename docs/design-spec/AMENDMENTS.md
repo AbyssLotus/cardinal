@@ -2274,3 +2274,93 @@ at once, weighed as each person weighs them.
 - Mending Carol's crate is worth 168 at 6% off, and 280 half smashed.
 
 **Rationale.** `docs/audits/needs-matrix.md`, D2.
+
+---
+
+## A-52 — Needs that build: warmth and hunger by doubling (2026-10)
+
+**Edits:**
+- Vol. II Ch. 5 (minds: urgency curves; what eating is worth; what keeps a sleeper down)
+- Appendix B (Ashford: the curves, and the line where hunger is first felt)
+
+**Change.** The user, looking at a day of needs: warmth "should increase exponentially as they get
+further from their preferred temp instead of linearly … to provide some grace period while making
+them urgently want warmth after a while"; and "agents are starving themselves and only eating at
+8:00 at night". Both came from straight lines drawn from a hard threshold.
+- **Urgency doubles** (`docs/audits/needs-matrix.md` §2: each need has an urgency curve). A need's
+  urgency is `points × (2^(distance ÷ doubling) − 1)`: nothing at the line, `points` one doubling
+  past it, twice that again at two.
+  - **Warmth**: the distance below the cold line, doubling every `warmth_doubling_centi_c`, at
+    `warmth_urgency` points one doubling below. A place remembered warmer is worth this urgency
+    times how much warmer, as before; so is the cold one would walk into (A-51).
+  - **Hunger and fatigue**: the level, doubling every `urgency_doubling`, at `urgency_points` one
+    doubling up.
+- **Hunger is felt from a lower line.** `hungry_above` is where a mind first thinks of food.
+- **A body keeps what it eats past its hunger** (Living): a meal lowers hunger past not hungry,
+  as far as `satiety_reserve`, and that much more hunger must come before the body is hungry
+  again. Read as hunger, it is nothing. Only what is eaten past the reserve is lost.
+- **A meal is worth what it relieves**: from a source, as many things as the hunger takes (one at
+  least, as many as there are), worth the urgency of the hunger now less that of the hunger left,
+  less what any part lost past the reserve would relieve later. A handful of berries when
+  peckish, a patch of them when ravenous; a whole pie only when it would not go to waste. Of
+  foods in a store that would do equal good, the more filling (A-18).
+- **A tree seen bare is looked at again.** A tree or patch last seen bare is worth going to see,
+  as far as that sighting has faded (A-9's trust by age): it may have grown since. Seeing what it
+  bears is news, so one given up on is tried again.
+- **Tiredness holds a sleeper down in the sleeping hours.** Lying down at night, a mind gets up
+  only for what presses (A-40) and is worth more than the urgency of its fatigue, counted as at
+  least the tired line: a little hunger at three in the morning waits for breakfast; a bitter
+  cold does not. By day it is held down so only while still tired: an exhausted guard sleeps
+  through a mild hunger, and gets up once he is merely weary.
+- **A maker waits at the workplace for its inputs.** With no source known of something its recipe
+  needs, a maker in its hours goes to its workplace and waits there, where what it needs is
+  brought. (Found when the smith, off for his lunch, never saw the charcoal come in.)
+- **Staying with what one is doing holds as a goal in hand does** (A-51): a rival must beat it by
+  the switch margin and a share of its worth. A resident at work in the scene keeps the shift as
+  the city tier does, rather than walking home at the first hunger.
+- Longing and craving keep their straight lines for now.
+- **Ashford:** warmth doubles every half degree below the line, worth 30 at the first half degree;
+  hunger and tiredness double every 15%, worth 60 at 15%; hunger is first felt at 15%; a meal
+  fills a body up to 40% past not hungry, some twenty hours. A pie feeds what its two apples
+  fed, 60%, not 90%: baking made food out of flour, which feeds nothing, and a 90% pie was worth
+  eating only when ravenous, so nobody ate Bob's pies and he stopped baking.
+
+**Found along the way:**
+- **Why they ate at eight at night.** Everyone began the day at 0% hungry, and hunger pulled only
+  past 40%: at 2% an hour, that is eight in the evening. And an apple eases 30%, a pie 90%, so one
+  meal covered the day.
+- **A sleeper got up at three in the morning to eat.** Brought into the scene asleep, a Lanes
+  resident felt a little hunger and went to the pantry; at the city tier they sleep till morning,
+  and a round trip through the scene changed the larder. Hence tiredness holds a sleeper down at
+  night.
+- **Residents left their shift to walk home for food.** At the city tier a resident works the shift
+  out. Hence staying with what one is doing holds as a choice in hand does.
+- **Waste starved a week.** With a point a percent for what goes to waste, people felt hungry at
+  20% ate half a loaf too much; the stores nothing refills ran out midweek, and six went hungry
+  past 90%. Food eaten before it is needed now counts as what it would relieve later.
+- **One thing at a time was no meal.** A berry eases 15%: valued one handful at a time, no meal
+  ever beat a miner's work, and Carol, carrying apples to the kitchen all day, ate none. A meal
+  is now valued as all one would eat from the source.
+- **Pricing waste starved the tree.** Valued so, waste kept pies and loaves uneaten until people
+  were ravenous, and everyone ate apples instead: the one tree, regrowing twenty a day, could not
+  feed them, and Gwen waited hours at it. Food comes in lumps — a pie is most of a day's eating —
+  and a body could keep none of a lump past its hunger. Now it keeps up to its reserve.
+- **Carol starved beside a full tree.** She saw the apple tree bare at ten, and never looked
+  again; it bore all afternoon, and she sat hungry in the cellar. A bare tree is now looked at
+  again as that sighting fades.
+- **The smith went to lunch and never came back.** He had seen the cabin's store with no charcoal;
+  from the Hill he could not see it come in, and knew of nothing to make his bars with. Hence a
+  maker waits at the workplace.
+
+**In Ashford** (`tests/reference/tests/motives.rs`; restated: `needs.rs`):
+- Alice, Bob, Erin, and Finn each eat at least twice in a day, first before noon, and none gets up
+  between one and five in the morning to eat. In a day, ten people's hunger peaks at 35%, not 43%.
+- Erin, worn out and asleep in an 8 °C yard, is still got up by the cold and goes in.
+- An exhausted guard sleeps through a mild morning hunger, and the gate calls him once he is weary
+  rather than tired.
+- The Lanes, looked at for half an hour at three in the morning, are left exactly as they were.
+
+**Not yet:** longing and craving keep straight lines. The city tier still eats only at home past
+40%; the scene now eats earlier, so the two agree on what a day costs but not on when a meal falls.
+
+**Rationale.** `docs/audits/needs-matrix.md`, §2 and D2.

@@ -588,6 +588,14 @@ pub struct MindsRules {
     /// How much going somewhere colder while cold counts against a choice, as a percent of the
     /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51).
     pub cold_cost_percent: i64,
+    /// How far below the cold line, in centidegrees, the urgency of warmth doubles (A-52).
+    pub warmth_doubling_centi_c: i64,
+    /// How urgent warmth is one doubling below the line.
+    pub warmth_urgency: i64,
+    /// How far, in hundredths of a percent, hunger's and fatigue's urgency doubles (A-52).
+    pub urgency_doubling: i64,
+    /// How urgent hunger or fatigue is at one doubling.
+    pub urgency_points: i64,
 }
 
 /// Tunable rules deposits follow (Amendment A-15).
@@ -816,6 +824,8 @@ pub struct LivingRules {
     pub dependence_fade_per_day: i64,
     /// Hunger gathered per hour (Amendment A-16).
     pub hunger_per_hour: i64,
+    /// How far past not hungry a meal can fill a body (Amendment A-52).
+    pub satiety_reserve: i64,
     /// Hunger past which a body is starving.
     pub starving_above: i64,
     /// Health lost per hour while starving.

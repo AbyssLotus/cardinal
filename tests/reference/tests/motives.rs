@@ -1,7 +1,9 @@
 //! Needs summed, and who weighs them how (Amendment A-51; `docs/audits/needs-matrix.md` D2): a
 //! choice scores every need it meets, not one; the trace keeps every part; motives weigh needs
 //! differently for different people; going somewhere colder while cold counts against it, so a
-//! chilled miner no longer turns back and forth; and mending is worth as much as the damage.
+//! chilled miner no longer turns back and forth; and mending is worth as much as the damage. And
+//! needs that build (Amendment A-52): hunger felt early and growing, so people eat by day, and
+//! tiredness that holds a sleeper down.
 
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
@@ -225,4 +227,40 @@ fn mending_is_worth_as_much_as_the_damage() {
     // does not.
     assert_eq!(what_mending_is_worth(600), 168);
     assert_eq!(what_mending_is_worth(5_000), 280);
+}
+
+/// The minutes of the day `who` ate at, Ashford left to itself for one day at minute ticks.
+fn meals_of(who: &[u64]) -> Vec<Vec<u64>> {
+    let mut city = ashford(|_| {});
+    let mut eaten: Vec<Vec<u64>> = vec![Vec::new(); who.len()];
+    let mut seen = 0;
+    for minute in 1..=24 * HOUR {
+        city.run(1);
+        for c in &city.chronicle[seen..] {
+            if c.fact_type() == physical::schema::CONSUMED {
+                if let Some(i) = who.iter().position(|w| e(*w) == c.subject()) {
+                    eaten[i].push(minute);
+                }
+            }
+        }
+        seen = city.chronicle.len();
+    }
+    eaten
+}
+
+#[test]
+fn people_eat_by_day_and_sleep_through_the_night() {
+    // Hunger is felt from 15% and grows, a meal fills one past not hungry, and each meal is worth
+    // what it relieves. Before, hunger pulled only past 40%, and everyone ate once, after eight at
+    // night. Now they eat in the morning, and a little hunger in the small hours does not get a
+    // sleeper up.
+    let who = [ALICE, BOB, ERIN, FINN];
+    for (w, meals) in who.iter().zip(meals_of(&who)) {
+        assert!(!meals.is_empty(), "{w} never ate");
+        assert!(meals[0] < 12 * HOUR, "{w} first ate at minute {}", meals[0]);
+        assert!(
+            meals.iter().all(|m| !(HOUR..5 * HOUR).contains(m)),
+            "{w} got up in the night to eat: {meals:?}"
+        );
+    }
 }

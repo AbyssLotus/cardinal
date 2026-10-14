@@ -567,22 +567,26 @@ pub struct Needs {
     step: Step,
     dependence_fade_per_day: i64,
     hunger_per_hour: i64,
+    satiety_reserve: i64,
 }
 
 impl Needs {
     /// Needs stepping as `step` says; dependence fading at `dependence_fade_per_day`; hunger
-    /// rising at `hunger_per_hour` (Amendment A-16).
+    /// rising at `hunger_per_hour` (Amendment A-16), a meal filling a body up to
+    /// `satiety_reserve` past not hungry (Amendment A-52).
     pub const fn new(
         clock: SimClock,
         step: Step,
         dependence_fade_per_day: i64,
         hunger_per_hour: i64,
+        satiety_reserve: i64,
     ) -> Self {
         Self {
             clock,
             step,
             dependence_fade_per_day,
             hunger_per_hour,
+            satiety_reserve,
         }
     }
 }
@@ -668,8 +672,10 @@ impl System for Needs {
             }
 
             // Hunger: a level rising by the hour, lowered by what was eaten (Amendments A-16,
-            // A-20). Written only when something is eaten, or the world's rate is not the one it
-            // moves at.
+            // A-20) — as far as the body's reserve past not hungry, below which it is "full", and
+            // what is full is hunger that comes later (Amendment A-52). Read as hunger, it is held
+            // at nothing. Written only when something is eaten, or the world's rate is not the one
+            // it moves at.
             let hunger = view
                 .read(FactKey::new(organism, HUNGER))
                 .and_then(|f| Level::from_value(f.value));
@@ -678,8 +684,10 @@ impl System for Needs {
                     // The meal, and the rate, hold from the committed tick this step reads, as the
                     // state it observes held over the step that follows.
                     let since = ctx.basis_tick();
-                    let now = level.at(self.clock, since, 0, FULL);
-                    let next = Level::new((now - fed).clamp(0, FULL), self.hunger_per_hour, since);
+                    let floor = -self.satiety_reserve.max(0);
+                    let now = level.at(self.clock, since, floor, FULL);
+                    let next =
+                        Level::new((now - fed).clamp(floor, FULL), self.hunger_per_hour, since);
                     let why = if fed > 0 {
                         "ate"
                     } else {

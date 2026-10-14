@@ -97,9 +97,11 @@ fn bob_bakes_pies_for_the_kitchen() {
 
 #[test]
 fn the_hungry_eat_the_pies() {
+    // Over three days: hunger is felt early and a meal fills one past not hungry, so the first
+    // breakfasts are apples, and the pies are eaten once people are hungrier (Amendment A-52).
     let mut city = ashford(|p| p);
     let mut eaten = Vec::new();
-    for _ in 0..30 * HOUR {
+    for _ in 0..72 * HOUR {
         city.run(1);
         for who in city.store().entities_with(CONSUMED) {
             let f = city.store().read(FactKey::new(who, CONSUMED)).unwrap();

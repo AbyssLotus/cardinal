@@ -212,6 +212,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         heal_per_hour: rules.heal_per_hour,
         dependence_fade_per_day: rules.dependence_fade_per_day,
         hunger_per_hour: rules.hunger_per_hour,
+        satiety_reserve: rules.satiety_reserve,
         starving_above: rules.starving_above,
         starving_harm_per_hour: rules.starving_harm_per_hour,
         resident_sight_cm: package.residents_rules.map(|r| r.sight_cm),
@@ -308,6 +309,11 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             repair_below: r.repair_below,
             commitment_percent: r.commitment_percent,
             cold_cost_percent: r.cold_cost_percent,
+            warmth_doubling_centi_c: r.warmth_doubling_centi_c,
+            warmth_urgency: r.warmth_urgency,
+            urgency_doubling: r.urgency_doubling,
+            urgency_points: r.urgency_points,
+            satiety_reserve: package.living_rules.map_or(0, |l| l.satiety_reserve),
         },
         // A resident crossing into the scene keeps their pace and their hours (Amendment A-24).
         residents: package.residents_rules.map(|rr| minds::seam::ResidentMind {

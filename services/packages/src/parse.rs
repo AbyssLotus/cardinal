@@ -210,6 +210,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut repair_below: Option<i64> = None;
     let mut commitment_percent: Option<i64> = None;
     let mut cold_cost_percent: Option<i64> = None;
+    let mut warmth_doubling: Option<i64> = None;
+    let mut warmth_urgency: Option<i64> = None;
+    let mut urgency_doubling: Option<i64> = None;
+    let mut urgency_points: Option<i64> = None;
     let mut motives: Vec<(u64, Vec<(i64, i64)>)> = Vec::new();
     let mut style: Vec<(u64, Vec<(i64, i64)>)> = Vec::new();
     let mut tired_margin: Option<i64> = None;
@@ -250,6 +254,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut regrow_step: Option<u64> = None;
     let mut dependence_fade: Option<i64> = None;
     let mut hunger_per_hour: Option<i64> = None;
+    let mut satiety_reserve: Option<i64> = None;
     let mut starving_above: Option<i64> = None;
     let mut starving_harm: Option<i64> = None;
     let mut hunger: Vec<(u64, i64)> = Vec::new();
@@ -492,6 +497,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "heal_per_hour" => heal_per_hour = Some(parse_num(value, line_no)?),
                 "dependence_fade_per_day" => dependence_fade = Some(parse_num(value, line_no)?),
                 "hunger_per_hour" => hunger_per_hour = Some(parse_num(value, line_no)?),
+                "satiety_reserve" => satiety_reserve = Some(parse_num(value, line_no)?),
                 "starving_above" => starving_above = Some(parse_num(value, line_no)?),
                 "starving_harm_per_hour" => starving_harm = Some(parse_num(value, line_no)?),
                 "strength" => default_strength = Some(parse_num(value, line_no)?),
@@ -541,6 +547,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "repair_below" => repair_below = Some(parse_num(value, line_no)?),
                 "commitment_percent" => commitment_percent = Some(parse_num(value, line_no)?),
                 "cold_cost_percent" => cold_cost_percent = Some(parse_num(value, line_no)?),
+                "warmth_doubling_centi_c" => warmth_doubling = Some(parse_num(value, line_no)?),
+                "warmth_urgency" => warmth_urgency = Some(parse_num(value, line_no)?),
+                "urgency_doubling" => urgency_doubling = Some(parse_num(value, line_no)?),
+                "urgency_points" => urgency_points = Some(parse_num(value, line_no)?),
                 "tired_margin" => tired_margin = Some(parse_num(value, line_no)?),
                 "sleep_hours" => sleep_hours = Some(parse_hours(value, line_no)?),
                 other => {
@@ -1351,6 +1361,13 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             repair_below: require(repair_below, "rules.minds.repair_below")?,
             commitment_percent: require(commitment_percent, "rules.minds.commitment_percent")?,
             cold_cost_percent: require(cold_cost_percent, "rules.minds.cold_cost_percent")?,
+            warmth_doubling_centi_c: require(
+                warmth_doubling,
+                "rules.minds.warmth_doubling_centi_c",
+            )?,
+            warmth_urgency: require(warmth_urgency, "rules.minds.warmth_urgency")?,
+            urgency_doubling: require(urgency_doubling, "rules.minds.urgency_doubling")?,
+            urgency_points: require(urgency_points, "rules.minds.urgency_points")?,
         }),
     };
     let resources_rules = regrow_step.map(|regrow_step_seconds| ResourcesRules {
@@ -1432,6 +1449,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "rules.living.dependence_fade_per_day",
             )?,
             hunger_per_hour: require(hunger_per_hour, "rules.living.hunger_per_hour")?,
+            satiety_reserve: require(satiety_reserve, "rules.living.satiety_reserve")?,
             starving_above: require(starving_above, "rules.living.starving_above")?,
             starving_harm_per_hour: require(starving_harm, "rules.living.starving_harm_per_hour")?,
             strength: default_strength,

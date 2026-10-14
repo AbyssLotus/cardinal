@@ -227,6 +227,10 @@ Conflict (violence, hunting) comes in where a phase needs it.
   still working the seam.
 - Mending is worth less for a scratch than for a smashed crate.
 
+**Then A-52** (the user, after seeing a day of needs): warmth's and hunger's urgency doubles as
+they build — a grace period, then urgency — hunger is felt from 15%, eating is worth what it
+relieves, tiredness holds a sleeper down, and a maker waits at the workplace for its inputs.
+
 **Status: built** as A-51. Found: a hold on warming up until a margin past the cold line kept
 Ashford's people warming all day (spring leaves bodies just below the line), so it was dropped for
 the cost of the cold; commitment alone did not stop the flip.
