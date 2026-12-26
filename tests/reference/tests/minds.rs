@@ -16,6 +16,8 @@ use reference::{e, solitary, well_fed, with_tick_seconds, City};
 /// one curious or wanting anything, so what the minds feel follows the day and nothing else.
 fn still() -> packages::WorldPackage {
     let mut pkg = well_fed(solitary(with_tick_seconds(600)));
+    // Nobody goes after a post (Amendment A-65).
+    pkg.post_rules = None;
     pkg.curiosity.clear();
     pkg.likes.clear();
     pkg.physical_rules.temperature_variability_centi_c = 0;
@@ -114,6 +116,7 @@ fn erin_opens_the_shut_door_that_stands_in_her_way() {
     // she walks to the door, opens it, and goes in.
     let mut pkg = still();
     pkg.roles.clear();
+    pkg.post_rules = None;
     let mut city = City::from(pkg);
     city.close(BOB, DOOR_IN);
     city.run(3); // directed, then commanded, then the door swings to

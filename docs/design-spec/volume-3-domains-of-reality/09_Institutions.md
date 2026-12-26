@@ -136,6 +136,9 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 ---
 
 # Designer Note
+
+*Amendment A-65.* The first office is the head of a town. When its holder dies, it passes within the hour to whoever the town's people together are fondest of, the ambitious a little ahead of the rest.
+
 ## The Law Is Not the World
 
 It is tempting to implement law as constraint: forbid the action at the interface.

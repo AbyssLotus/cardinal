@@ -2783,3 +2783,36 @@ on the town.
 
 **Rationale.** Want is the oldest reason to do anything. Without money everyone had the same.
 `docs/audits/living-stories.md`, step 6.
+
+---
+
+## A-65 — Posts and Offices (2026-12)
+
+**Edits:**
+- Vol. III Ch. 5 §5.4 (*Role*, as built)
+- Vol. III Ch. 9 (*Succession*, as built)
+- Vol. V Ch. 9 §9.3 (*A post*, *Company*)
+
+**Change.**
+- **A post falls open** (`society.job.open`) when whoever held it dies or takes up another.
+- **To take one up is an intent** (`society.act.take_post`), a player's as much as anyone's. Whoever of a town
+  asks first, while nobody living holds it, has it, and leaves their own.
+- **Whoever takes up a post is shown it:** where its goods come from and go to, the way there, and how the thing
+  is made (`information.apprenticeship`). Anyone can become the miller.
+- **One hears of an open post** by being where it is worked for, or by knowing its holder to be dead.
+- **Minds want one** (`[rules.posts]`) if they have none, twice as much if they are poor, and if their own has
+  left them restless. Industry, acquisitiveness and status all make them keener.
+- **A town whose head dies** has whoever of its people the others together are fondest of, ambition counting for
+  a little.
+- Ashford opens with two posts nobody holds: fishing off the quay, and picking berries.
+
+**Found along the way:**
+- **Pacing after friends.** A lonely, hungry steward walked between the apple tree and the street where a friend
+  had last been seen, all night, until he starved. One who comes looking and finds nobody stops looking for them
+  there, and loneliness now presses half as hard as a body's need.
+
+**In Ashford** (`tests/reference/tests/posts.rs`): Dave, who had nothing, takes up the fishing on the first
+morning.
+
+**Rationale.** A year-long run has deaths in it. Without this, each one ended a trade for good, and Ashford's dues
+and relief with its head. `docs/audits/living-stories.md`, step 6.

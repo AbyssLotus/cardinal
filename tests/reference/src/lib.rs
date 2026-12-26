@@ -223,6 +223,7 @@ const FRONT_DOOR_WRITES: &[FactType] = &[
     economy::schema::ACT_MAKE,
     economy::schema::ACT_CLAIM,
     economy::schema::ACT_PAY,
+    society::schema::ACT_TAKE_POST,
     economy::schema::ACT_PAY_MUCH,
     minds::schema::DIRECTED,
     society::schema::RESIDENCY,
@@ -526,6 +527,12 @@ impl City {
     pub fn pay(&mut self, who: u64, to: u64, coin: i64) -> &mut Self {
         self.order(who, economy::schema::ACT_PAY, Value::Entity(e(to)));
         self.order(who, economy::schema::ACT_PAY_MUCH, Value::Int(coin));
+        self
+    }
+
+    /// Ask `who` to take up the post `job` (Amendment A-65).
+    pub fn take_post(&mut self, who: u64, job: u64) -> &mut Self {
+        self.order(who, society::schema::ACT_TAKE_POST, Value::Entity(e(job)));
         self
     }
 

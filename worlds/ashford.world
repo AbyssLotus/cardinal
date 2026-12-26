@@ -269,6 +269,12 @@ wage = 40
 relief_below = 40
 relief = 40
 
+# What a post nobody holds is worth (Amendment A-65).
+[rules.posts]
+post_points = 60
+poor_below = 50
+restless_above = 6000               # four days without anything to do at one's own
+
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
 ease_per_hour = 1000                # and an hour at it settles most of a day
@@ -1309,6 +1315,9 @@ part_below = 3000                   # both this cool: they part
 970 = carry:709, from:604, to:301, keep:4, hours:8-16       # the steward fetches the manor's bread from the mill
 971 = carry:704, from:3100, to:102, keep:4, hours:8-11     # Gwen lays apples by in the cellar
 972 = carry:720, from:3125, to:3107, keep:12, hours:7-17    # the bosun lands the Heron's catch at the harbour gate (A-61)
+# Two posts nobody holds at first (Amendment A-65), for whoever would rather earn than ask.
+973 = carry:720, from:3124, to:103, keep:4, hours:7-17      # fish off the quay, for the kitchen
+974 = carry:708, from:3110, to:604, keep:8, hours:7-17      # berries from the wood, for the mill's shelf
 
 [roles]
 2003 = 960              # Carol works the orchard
@@ -1359,6 +1368,7 @@ part_below = 3000                   # both this cool: they part
 # What a unit of a material is worth, in coin, where it is neither scarce nor plentiful.
 [worth]
 704 = 2                 # an apple
+708 = 2                 # a handful of berries
 706 = 3                 # a scoop of flour
 707 = 7                 # a pie
 709 = 5                 # a loaf
@@ -1548,6 +1558,21 @@ part_below = 3000                   # both this cool: they part
 718 = copper
 719 = charcoal
 720 = fish
+960 = the orchard round
+961 = the baking of pies
+962 = the harvest
+963 = the grinding of flour
+964 = the baking of bread
+965 = the mining
+966 = the charcoal burning
+967 = the smithy
+968 = the quarrying
+969 = the woodcutting
+970 = the manor's provisioning
+971 = the filling of the cellar
+972 = the landing of the catch
+973 = the fishing off the quay
+974 = the berry picking
 800 = longing
 801 = craving
 950 = an apple pie

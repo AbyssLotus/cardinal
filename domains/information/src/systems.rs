@@ -27,6 +27,12 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::SOC_JOB_OPEN,
+    crate::schema::SOC_JOB_LAST,
+    crate::schema::OPEN_POST,
+    crate::schema::TALE,
+    crate::schema::TALE_TO,
+    crate::schema::TALE_KIND,
     crate::schema::ECON_COIN,
     crate::schema::ECON_PRICE,
     crate::schema::SOC_HOUSEHOLD,
@@ -136,6 +142,7 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::OPEN_POST,
     crate::schema::FELT_COIN,
     crate::schema::FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
@@ -343,6 +350,42 @@ impl Perception {
         }
     }
 
+    /// Which posts nobody holds (Amendment A-65), as far as one knows: one learns it of a store one is
+    /// at, or by knowing whoever held the post to be dead.
+    fn know_posts(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        out: &mut Vec<Proposal>,
+        mind: EntityId,
+        here: Option<Value>,
+    ) {
+        use crate::schema::{OPEN_POST, SOC_JOB_LAST, SOC_JOB_OPEN};
+        let mut jobs: BTreeSet<EntityId> = view.entities_with(SOC_JOB_OPEN).into_iter().collect();
+        jobs.extend(view.read_about(mind, OPEN_POST).into_iter().map(|(j, _)| j));
+        for job in jobs {
+            let store = value(view, FactKey::new(job, SOC_JOB_TO));
+            let Some(Value::Entity(at)) = store else {
+                continue;
+            };
+            let key = FactKey::pair(mind, OPEN_POST, job);
+            let there = here == store || here == value(view, FactKey::new(at, PHYS_CONTAINED_IN));
+            let open = view.read(FactKey::new(job, SOC_JOB_OPEN)).is_some();
+            let mine = value(view, FactKey::new(mind, SOC_ROLE)) == Some(Value::Entity(job));
+            if there || mine {
+                self.mirror(view, ctx, out, key, store.filter(|_| open && !mine), "seen");
+            } else if open && value(view, key).is_none() {
+                let last = value(view, FactKey::new(job, SOC_JOB_LAST));
+                let Some(Value::Entity(last)) = last else {
+                    continue;
+                };
+                if crate::tales::knows_dead(view, mind, last) {
+                    self.mirror(view, ctx, out, key, store, "knew_who_held_it");
+                }
+            }
+        }
+    }
+
     /// Write a warmth at `key` if none is held or it has moved by the world's resolution.
     #[allow(clippy::too_many_arguments)]
     fn feel(
@@ -540,6 +583,7 @@ impl Perception {
             here,
             "felt",
         );
+        self.know_posts(view, ctx, out, mind, here);
         // The place one stands in: whether it is walled, and what its ground is (Amendment A-45),
         // known underfoot, light or dark.
         if let Some(Value::Entity(place)) = here {

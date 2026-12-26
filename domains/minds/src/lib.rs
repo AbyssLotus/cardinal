@@ -89,6 +89,18 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What a post nobody holds is worth (Amendment A-65). Without these no one ever takes one up.
+    pub struct PostRules in "rules.posts" {
+        /// What it is worth to one with none, of ordinary industry.
+        post_points,
+        /// With less coin than this it is worth twice that.
+        poor_below,
+        /// How restless one's own post must leave one before one looks at another.
+        restless_above,
+    }
+}
+
+kernel::world_rules! {
     /// What minds make of being asked things (Amendment A-63). Without these, no one asks, and no one
     /// does what they are asked.
     pub struct BiddingRules in "rules.bidding" {
@@ -189,6 +201,11 @@ mod tests {
             day_seconds: 86_400,
             rules: MindRules {
                 safety: None,
+                posts: Some(PostRules {
+                    post_points: 60,
+                    poor_below: 50,
+                    restless_above: 6000,
+                }),
                 bidding: Some(BiddingRules {
                     bring_above: 1_500,
                     follow_above: 3_000,
@@ -295,6 +312,7 @@ mod tests {
             "economy.act.make",
             "economy.act.claim",
             "economy.act.pay",
+            "society.act.take_post",
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",

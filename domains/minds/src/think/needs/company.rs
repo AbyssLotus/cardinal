@@ -13,7 +13,8 @@ impl Think {
         if r.speech.map_or(true, |s| lonely <= s.lonely_above) {
             return;
         }
-        let points = urgency(lonely, r.urgency_doubling, r.urgency_points);
+        // Nobody dies of it: half as pressing as a body's need (Amendment A-65).
+        let points = urgency(lonely, r.urgency_doubling, r.urgency_points) / 2;
         let anger = |who| {
             mind.view
                 .read(FactKey::pair(mind.me, FELT_ANGER, who))
@@ -37,7 +38,7 @@ impl Think {
             let Value::Entity(place) = at.value else {
                 continue;
             };
-            if place == w.here || anger(who) > 0 {
+            if place == w.here || anger(who) > 0 || mind.gave_up_on(who) {
                 continue;
             }
             let Some(hops) = w.hops_to(place) else {
@@ -56,6 +57,23 @@ impl Think {
                     effort,
                     Some(place),
                 ));
+            }
+        }
+    }
+
+    /// Having come to `place` for company and found nobody, stop looking for them there (Amendment
+    /// A-65), until one hears of or sees them again.
+    pub(crate) fn nobody_here(mind: &Mind, acts: &mut Acts, place: EntityId) {
+        if !mind
+            .view
+            .read_all(FactKey::new(mind.me, IN_EARSHOT))
+            .is_empty()
+        {
+            return;
+        }
+        for (who, _) in mind.view.read_about(mind.me, AFFECTION) {
+            if mind.belief_entity(BELIEF_PLACE_OF, who) == Some(place) {
+                acts.give_up_on(who);
             }
         }
     }

@@ -123,6 +123,7 @@ fn a_reproach_settles_guilt_but_angers_whoever_did_nothing() {
 fn gives_it_back(conscience: i64) -> bool {
     let mut city = by_the_lamp(&[ALICE, BOB], &[ALICE], |p| {
         p.roles.clear();
+        p.post_rules = None;
         p.routines.clear();
         let dials = vec![(MOTIVE_HONOR, conscience), (MOTIVE_COMPASSION, conscience)];
         p.motives = vec![(ALICE, dials)];
@@ -145,6 +146,7 @@ fn whoever_has_a_conscience_gives_back_what_they_took() {
 fn strikes_back(vengeance: i64, honour: i64) -> bool {
     let mut city = by_the_lamp(&[BOB, ERIN], &[BOB], |p| {
         p.roles.clear();
+        p.post_rules = None;
         p.routines.clear();
         let dials = vec![
             (MOTIVE_VENGEANCE, vengeance),
@@ -170,6 +172,7 @@ fn the_vengeful_strike_back_and_most_do_not() {
 fn helps_himself(conscience: i64) -> bool {
     let mut city = by_the_lamp(&[DAVE], &[DAVE], |p| {
         p.roles.clear();
+        p.post_rules = None;
         p.routines.clear();
         let dials = vec![(MOTIVE_HONOR, conscience), (MOTIVE_COMPASSION, conscience)];
         p.motives = vec![(DAVE, dials)];

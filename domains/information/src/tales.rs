@@ -213,14 +213,6 @@ impl Witness {
         })
     }
 
-    /// Whether `mind` has a tale already of how `dead` died.
-    fn knows_dead(view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> bool {
-        view.holding(TALE_TO, Value::Entity(dead))
-            .into_iter()
-            .filter(|t| view.read(FactKey::pair(mind, TALE, *t)).is_some())
-            .any(|t| matches!(int(view, FactKey::new(t, TALE_KIND)), Some(KILLED | DIED)))
-    }
-
     /// Whom `mind` believes to have struck `dead` last, not long before they died.
     fn blames(&self, view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> Option<EntityId> {
         let died = view
@@ -242,6 +234,14 @@ impl Witness {
             .max()
             .map(|(_, by)| by)
     }
+}
+
+/// Whether `mind` has a tale already of how `dead` died.
+pub(crate) fn knows_dead(view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> bool {
+    view.holding(TALE_TO, Value::Entity(dead))
+        .into_iter()
+        .filter(|t| view.read(FactKey::pair(mind, TALE, *t)).is_some())
+        .any(|t| matches!(int(view, FactKey::new(t, TALE_KIND)), Some(KILLED | DIED)))
 }
 
 impl System for Witness {
@@ -331,7 +331,7 @@ impl System for Witness {
                     continue;
                 }
                 for mind in view.holding(IN_SIGHT, Value::Entity(dead)) {
-                    if Self::knows_dead(view, mind, dead) {
+                    if knows_dead(view, mind, dead) {
                         continue;
                     }
                     let by = self.blames(view, mind, dead);

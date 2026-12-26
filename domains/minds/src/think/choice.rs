@@ -72,6 +72,10 @@ impl Weights {
             (REASON_NEED, &[MOTIVE_ROMANCE]),
             (REASON_HUNGER, &[MOTIVE_APPETITE]),
             (REASON_WORK, &[MOTIVE_INDUSTRY]),
+            (
+                REASON_POST,
+                &[MOTIVE_INDUSTRY, MOTIVE_ACQUISITIVENESS, MOTIVE_STATUS],
+            ),
             (REASON_CURIOSITY, &[MOTIVE_CURIOSITY]),
             (REASON_WANT, &[MOTIVE_ACQUISITIVENESS]),
             (REASON_REPAIR, &[MOTIVE_ORDER]),
@@ -168,5 +172,6 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_ERRAND
             | REASON_FOLLOW
             | REASON_KINDNESS
+            | REASON_POST
     )
 }

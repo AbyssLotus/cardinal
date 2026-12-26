@@ -21,6 +21,8 @@ const DAY: u64 = 24 * HOUR;
 /// week off from laying apples by in the cellar (Amendment A-47).
 fn still(change: impl FnOnce(&mut packages::WorldPackage)) -> City {
     let mut pkg = well_fed(with_tick_seconds(600));
+    // Nobody goes after a post (Amendment A-65).
+    pkg.post_rules = None;
     pkg.physical_rules.temperature_variability_centi_c = 0;
     pkg.roles.retain(|(who, _)| *who != GWEN);
     change(&mut pkg);

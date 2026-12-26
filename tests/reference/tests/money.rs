@@ -203,6 +203,7 @@ fn a_hungry_dave(coin: i64, honor: i64, hunger: i64) -> (i64, bool, i64) {
     pkg.likes.clear();
     pkg.knows.retain(|(who, _)| *who != DAVE);
     pkg.roles.clear();
+    pkg.post_rules = None;
     pkg.routines.clear();
     pkg.living_rules.as_mut().unwrap().hunger_per_hour = hunger;
     stock(&mut pkg, MILL, BREAD, 12);

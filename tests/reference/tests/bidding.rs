@@ -22,6 +22,7 @@ fn by_the_lamp(who: &[u64], fond: bool, dials: &[(i64, i64)]) -> City {
     pkg.minds.retain(|m| m.0 == ERIN);
     pkg.motives = vec![(ERIN, dials.to_vec())];
     pkg.roles.clear();
+    pkg.post_rules = None;
     pkg.routines.clear();
     pkg.likes.clear();
     pkg.kin.clear();

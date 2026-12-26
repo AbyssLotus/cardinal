@@ -12,6 +12,7 @@ mod favour;
 mod forage;
 mod hunger;
 mod longing;
+mod post;
 mod regard;
 mod routine;
 mod safety;
@@ -86,6 +87,7 @@ impl Think {
         self.weigh_hunger(w);
         self.weigh_forage(w);
         self.weigh_work(w);
+        self.weigh_post(w);
         self.weigh_curiosity(w);
         self.weigh_wants(w);
         self.weigh_upkeep(w);

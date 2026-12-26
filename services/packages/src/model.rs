@@ -42,6 +42,8 @@ pub struct WorldPackage {
     pub bidding_rules: Option<minds::BiddingRules>,
     /// How money moves, if there is any (Amendment A-64).
     pub trade_rules: Option<economy::TradeRules>,
+    /// What a post nobody holds is worth (Amendment A-65), if any is ever taken up.
+    pub post_rules: Option<minds::PostRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.

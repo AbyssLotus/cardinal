@@ -233,6 +233,8 @@ pub const REASON_FOLLOW: i64 = 17;
 pub const REASON_BIDDING: i64 = 18;
 /// [`REASON`]: to bring whom the goal is something to eat.
 pub const REASON_KINDNESS: i64 = 19;
+/// [`REASON`]: a post nobody holds (Amendment A-65).
+pub const REASON_POST: i64 = 20;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -451,6 +453,12 @@ pub const ACT_DROP: FactType = FactType::new("physical.act.drop");
 pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
 /// Economy: pay the store one takes from, or this person (Amendment A-64).
 pub const ACT_PAY: FactType = FactType::new("economy.act.pay");
+/// Society: take up this job (Amendment A-65).
+pub const ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+/// Information: a post one believes nobody holds, and the store it is worked for (Amendment A-65).
+pub const OPEN_POST: FactType = FactType::new("info.belief.open_post");
+/// Information: the town one belongs to (Amendment A-64).
+pub const FELT_TOWN: FactType = FactType::new("info.self.town");
 /// Information: how much coin one has to spend (Amendment A-64).
 pub const FELT_COIN: FactType = FactType::new("info.self.coin");
 /// Information: the household one belongs to (Amendment A-64).

@@ -110,3 +110,4 @@ Kept at the end of each step.
   Asking, orders and kindness done (A-63): people fetch things for each other, and feed the hungry.
 - **Step 6**: money done (A-64). A fixed sum of coin goes round: bread pays the mill, the mill pays the farmer,
   and the town pays its smith and its poor.
+  Posts and offices done (A-65): the work of the dead is taken up, and a town whose head dies has another.

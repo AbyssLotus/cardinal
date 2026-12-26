@@ -3,7 +3,8 @@
 //! Owns (Appendix A): kinship, households, settlements, roles, reputation, membership — and,
 //! first, bonds between persons (Amendment A-11): two people become lovers when each has grown
 //! fond enough of the other, and part when both have cooled; and jobs (Amendment A-18): the kinds
-//! of work the world declares, and who holds which.
+//! of work the world declares, and who holds which; and what becomes of a job, or a town's
+//! headship, when whoever held it dies (Amendment A-65).
 //!
 //! Must be cleanly absent when disabled (Vol. IV Ch. 2 selection): worlds that switch
 //! this domain off carry no trace of it -- Pelagia is watching (Vol. IV Ch. 8 §8.3).
@@ -50,6 +51,17 @@ pub mod schema {
     /// A job's hours, as seconds into the day `[from, to, 0]`; wrapping past midnight when
     /// `from > to`.
     pub const JOB_HOURS: FactType = FactType::new("society.job.hours");
+
+    /// Whether nobody living holds a job (Amendment A-65).
+    pub const JOB_OPEN: FactType = FactType::new("society.job.open");
+    /// Who held a job last, before it fell open.
+    pub const JOB_LAST: FactType = FactType::new("society.job.last");
+    /// A request to take up a job (Amendment A-65), by whoever would do it.
+    pub const ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+    /// A body's health — **Living's** (A-10).
+    pub const HEALTH: FactType = FactType::new("living.vital.health");
+    /// A mind's motives — **Minds'** (A-51).
+    pub const MOTIVE: FactType = FactType::new("mind.motive");
 
     /// A resident's home, a place (Amendment A-23): a person at the city tier exists only as a
     /// resident record (Appendix A, Ruling 19).
@@ -142,6 +154,9 @@ pub mod schema {
         HOUSEHOLD,
         MEMBER,
         HEAD,
+        JOB_OPEN,
+        JOB_LAST,
+        ACT_TAKE_POST,
         ROLE,
         JOB_CARRIES,
         JOB_MAKES,
@@ -186,6 +201,7 @@ pub mod schema {
     pub const UNIT: i64 = 100;
 }
 
+pub mod posts;
 pub mod residents;
 pub mod seam;
 
@@ -349,6 +365,8 @@ impl Domain for SocietyDomain {
             c.bond_above,
             c.part_below,
         ))];
+        let hourly = c.clock.step(3_600_000);
+        systems.push(Box::new(posts::Posts::new(hourly)));
         if let Some(rules) = c.rhythm {
             systems.push(Box::new(residents::Rhythm::new(c.clock, rules)));
             systems.push(Box::new(seam::Crossing::new(c.clock, rules)));
@@ -364,10 +382,20 @@ impl Domain for SocietyDomain {
 
     fn compose(
         &self,
-        _fact_type: FactType,
+        fact_type: FactType,
         _current: Option<Value>,
         changes: &[Change],
     ) -> Result<Resolved, ResolveError> {
+        // A fresh request outlives the clearing of the one just judged (Ruling 13).
+        let wishes: Vec<Change> = changes
+            .iter()
+            .copied()
+            .filter(|c| !matches!(c, Change::Tombstone))
+            .collect();
+        let changes = match fact_type == schema::ACT_TAKE_POST && !wishes.is_empty() {
+            true => &wishes[..],
+            false => changes,
+        };
         match changes {
             [Change::Set(v) | Change::Create(v)] => Ok(Resolved::Write(*v)),
             [Change::Tombstone] => Ok(Resolved::Tombstone),

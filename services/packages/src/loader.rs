@@ -324,6 +324,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             speech: package.speech_rules,
             regard: package.regard_rules,
             bidding: package.bidding_rules,
+            posts: package.post_rules,
             think_step_seconds: r.think_step_seconds,
             cold_below_centi_c: r.cold_below_centi_c,
             trust_half_age_seconds: r.trust_half_age_seconds,

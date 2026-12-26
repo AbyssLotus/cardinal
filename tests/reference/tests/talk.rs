@@ -133,6 +133,7 @@ fn the_hungry_ask_and_are_told_where_there_is_food() {
     pkg.stores.clear();
     pkg.jobs.clear();
     pkg.roles.clear();
+    pkg.post_rules = None;
     gather(&mut pkg, &[BOB, ERIN]);
     let knows = pkg.knows.iter_mut().find(|k| k.0 == ERIN).unwrap();
     knows.1.retain(|t| *t != 3100);

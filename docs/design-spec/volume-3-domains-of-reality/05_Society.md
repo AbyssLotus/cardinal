@@ -133,6 +133,8 @@ role  Carol → 960,  Bob → 961
 
 A *carry* job brings things of a material from a source to a store; a *make* job keeps a store supplied by a recipe (Vol. III Ch. 4 §4.4). The holder knows their job as they know themselves, and works it in its hours when nothing presses harder.
 
+*Amendment A-65.* A job is a role. When its holder dies, or leaves it for another, it falls open, and whoever of a town asks for it first has it (`society.act.take_post`). They are shown the work as they take it up.
+
 ## Reputation
 
 A community's aggregate memory of an entity's conduct:

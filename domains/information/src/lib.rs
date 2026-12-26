@@ -17,6 +17,7 @@ pub mod seam;
 pub mod systems;
 pub mod tales;
 pub mod talk;
+pub mod trade;
 
 use kernel::domain::{Domain, ResolveError, Resolved, ValidationError};
 use kernel::fact::{Cardinality, FactType};
@@ -111,6 +112,7 @@ impl Domain for InformationDomain {
                 c.warmth_resolution_centi_c,
                 c.need_resolution,
             )),
+            Box::new(trade::Apprenticeship),
             // Fondness grows with time in each other's sight (Amendment A-11).
             Box::new(systems::Fondness::new(
                 c.clock,
@@ -185,7 +187,9 @@ impl Domain for InformationDomain {
                     .map(|v| Resolved::Write(Value::Vec3(v)))
                     .ok_or(ResolveError::new("a tale is believed, or not"))
             }
-            [Change::Set(_), Change::Set(v)] if talk::told_of(fact_type) => Ok(Resolved::Write(*v)),
+            [.., Change::Set(v)] if talk::told_of(fact_type) || trade::shown(fact_type) => {
+                Ok(Resolved::Write(*v))
+            }
             _ => Err(ResolveError::new("two competing beliefs about one thing")),
         }
     }

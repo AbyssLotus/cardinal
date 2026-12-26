@@ -23,11 +23,11 @@ use crate::schema::{
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
 use crate::schema::{
-    ACT_DROP_INTO, ACT_PAY, ACT_STRIKE, AFFECTION, ASKED, DUTY, FELT_ANGER, FELT_COIN, FELT_GUILT,
-    FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, LACKS, MOTIVE_SOCIABILITY,
-    MOTIVE_VENGEANCE, REASON_AMENDS, REASON_BIDDING, REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW,
-    REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY,
-    TALE_KIND, TALE_OF, TALE_TO, TOLD,
+    ACT_DROP_INTO, ACT_PAY, ACT_STRIKE, ACT_TAKE_POST, AFFECTION, ASKED, DUTY, FELT_ANGER,
+    FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, LACKS,
+    MOTIVE_SOCIABILITY, MOTIVE_STATUS, MOTIVE_VENGEANCE, OPEN_POST, REASON_AMENDS, REASON_BIDDING,
+    REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
+    REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -79,6 +79,8 @@ pub struct MindRules {
     pub regard: Option<crate::RegardRules>,
     /// What minds make of being asked things (Amendment A-63), if anything.
     pub bidding: Option<crate::BiddingRules>,
+    /// What a post nobody holds is worth (Amendment A-65), if any is ever taken up.
+    pub posts: Option<crate::PostRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -163,6 +165,8 @@ const THINK_READS: &[FactType] = &[
     HEARD,
     FELT_COIN,
     FELT_HOUSEHOLD,
+    crate::schema::FELT_TOWN,
+    OPEN_POST,
     TOLD,
     ASKED,
     IN_EARSHOT,
@@ -239,6 +243,7 @@ const THINK_WRITES: &[FactType] = &[
     ACT_DROP_INTO,
     ACT_STRIKE,
     ACT_PAY,
+    ACT_TAKE_POST,
     DUTY,
     LACKS,
     ACT_MAKE,
@@ -478,6 +483,9 @@ impl Think {
             if reason == Some(REASON_FORAGE) {
                 acts.give_up_on(goal);
             }
+            if reason == Some(REASON_COMPANY) {
+                Self::nobody_here(&mind, &mut acts, goal);
+            }
             Self::settle(&mut acts, "arrived");
             return;
         }
@@ -530,6 +538,7 @@ impl Think {
             REASON_FOLLOW => "following",
             REASON_BIDDING => "bidden",
             REASON_KINDNESS => "kindness",
+            REASON_POST => "a_post",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -562,7 +571,7 @@ impl Think {
             acts.clear(STEP, why);
             return;
         }
-        if matches!(choice.reason, REASON_ERRAND | REASON_KINDNESS) {
+        if matches!(choice.reason, REASON_ERRAND | REASON_KINDNESS | REASON_POST) {
             acts.done_backing_off(why);
             acts.clear(STEP, why);
             return;
@@ -596,6 +605,7 @@ impl Think {
             REASON_DOSE => FactKey::pair(me, FELT_NEED, choice.about.unwrap_or(target)),
             REASON_HUNGER | REASON_FORAGE => FactKey::new(me, FELT_HUNGER),
             REASON_COMPANY => FactKey::new(me, FELT_LONELINESS),
+            REASON_POST => FactKey::pair(me, OPEN_POST, target),
             REASON_AMENDS => FactKey::pair(me, FELT_GUILT, target),
             REASON_GRIEVANCE | REASON_REVENGE => FactKey::pair(me, FELT_ANGER, target),
             REASON_ERRAND | REASON_FOLLOW => FactKey::pair(me, DUTY, target),
@@ -686,6 +696,8 @@ impl Think {
             self.bring(mind, acts, here, goal, thing, tick, speed);
         } else if matches!(mind.own_int(REASON), Some(REASON_REVENGE | REASON_BIDDING)) {
             self.strike(mind, acts, here, goal, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_POST) {
+            self.take_post(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_SAFETY) {
             self.keep_safe(mind, acts, here, goal, tick, speed);
         } else {

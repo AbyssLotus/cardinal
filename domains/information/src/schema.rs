@@ -191,6 +191,9 @@ pub const ACT_SAY_OF: FactType = FactType::new("info.act.say_of");
 pub const ACT_SAY_AS: FactType = FactType::new("info.act.say_as");
 /// How lonely a mind feels (Amendment A-61): a level.
 pub const FELT_LONELINESS: FactType = FactType::new("info.self.loneliness");
+/// A post one believes nobody holds (Amendment A-65): a fact about the pair (mind, job), the store
+/// it is worked for.
+pub const OPEN_POST: FactType = FactType::new("info.belief.open_post");
 /// How much coin one has to spend (Amendment A-64): one's own and one's household's.
 pub const FELT_COIN: FactType = FactType::new("info.self.coin");
 /// The household one belongs to.
@@ -248,6 +251,16 @@ pub const ECON_PRICE: FactType = FactType::new("economy.price");
 pub const ECON_UNPAID: FactType = FactType::new("economy.unpaid");
 /// A person's household — **Society's** (Amendment A-64).
 pub const SOC_HOUSEHOLD: FactType = FactType::new("society.household");
+/// Whether nobody holds a job — **Society's** (Amendment A-65).
+pub const SOC_JOB_OPEN: FactType = FactType::new("society.job.open");
+/// Who held a job last — **Society's** (Amendment A-65).
+pub const SOC_JOB_LAST: FactType = FactType::new("society.job.last");
+/// What a recipe needs — **Economy's** (Amendment A-17).
+pub const ECON_RECIPE_NEEDS: FactType = FactType::new("economy.recipe.needs");
+/// What a recipe makes — **Economy's** (Amendment A-17).
+pub const ECON_RECIPE_MAKES: FactType = FactType::new("economy.recipe.makes");
+/// Where a recipe is made — **Economy's** (Amendment A-17).
+pub const ECON_RECIPE_AT: FactType = FactType::new("economy.recipe.at");
 /// Who heads a town — **Society's** (Amendment A-64).
 pub const SOC_HEAD: FactType = FactType::new("society.head");
 /// A person's town — **Society's** (Amendment A-64).
@@ -266,6 +279,7 @@ pub const OWNED: &[FactType] = &[
     ACT_SAY_OF,
     ACT_SAY_AS,
     FELT_LONELINESS,
+    OPEN_POST,
     FELT_COIN,
     FELT_HOUSEHOLD,
     FELT_TOWN,
