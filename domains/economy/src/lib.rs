@@ -114,6 +114,8 @@ pub mod schema {
     pub const BODY_SIZE: FactType = FactType::new("physical.body.size");
     /// A request that a thing arrive in the world — **Physical Reality's**.
     pub const ACT_ARRIVE: FactType = FactType::new("physical.act.arrive");
+    /// That a thing has left the world for good — **Physical Reality's** (A-54).
+    pub const GONE: FactType = FactType::new("physical.body.gone");
     /// A request that a thing leave the world — **Physical Reality's**.
     pub const ACT_LEAVE: FactType = FactType::new("physical.act.leave");
 }
@@ -142,6 +144,7 @@ pub const RESTRICTED: &[FactType] = &[
 
 /// Hermetic transformations owned by the Economy domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
+    use crate::schema::GONE;
     use crate::schema::{
         ACT_ARRIVE, ACT_CLAIM, ACT_LEAVE, ACT_MAKE, BODY_SIZE, BROKEN, BURNING, CLAIM_REFUSED,
         CONTAINED_IN, ICE, MADE, MADE_OF, MAKE_REFUSED, MAKING, MATERIAL_HARDNESS, OWNER, READY_AT,
@@ -472,12 +475,12 @@ pub mod systems {
         }
     }
 
-    const HOLDINGS_READS: &[FactType] = &[ACT_CLAIM, OWNER, CONTAINED_IN, CLAIM_REFUSED];
+    const HOLDINGS_READS: &[FactType] = &[ACT_CLAIM, OWNER, CONTAINED_IN, CLAIM_REFUSED, GONE];
     const HOLDINGS_WRITES: &[FactType] = &[ACT_CLAIM, OWNER, CLAIM_REFUSED];
 
     /// Holdings (Vol. III Ch. 4 §4.4; Amendment A-19): every tick, each claim is judged — the
     /// claimant must carry the thing, and no one may own it already. If so, the claimant owns it;
-    /// otherwise the claim is refused.
+    /// otherwise the claim is refused. What is gone is owned no longer (Amendment A-54).
     pub struct Holdings;
 
     impl System for Holdings {
@@ -504,6 +507,9 @@ pub mod systems {
                     Cause::new(why),
                 ));
             };
+            for thing in view.entities_with(GONE) {
+                push(FactKey::new(thing, OWNER), Change::Retire, "used_up");
+            }
             let mut granted: BTreeSet<EntityId> = BTreeSet::new();
             for claimant in view.entities_with(ACT_CLAIM) {
                 push(

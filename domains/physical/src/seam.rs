@@ -10,7 +10,7 @@
 //! keeping the tick after: their body, place, motion, intents, and what they could see, all at
 //! once, whatever else was about to move them.
 
-use crate::schema::{BODY_SIZE, CONTAINED_IN, MOBILE, POSITION};
+use crate::schema::{BODY_SIZE, CONSUMED, CONTAINED_IN, GONE, MOBILE, POSITION};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
@@ -30,8 +30,8 @@ pub const PANTRY_LEAVING: FactType = FactType::new("society.pantry.leaving");
 /// stand, so one walks up to it.
 const PANTRY_AT: [i64; 3] = [150, 150, 0];
 
-const SEAM_READS: &[FactType] = &[CROSSING, LEAVING, PANTRY_CROSSING, PANTRY_LEAVING];
-const SEAM_WRITES: &[FactType] = &[CONTAINED_IN, POSITION, BODY_SIZE, MOBILE];
+const SEAM_READS: &[FactType] = &[CROSSING, LEAVING, PANTRY_CROSSING, PANTRY_LEAVING, CONSUMED];
+const SEAM_WRITES: &[FactType] = &[CONTAINED_IN, POSITION, BODY_SIZE, MOBILE, GONE];
 
 /// Gives each person crossing into the scene a body in their place (Amendment A-24), and lets go
 /// of each person leaving it (Amendment A-25); and the same for households' pantries (Amendment
@@ -77,6 +77,20 @@ impl System for Seam {
                 )
             })
             .collect();
+        // What they last ate goes with them (Amendment A-54).
+        for who in view.entities_with(LEAVING) {
+            if let Some(Value::Entity(last)) =
+                view.read(FactKey::new(who, CONSUMED)).map(|f| f.value)
+            {
+                out.push(Proposal::new(
+                    self.id(),
+                    FactKey::new(last, GONE),
+                    ctx.basis_tick(),
+                    Change::Set(Value::Int(ctx.tick() as i64)),
+                    Cause::new("left_the_scene"),
+                ));
+            }
+        }
         if let Some(size) = self.pantry {
             for pantry in view.entities_with(PANTRY_CROSSING) {
                 let Some(Value::Entity(home)) = view

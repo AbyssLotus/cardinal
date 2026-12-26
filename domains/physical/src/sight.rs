@@ -35,7 +35,7 @@ use kernel::hierarchy::ancestry;
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
 use kernel::spatial::Aabb;
-use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::Step;
 use kernel::value::Value;
 use std::collections::BTreeSet;
@@ -710,13 +710,34 @@ impl System for Sight {
         self.step.cadence()
     }
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        self.evaluate_for(view, ctx, &self.subjects(view, ctx))
+    }
+    fn per_entity(&self) -> Option<&dyn PerEntity> {
+        Some(self)
+    }
+}
+
+// What one body sees does not depend on what another does (Amendment A-53).
+impl PerEntity for Sight {
+    fn subjects(&self, view: &dyn CommittedView, _ctx: &TickContext) -> Vec<EntityId> {
         let mut observers: BTreeSet<EntityId> =
             view.entities_with(SIGHT_RANGE).into_iter().collect();
         observers.extend(view.entities_with(IN_VIEW));
         observers.extend(view.entities_with(SEEN_WHOLE));
+        observers.into_iter().collect()
+    }
+    fn worth_a_worker(&self) -> usize {
+        5 // looking about is the dearest thing a body does
+    }
+    fn evaluate_for(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        subjects: &[EntityId],
+    ) -> Vec<Proposal> {
         let mut out = Vec::new();
         let bare = Bare::default();
-        for observer in observers {
+        for &observer in subjects {
             let range = view
                 .read(FactKey::new(observer, SIGHT_RANGE))
                 .and_then(|f| f.value.as_int())

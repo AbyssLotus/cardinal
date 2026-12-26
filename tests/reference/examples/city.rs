@@ -13,7 +13,8 @@
 //! ```
 //!
 //! `METERS=1` breaks a tick down by system; `DAYS` runs longer than a day; `HOMES` sets homes to a district (1,000, three
-//! residents to each), and so how many people a district in the scene holds.
+//! residents to each), and so how many people a district in the scene holds. `SECONDS` caps the run
+//! on the clock; `CENSUS=1` lists the fact types the store holds most of.
 
 use kernel::system::CommittedView;
 use reference::generate::{self, CitySpec};
@@ -75,7 +76,14 @@ fn main() {
         let (mut total, mut worst) = (0.0f64, 0.0f64);
         let (mut segments, mut into, mut out_of) = (0u64, 0u64, 0u64);
         let mut by_system: std::collections::BTreeMap<&str, u128> = Default::default();
+        let began = Instant::now();
+        let mut ran = 0u64;
         for _ in 0..ticks {
+            // `SECONDS` caps the run on the clock: a slow city reports what it managed.
+            if began.elapsed().as_secs() >= env("SECONDS", u64::MAX) {
+                break;
+            }
+            ran += 1;
             city.chronicle.clear();
             let t = Instant::now();
             city.run(1);
@@ -115,7 +123,7 @@ fn main() {
             "{:>9} {:>7.1} {:>8.2} {:>9.2} {:>9} {:>10} {:>10} {:>8} {:>8} {:>9}",
             n,
             loaded.as_secs_f64(),
-            total / ticks as f64,
+            total / ran.max(1) as f64,
             worst,
             segments,
             city.store().len(),
@@ -124,13 +132,21 @@ fn main() {
             out_of,
             hungriest
         );
+        if ran < ticks {
+            println!("    stopped on the clock after {ran} of {ticks} ticks");
+        }
+        if std::env::var("CENSUS").is_ok() {
+            for (name, n) in city.store().census().into_iter().take(16) {
+                println!("    {n:>9} {name}");
+            }
+        }
         if std::env::var("METERS").is_ok() {
             let mut rows: Vec<_> = by_system.into_iter().collect();
             rows.sort_by(|a, b| b.1.cmp(&a.1));
             for (name, nanos) in rows.iter().take(8) {
                 println!(
                     "    {:>8.2} ms/tick  {name}",
-                    *nanos as f64 / 1e6 / ticks as f64
+                    *nanos as f64 / 1e6 / ran.max(1) as f64
                 );
             }
         }

@@ -45,6 +45,11 @@ The mechanisms that make Chapter 4's Door 5 hold:
 
 Resolution and commit (stages 3–5) remain logically serial — they are cheap (sorting and applying) and their serialism is what the equivalence proof leans on. Parallelizing them is possible (parallel reduction per fact group) but is an optimization to *prove*, not assume.
 
+**As built** *(Amendment A-53)*. The kernel shards within a system. A system that treats its subjects
+apart says so and names them; the kernel cuts them into runs, evaluates the runs on however many
+workers there are, and joins the proposals in the order of the subjects. A run may create no
+entity: two runs would number theirs alike. Systems themselves still run one after another.
+
 ---
 
 # 5.2 Streaming

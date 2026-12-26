@@ -50,6 +50,7 @@ something Ashford lacks grows Ashford.
 | `week.rs` | a week with nobody directed, and nothing made filling itself: everyone eats and nobody starves; Carol and Bob work every day and the pies get eaten; every trade is worked; the iron seam smaller at the week's end and never regrowing; the millstone worn by grinding; the household sleeps every night; every choice explained; same seed, same week |
 | `living.rs` | body heat against the air of whatever encloses a body; tick-length invariance; Living never perturbing Physical |
 | `engine.rs` | replay determinism, seed divergence, the spatial index invisible and exact, declared reads, every fact a system names owned by some domain, tick abort on a broken invariant, the loader's refusals and validation problems |
+| `memory.rs` | the same world on any number of workers (A-53); nothing left of what is used up, minds that forget what no longer matters, and a city that stops growing (A-54) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:
 districts that are streets with a gate onto the city's ground, homes and workshops with doors onto
@@ -67,10 +68,11 @@ Kernel contract tests stay in `kernel/tests/` — among them tick continuity, ch
 and the agenda and who holds a value (A-22, A-24) — and each crate keeps its unit tests beside its
 code.
 
-`examples/scale.rs` and `examples/city.rs` are the benches: the scene (N villagers with minds and
+`examples/scale.rs`, `examples/city.rs`, and `examples/year.rs` are the benches: the scene (N villagers with minds and
 sight; `METERS=1` breaks a tick down by system) and the city tier (N residents in generated
 districts, a day with attention on the first `SCENE` of them and people crossing all day;
-`METERS=1` too). Run them in release.
+`METERS=1` too), and Ashford left to itself for `DAYS` (what each day costs, and what its reality is
+made of). `HASH=1` prints the state's fingerprint, the same for any `CARDINAL_WORKERS`. Run them in release.
 
 ## Destined
 

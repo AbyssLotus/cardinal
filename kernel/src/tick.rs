@@ -11,8 +11,9 @@ use crate::domain::{Domain, ResolveError, Resolved, ValidationError};
 use crate::events::ChronicleEntry;
 use crate::fact::{Cardinality, Cause, Fact, FactKey, FactType, Provenance, SystemId};
 use crate::proposal::{Change, Proposal};
+use crate::shard;
 use crate::store::{CommitBatch, RealityStore, Resolution};
-use crate::system::{CommittedView, ScopedView, System, TickContext};
+use crate::system::{CommittedView, System, TickContext};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The seven ordered stages of a single tick (Vol. V Ch. 3 §3.1).
@@ -216,22 +217,23 @@ pub fn run_tick_metered<S: RealityStore>(
     {
         let view: &dyn CommittedView = &*store;
         for sys in &due {
-            let scoped = ScopedView::new(view, sys.reads());
             let slot = ids.iter().position(|id| *id == sys.id()).unwrap_or(0) as u64;
-            let ctx = TickContext::new(tick, seed, sys.id().code(), slot);
+            let code = sys.id().code();
             let began = std::time::Instant::now();
-            let emitted = sys.evaluate(&scoped, &ctx);
+            let evaluated =
+                shard::evaluate(*sys, view, &|| TickContext::new(tick, seed, code, slot));
+            let emitted = evaluated.proposals;
             meters.push(SystemMeter {
                 system: sys.id(),
                 nanos: began.elapsed().as_nanos(),
                 proposals: emitted.len(),
             });
-            if ctx.exhausted() {
+            if evaluated.exhausted {
                 return Err(TickError::IdsExhausted(sys.id()));
             }
             // An undeclared read taints the whole evaluation: the system may have acted on a
             // silently-empty view, so its proposals cannot be trusted (Vol. V Ch. 3 §3.5).
-            if let Some(fact_type) = scoped.violation() {
+            if let Some(fact_type) = evaluated.violation {
                 return Err(TickError::UndeclaredRead {
                     system: sys.id(),
                     fact_type,

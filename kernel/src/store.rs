@@ -381,6 +381,18 @@ impl MemoryStore {
         self.facts.values().map(Values::len).sum()
     }
 
+    /// How many committed values there are of each fact type, the most first — what a world's memory
+    /// is spent on. It reads everything: for measuring, not for systems.
+    pub fn census(&self) -> Vec<(&'static str, usize)> {
+        let mut count: BTreeMap<&'static str, usize> = BTreeMap::new();
+        for (key, values) in &self.facts {
+            *count.entry(key.fact_type.name()).or_default() += values.len();
+        }
+        let mut rows: Vec<_> = count.into_iter().collect();
+        rows.sort_by_key(|(name, n)| (std::cmp::Reverse(*n), *name));
+        rows
+    }
+
     /// Whether the world holds no committed values.
     pub fn is_empty(&self) -> bool {
         self.facts.is_empty()

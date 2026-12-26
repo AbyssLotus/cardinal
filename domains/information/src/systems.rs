@@ -18,7 +18,7 @@ use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::hierarchy::ancestry;
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
-use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::Step;
 use kernel::value::Value;
 use std::collections::BTreeSet;
@@ -652,7 +652,10 @@ impl Perception {
                 for (thing, place) in view.read_about(mind, PLACE_OF) {
                     let portable = view.read(FactKey::new(thing, PHYS_MADE_OF)).is_some()
                         && value(view, FactKey::new(thing, PHYS_SOLID)) != Some(Value::Bool(true));
-                    let movable = view.read(FactKey::new(thing, LIVING_BODY_HEAT)).is_some()
+                    // A thing used up has nothing left to say of itself (Amendment A-54).
+                    let gone = view.read(FactKey::new(thing, PHYS_CONTAINED_IN)).is_none();
+                    let movable = gone
+                        || view.read(FactKey::new(thing, LIVING_BODY_HEAT)).is_some()
                         || value(view, FactKey::new(thing, PHYS_MOBILE)) == Some(Value::Bool(true))
                         || portable;
                     if place.value == Value::Entity(here)
@@ -696,6 +699,16 @@ impl System for Perception {
         self.step.cadence()
     }
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        self.evaluate_for(view, ctx, &self.subjects(view, ctx))
+    }
+    fn per_entity(&self) -> Option<&dyn PerEntity> {
+        Some(self)
+    }
+}
+
+// What one mind perceives does not depend on what another does (Amendment A-53).
+impl PerEntity for Perception {
+    fn subjects(&self, view: &dyn CommittedView, _ctx: &TickContext) -> Vec<EntityId> {
         // The minds: everything with senses (Living Systems' sight range) — and anything still
         // watching something, so a mind that loses its senses also loses its view.
         let mut minds: BTreeSet<EntityId> =
@@ -704,8 +717,16 @@ impl System for Perception {
         // And anyone who has felt their own health — so a mind that dies, losing its senses,
         // still feels its death.
         minds.extend(view.entities_with(FELT_HEALTH));
+        minds.into_iter().collect()
+    }
+    fn evaluate_for(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        subjects: &[EntityId],
+    ) -> Vec<Proposal> {
         let mut out = Vec::new();
-        for mind in minds {
+        for &mind in subjects {
             self.perceive(view, ctx, mind, &mut out);
         }
         out

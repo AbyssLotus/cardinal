@@ -304,6 +304,11 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **Fondness is an opinion** *(Amendment A-11; Appendix A, Ruling 2)*. How fond one mind is of another is information, its own and one-way. It grows while the other is in sight, faster the more compatible their temperaments are, and never past how compatible they are. It fades while they are apart.
 - **A sleeper sees nothing** *(Amendment A-40)*. Its eyes are shut, so Physical Reality reports nothing in its view but what it holds. Everything it saw becomes memory, stamped with the moment it lay down. It does not see its own place, so it concludes nothing about what has gone from it. It still feels its body and the air, and knows what is in its hand.
 
+- **Forgetting** *(Amendment A-54)*. A mind lets go of a thing it has not seen for as long as the world
+  says, of one it last saw going by in someone's hand, and of one whose whereabouts it no longer has
+  any idea of. It keeps its map of the world, what it knew from the start, what is its own, and whom it
+  is fond of. It judges by its own beliefs, not by whether the thing still exists.
+
 ## Engineering Invariants
 
 Every implementation SHALL preserve these rules.

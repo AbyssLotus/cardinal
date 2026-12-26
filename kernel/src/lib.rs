@@ -34,6 +34,8 @@ pub mod identity;
 pub mod level;
 pub mod proposal;
 pub mod rng;
+pub mod rules;
+pub mod shard;
 pub mod spatial;
 pub mod store;
 pub mod system;

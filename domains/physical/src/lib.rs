@@ -41,6 +41,7 @@ pub mod calendar;
 pub mod climate;
 pub mod composition;
 pub mod fire;
+pub mod gone;
 pub mod index;
 pub mod materials;
 pub mod motion;
@@ -221,6 +222,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::IN_VIEW,
     schema::SEEN_WHOLE,
     schema::CONSUMED,
+    schema::GONE,
     schema::PICKED,
     schema::WORKING_AT,
     schema::WORK_QUALITY,
@@ -354,6 +356,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ACT_DROP
             || fact_type == schema::ACT_CONSUME
             || fact_type == schema::CONSUMED
+            || fact_type == schema::GONE
             || fact_type == schema::ACT_ARRIVE
             || fact_type == schema::ACT_LEAVE
             || fact_type == schema::ACT_PICK
@@ -525,6 +528,8 @@ impl Domain for PhysicalDomain {
                 c.thermal_mass_reference,
                 c.air,
             )),
+            // What is used up leaves nothing behind (Amendment A-54).
+            Box::new(gone::Clearing),
             // What each body with sight could see (Amendment A-8).
             Box::new(sight::Sight::new(
                 c.clock.step(c.sight_step_seconds.saturating_mul(1000)),
@@ -596,6 +601,8 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::MEND_MATERIAL
         {
             composition::compose_bounded(current, changes, 0, schema::MAX_SIZE)
+        } else if fact_type == schema::GONE {
+            composition::compose_bounded(current, changes, 0, i64::MAX)
         } else if fact_type == schema::IMPACT {
             composition::compose_bounded(current, changes, 0, schema::MAX_SIZE)
         } else if fact_type == schema::ACT_PUSH {

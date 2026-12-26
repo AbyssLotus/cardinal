@@ -191,7 +191,11 @@ fn main() {
             facts0,
             city.store().len()
         );
-        let _ = city.store().state_hash();
+        // The whole world in one number: the same whatever the machine, and however many workers
+        // evaluated it (`CARDINAL_WORKERS`; Amendment A-53).
+        if std::env::var("HASH").is_ok() {
+            println!("    state {:?}", city.store().state_hash());
+        }
         if std::env::var("METERS").is_ok() {
             let mut rows: Vec<_> = by_system.into_iter().collect();
             rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));

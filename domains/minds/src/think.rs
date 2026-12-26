@@ -30,7 +30,7 @@ use crate::schema::{
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
-use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::SimClock;
 use kernel::value::Value;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -2378,16 +2378,35 @@ impl System for Think {
         Cadence::EveryTick
     }
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
-        let mut out = Vec::new();
-        for me in view.entities_with(WALK_SPEED) {
-            // A directed mind stands aside (Amendment A-14).
-            if view.read(FactKey::new(me, DIRECTED)).map(|f| f.value) == Some(Value::Bool(true)) {
-                continue;
-            }
+        self.evaluate_for(view, ctx, &self.subjects(view, ctx))
+    }
+    fn per_entity(&self) -> Option<&dyn PerEntity> {
+        Some(self)
+    }
+}
+
+// What one mind decides does not depend on what another is deciding (Amendment A-53).
+impl PerEntity for Think {
+    fn subjects(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<EntityId> {
+        view.entities_with(WALK_SPEED)
+            .into_iter()
             // Staggered: each mind thinks on its own beat of the world's cadence.
-            if (ctx.tick() + me.raw()) % self.think_ticks.max(1) == 0 {
-                self.think(view, ctx, me, &mut out);
-            }
+            .filter(|me| (ctx.tick() + me.raw()) % self.think_ticks.max(1) == 0)
+            // A directed mind stands aside (Amendment A-14).
+            .filter(|me| {
+                view.read(FactKey::new(*me, DIRECTED)).map(|f| f.value) != Some(Value::Bool(true))
+            })
+            .collect()
+    }
+    fn evaluate_for(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        subjects: &[EntityId],
+    ) -> Vec<Proposal> {
+        let mut out = Vec::new();
+        for &me in subjects {
+            self.think(view, ctx, me, &mut out);
         }
         out
     }

@@ -334,6 +334,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         perception_step_seconds: rules.perception_step_seconds,
         warmth_resolution_centi_c: rules.warmth_resolution_centi_c,
         need_resolution: rules.need_resolution,
+        memory: package.memory_rules,
         affection_step_seconds: rules.affection_step_seconds,
         affection_per_hour: rules.affection_per_hour,
         affection_fade_per_day: rules.affection_fade_per_day,

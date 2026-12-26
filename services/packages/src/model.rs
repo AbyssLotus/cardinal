@@ -20,6 +20,8 @@ pub struct WorldPackage {
     /// Tunable rules for the information layer, present only if it is selected (Amendment
     /// A-8).
     pub information_rules: Option<InformationRules>,
+    /// How minds forget (Amendment A-54). Absent, they never do.
+    pub memory_rules: Option<information::MemoryRules>,
     /// Tunable rules for decision systems, present only if minds are selected (Amendment A-9).
     pub minds_rules: Option<MindsRules>,
     /// Tunable rules for Society's bonds, present only if Society is selected (Amendment A-11).

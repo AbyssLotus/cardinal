@@ -135,6 +135,10 @@ Take Thornwall, and set information's travel speed (Culture/Information rules) f
 
 This is why rules deserve constitutional respect and version discipline. Content grows a world. Rules *are* one. The most consequential edits an author will ever make fit on one line, and Chapter 7's reference-world testing exists in large part to catch what those one-line edits do.
 
+*As built (Amendment A-54).* A domain declares a group of rules once, as a table of whole numbers, and
+the package service reads the section of the world file that names it. Every rule of a section must be
+there, and no other. A world that leaves out a whole section does without what it governs.
+
 ---
 
 # 2.3 Common Queries

@@ -624,6 +624,13 @@ pub const ACT_DIG: FactType = FactType::new("physical.act.dig");
 /// (Appendix A, Ruling 9).
 pub const CONSUMED: FactType = FactType::new("physical.body.consumed");
 
+/// That a thing has left the world for good, and nothing more will be asked of it (Amendment
+/// A-54): the tick it was found so. On the next tick every owner that keeps facts about things
+/// retires it from its keeping, this one included, so what is used up leaves nothing behind. What a
+/// body last consumed is gone once it consumes something else: until then [`CONSUMED`] names it,
+/// and what it was made of is still there to be judged.
+pub const GONE: FactType = FactType::new("physical.body.gone");
+
 // ---- Physical constants (laws of the mechanism, not tunable world rules) ----------------
 
 /// How many sub-units make one unit of a field, for the weather anomaly facts

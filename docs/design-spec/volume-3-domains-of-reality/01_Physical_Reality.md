@@ -793,6 +793,9 @@ Physical Reality's own constraints are facts about bodies and places, and every 
 - **Consuming** a held thing made of something a body can take in removes it from the world. It
   is nowhere afterwards, though its identity and history remain. The consumer is told what it
   consumed, so Living Systems can judge what that does to it.
+- **Used up** *(Amendment A-54)*. A thing eaten, spent in making or mending, worn out, or put into a
+  store is gone: every owner lets go of it, and nothing in the world still speaks of it. Its history
+  is the chronicle's. What a body last consumed stays described until it consumes something else.
 
 **Potency and habit** *(Amendment A-13)* are material properties. Potency is how strongly a dose of the material acts on a body; habit is how much dependence each dose builds. Like every material property they are characteristics, not names. What they do to a body is Living Systems' to judge.
 

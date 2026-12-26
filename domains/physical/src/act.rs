@@ -20,7 +20,7 @@ use crate::index::{container_of, size_of};
 use crate::schema::{
     ACT_ARRIVE, ACT_CLOSE, ACT_CONSUME, ACT_DROP, ACT_FACE, ACT_IGNITE, ACT_LEAVE, ACT_MEND,
     ACT_OPEN, ACT_PICK, ACT_PUSH, ACT_REFUSED, ACT_STRIKE, ACT_TAKE, BODY_SIZE, BROKEN, BURNING,
-    CONSUMED, CONTAINED_IN, ENCLOSED, FALL_HEIGHT, HAS_PORTAL, HEADING, IMPACT, INTEGRITY,
+    CONSUMED, CONTAINED_IN, ENCLOSED, FALL_HEIGHT, GONE, HAS_PORTAL, HEADING, IMPACT, INTEGRITY,
     LEADS_TO, MADE_OF, MATERIAL_DENSITY, MATERIAL_EDIBLE, MATERIAL_FLAMMABILITY, MATERIAL_HARDNESS,
     MOBILE, MOTION_END, MOTION_START, MOTION_TARGET, OPAQUE, PERCENT_FULL, PICKED, PORTAL_FAR_SIDE,
     PORTAL_OPEN, POSITION, SOLID, STRENGTH, TERRAIN_SAMPLE, TERRAIN_SPACING, WHOLE_SHAPE,
@@ -85,6 +85,7 @@ const ACT_READS: &[FactType] = &[
     ACT_TAKE,
     ACT_DROP,
     ACT_CONSUME,
+    CONSUMED,
     ACT_ARRIVE,
     ACT_LEAVE,
     ACT_PICK,
@@ -151,6 +152,7 @@ const ACT_WRITES: &[FactType] = &[
     CONTAINED_IN,
     POSITION,
     CONSUMED,
+    GONE,
     ACT_ARRIVE,
     ACT_LEAVE,
     ACT_PICK,
@@ -500,6 +502,12 @@ impl Act {
         }
         let mut gone = vec![
             (tool, CONTAINED_IN, Change::Tombstone, "worn_out"),
+            (
+                tool,
+                GONE,
+                Change::Set(Value::Int(ctx.tick() as i64)),
+                "worn_out",
+            ),
             (tool, POSITION, Change::Tombstone, "worn_out"),
         ];
         if view.read(FactKey::new(tool, INTEGRITY)).is_some() {
@@ -1036,6 +1044,12 @@ impl System for Act {
             if handled.insert(thing) && container_of(view, thing).is_some() {
                 push(thing, CONTAINED_IN, Change::Tombstone, "used_up");
                 push(thing, POSITION, Change::Tombstone, "used_up");
+                push(
+                    thing,
+                    GONE,
+                    Change::Set(Value::Int(ctx.tick() as i64)),
+                    "used_up",
+                );
             }
         }
         for body in actors {
@@ -1157,6 +1171,12 @@ impl System for Act {
                 if let (Some(store), Some(material), true) = (store, unit, held) {
                     if handled.insert(thing) {
                         push(thing, CONTAINED_IN, Change::Tombstone, "stored");
+                        push(
+                            thing,
+                            GONE,
+                            Change::Set(Value::Int(ctx.tick() as i64)),
+                            "stored",
+                        );
                         push(thing, POSITION, Change::Tombstone, "stored");
                         stored.push((store, material));
                         succeeded = true;
@@ -1184,6 +1204,16 @@ impl System for Act {
                 if held && crate::materials::is_edible(view, thing) && handled.insert(thing) {
                     push(thing, CONTAINED_IN, Change::Tombstone, "consumed");
                     push(thing, POSITION, Change::Tombstone, "consumed");
+                    // What it consumed before has been judged: nothing more is asked of it
+                    // (Amendment A-54).
+                    if let Some(last) = entity_at(view, body, CONSUMED).filter(|l| *l != thing) {
+                        push(
+                            last,
+                            GONE,
+                            Change::Set(Value::Int(ctx.tick() as i64)),
+                            "consumed",
+                        );
+                    }
                     push(
                         body,
                         CONSUMED,
@@ -1234,6 +1264,12 @@ impl System for Act {
                             stuff += crate::materials::weight_g(view, piece).unwrap_or(0) as i128;
                             handled.insert(piece);
                             push(piece, CONTAINED_IN, Change::Tombstone, "used_in_mending");
+                            push(
+                                piece,
+                                GONE,
+                                Change::Set(Value::Int(ctx.tick() as i64)),
+                                "used_in_mending",
+                            );
                             push(piece, POSITION, Change::Tombstone, "used_in_mending");
                         }
                     }

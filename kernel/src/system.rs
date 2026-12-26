@@ -12,6 +12,7 @@ use crate::rng::{Rng, SubstreamKey};
 use crate::spatial::SpatialQuery;
 use crate::value::Value;
 use std::cell::Cell;
+use std::sync::OnceLock;
 
 /// How often a system runs, in simulation time (Vol. V Ch. 3 §3.2, Cadence).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -37,7 +38,7 @@ impl Cadence {
 /// Backed by the last committed tick; it never exposes in-flight proposals
 /// (Vol. V Ch. 2 §2.1, clause 3). Implemented by the store; the tick loop wraps it in a
 /// read-set-scoped view before handing it to a system.
-pub trait CommittedView {
+pub trait CommittedView: Sync {
     /// Read one committed value at `key`, or `None` if absent. For a cardinality-many fact
     /// this returns the least value; use [`CommittedView::read_all`] for the whole set.
     fn read(&self, key: FactKey) -> Option<Fact>;
@@ -157,8 +158,9 @@ pub(crate) struct ScopedView<'a> {
     inner: &'a dyn CommittedView,
     allowed: &'a [FactType],
     // The first undeclared fact type read, if any. A Cell because the read surface is &self
-    // while the violation must outlive the call — evaluation itself stays read-only.
-    violation: Cell<Option<FactType>>,
+    // while the violation must outlive the call — evaluation itself stays read-only. The first
+    // one is kept.
+    violation: OnceLock<FactType>,
 }
 
 impl<'a> ScopedView<'a> {
@@ -167,20 +169,20 @@ impl<'a> ScopedView<'a> {
         Self {
             inner,
             allowed,
-            violation: Cell::new(None),
+            violation: OnceLock::new(),
         }
     }
 
     /// The first fact type read outside the declared set during evaluation, if any.
     pub(crate) fn violation(&self) -> Option<FactType> {
-        self.violation.get()
+        self.violation.get().copied()
     }
 
     /// Whether `fact_type` is declared; records the first violation otherwise.
     fn check(&self, fact_type: FactType) -> bool {
         let ok = self.allowed.contains(&fact_type);
-        if !ok && self.violation.get().is_none() {
-            self.violation.set(Some(fact_type));
+        if !ok {
+            let _ = self.violation.set(fact_type);
         }
         ok
     }
@@ -306,6 +308,13 @@ impl TickContext {
         }
     }
 
+    /// This context, unable to number anything new: any id asked of it counts as one too many. What
+    /// evaluates a run of a sharded system's subjects gets one of these (Amendment A-53).
+    pub(crate) fn barren(self) -> Self {
+        self.created.set(IDS_PER_SYSTEM_PER_TICK);
+        self
+    }
+
     /// A new entity id, never issued before and never to be issued again (Amendment A-15; Vol. V
     /// Ch. 2 §2.1, clause 4): `floor + tick·2²⁴ + slot·2¹⁴ + n`, the system's `n`th this tick.
     /// Deterministic — the same system in the same world creates the same ids on every replay —
@@ -368,6 +377,33 @@ pub trait System {
     /// Evaluate hermetically: read committed state via `view`, draw from `ctx`'s stream,
     /// and return proposals. Mutates no shared state (Vol. V Ch. 3 §3.1).
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal>;
+
+    /// This system as one that treats each of its subjects apart, if it does (Amendment A-53): the
+    /// kernel may then evaluate runs of them on several cores.
+    fn per_entity(&self) -> Option<&dyn PerEntity> {
+        None
+    }
+}
+
+/// A system whose proposals for one subject do not depend on its proposals for another
+/// (Vol. V Ch. 5 §5.1; Amendment A-53). Evaluating any split of `subjects`, in order, and joining
+/// what each run proposed must come to exactly what [`System::evaluate`] proposes. It creates
+/// nothing: a run that asks for a new entity id fails the tick.
+pub trait PerEntity: Sync {
+    /// Whom it treats this tick, in the order it treats them.
+    fn subjects(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<EntityId>;
+    /// How many subjects are worth a worker of their own — fewer, the more each costs. It bears on
+    /// how fast a tick goes, never on what it comes to.
+    fn worth_a_worker(&self) -> usize {
+        24
+    }
+    /// Evaluate for `subjects` alone: a run of what [`PerEntity::subjects`] gave.
+    fn evaluate_for(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        subjects: &[EntityId],
+    ) -> Vec<Proposal>;
 }
 
 #[cfg(test)]

@@ -2364,3 +2364,78 @@ them urgently want warmth after a while"; and "agents are starving themselves an
 40%; the scene now eats earlier, so the two agree on what a day costs but not on when a meal falls.
 
 **Rationale.** `docs/audits/needs-matrix.md`, §2 and D2.
+
+---
+
+## A-53 — Many hands: one system on many cores (2026-12)
+
+**Edits:**
+- Vol. V Ch. 3 §3.1 (evaluation: a system may treat its subjects apart)
+- Vol. V Ch. 4 (Door 5, thread scheduling: how it stays shut)
+- Vol. V Ch. 5 §5.1 (parallel evaluation, as built)
+
+**Change.**
+- **`PerEntity`** (kernel). A system whose proposals for one subject do not depend on its proposals
+  for another says so. It names its subjects, and evaluates any run of them. The kernel splits the
+  subjects into runs, evaluates the runs on several workers against the same committed view, and
+  joins what they proposed in the order of the subjects.
+- **The same to the bit.** Each run has its own scoped view and context, reads tick N−1, and writes
+  nothing. How many workers there were cannot be told from the result: not from the state, and not
+  from the chronicle.
+- **A run numbers nothing.** Two runs would give their new entities the same ids, so asking for one
+  fails the tick. Only systems that create nothing are sharded.
+- **The machine's business.** The number of workers is `CARDINAL_WORKERS`, or the machine's cores, at
+  most 16. No system can read it. A system says how many subjects are worth a worker, so that a
+  small world is not slowed by starting threads.
+- Sight, perception, and thought are sharded: together nine tenths of a crowded tick.
+
+**Measured** (16 threads): a village of 2,027 agents, 176 → 61 ms a tick; Ashford's 28, 5.5 → 3.4 ms.
+What is left is mostly committing, which is one thread's work.
+
+**In Ashford** (`tests/reference/tests/memory.rs`): half a day on 1, 2, and 7 workers ends in the
+same state by the same events.
+
+**Rationale.** `docs/audits/living-stories.md`, step 2.
+
+---
+
+## A-54 — Letting go: what is used up, and what is forgotten (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1 (*Handling things*: a thing used up leaves nothing behind)
+- Vol. II Ch. 4 (*The Layer as Built*: forgetting)
+- Vol. IV Ch. 2 §2.2 (rules declared as tables)
+- Appendix A (Ruling 16: what a body last consumed)
+
+**Change.**
+- **Gone** (`physical.body.gone`). A thing eaten, spent in making or mending, worn out, or put into a
+  store is marked gone. On the next tick every owner that keeps facts about things retires it
+  (A-25). What a body last consumed is gone once it consumes something else, so that Living can
+  still judge it; or when that body leaves the scene.
+- **Forgetting** (information). Each mind, every so often, lets go of things:
+  - not seen for as long as the world says;
+  - last seen going by in someone's hand;
+  - or of whose whereabouts it has no idea.
+
+  It keeps its map — places, ways, and what stands fixed, grows, or is stored there — what it knew
+  from the start, what is its own, and whom it is fond of. It judges by its own beliefs: it cannot
+  know that a loaf it once saw has since been eaten.
+- **A fresh look wins.** Seen again in the very tick it would have been forgotten, a thing is
+  remembered.
+- **Rules as tables** (`kernel::world_rules!`). A domain declares a group of world rules once, as a
+  struct; the package service reads its section, and names a rule that is missing or unknown. A
+  world that leaves out the whole section does without what it governs: with no `[rules.memory]`, no
+  one ever forgets.
+
+**Found along the way:**
+- **Ashford grew by fifteen hundred facts a day**, and slowed as it grew. Two thirds of it was
+  memories of eaten apples. Each apple also left its size and its stuff behind for ever.
+- **Looking for what is gone.** A mind that comes to a place and does not see a thing it expected
+  concludes it is not there, if it was a thing one could carry off (A-11). It judged that by what
+  the thing was made of, which a thing used up no longer says: what is nowhere is not there either.
+
+**In Ashford** (`tests/reference/tests/memory.rs`): Bob eats two apples, and of the first nothing is
+left. Finn, a day in the cellar, forgets a lamp he saw, not the way out; had it been his, he would not
+have. After two days Ashford no longer grows: about 5,200 facts on day 2 and on day 12.
+
+**Rationale.** `docs/audits/living-stories.md`, step 2.

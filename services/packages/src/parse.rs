@@ -14,6 +14,9 @@ use crate::model::{
     TravelSpec, WaterSpec, WorldPackage,
 };
 use crate::version::{EngineReq, Version};
+use information::MemoryRules;
+use kernel::rules::{RuleError, Table};
+use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
 
@@ -34,6 +37,15 @@ impl ParseError {
         }
     }
 }
+
+impl From<RuleError> for ParseError {
+    fn from(e: RuleError) -> Self {
+        Self::at(e.line, e.reason)
+    }
+}
+
+/// The sections that are tables of rules a domain declares (Amendment A-54).
+const RULE_TABLES: &[&str] = &[MemoryRules::SECTION];
 
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -277,6 +289,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut terrain: Vec<TerrainSpec> = Vec::new();
     let mut travel: Vec<TravelSpec> = Vec::new();
     let mut places: Vec<(u64, Option<u64>)> = Vec::new();
+    let mut tables: BTreeMap<&'static str, Table> = BTreeMap::new();
 
     for (i, raw) in text.lines().enumerate() {
         let line_no = i + 1;
@@ -1163,6 +1176,20 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                     speed_cm_s,
                 });
             }
+            // Rules a domain declares as a table (Amendment A-54).
+            other if RULE_TABLES.contains(&other) => {
+                let name = RULE_TABLES.iter().find(|t| **t == other).expect("found");
+                let table = tables.entry(name).or_default();
+                if table
+                    .insert(key.to_string(), (parse_num(value, line_no)?, line_no))
+                    .is_some()
+                {
+                    return Err(ParseError::at(
+                        line_no,
+                        format!("{key:?} is declared twice"),
+                    ));
+                }
+            }
             "" => {
                 return Err(ParseError::at(
                     line_no,
@@ -1460,12 +1487,19 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         }),
     };
 
+    // A section left out is what it governs left out; one begun must be whole.
+    let mut table = |name: &'static str| tables.remove(name);
+    let memory_rules = table(MemoryRules::SECTION)
+        .map(MemoryRules::from_table)
+        .transpose()?;
+
     Ok(WorldPackage {
         manifest,
         clock,
         physical_rules,
         living_rules,
         information_rules,
+        memory_rules,
         minds_rules,
         society_rules,
         resources_rules,

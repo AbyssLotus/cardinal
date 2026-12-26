@@ -11,6 +11,7 @@
 //! alone. Its first system, [`systems::Perception`], reads what Physical Reality says is in view
 //! and what a body feels of itself, and writes beliefs as facts about a pair (Amendment A-7).
 
+pub mod forget;
 pub mod schema;
 pub mod seam;
 pub mod systems;
@@ -21,6 +22,16 @@ use kernel::proposal::Change;
 use kernel::system::System;
 use kernel::time::SimClock;
 use kernel::value::Value;
+
+kernel::world_rules! {
+    /// How a mind forgets (Vol. II Ch. 4, *Memory*; Amendment A-54). Without these, it never does.
+    pub struct MemoryRules in "rules.memory" {
+        /// How many days a thing unseen is remembered.
+        remember_days,
+        /// How often each mind lets go of what it no longer remembers, in seconds.
+        forget_step_seconds,
+    }
+}
 
 /// The information layer's rules, all from the world package (Vol. IV Ch. 2 §2.2).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,6 +46,8 @@ pub struct InformationConfig {
     /// The least change of fatigue or health, in hundredths of a percent, a mind notices
     /// (Amendment A-10).
     pub need_resolution: i64,
+    /// How minds forget (Amendment A-54), if they do.
+    pub memory: Option<MemoryRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
     pub affection_step_seconds: u64,
     /// Fondness gained per hour in another's sight, at full compatibility, in hundredths of a
@@ -98,6 +111,15 @@ impl Domain for InformationDomain {
                 c.affection_fade_per_day,
             )),
         ];
+        // What is long unseen is forgotten (Amendment A-54).
+        if let Some(m) = c.memory {
+            let step = m.forget_step_seconds.max(1) as u64;
+            systems.push(Box::new(forget::Forgetting::new(
+                c.clock,
+                c.clock.step(step.saturating_mul(1000)),
+                m.remember_days,
+            )));
+        }
         // What residents crossing into the scene know (Amendment A-24).
         if c.residents {
             systems.push(Box::new(seam::Seam::new(c.meal_material)));
@@ -113,6 +135,17 @@ impl Domain for InformationDomain {
     ) -> Result<Resolved, ResolveError> {
         // A mind holds one belief per thing it is about; one perception forms it. Two at once
         // is a conflict, never silently resolved.
+        // Forgetting a thing in the very tick one sees it again is no conflict: the sight stands
+        // (Amendment A-54).
+        let fresh: Vec<Change> = changes
+            .iter()
+            .copied()
+            .filter(|c| *c != Change::Tombstone)
+            .collect();
+        let changes = match fresh.is_empty() {
+            true => &changes[..changes.len().min(1)],
+            false => &fresh[..],
+        };
         match changes {
             [Change::Set(v) | Change::Create(v)] => Ok(Resolved::Write(*v)),
             [Change::Tombstone] => Ok(Resolved::Tombstone),

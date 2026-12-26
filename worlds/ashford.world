@@ -153,6 +153,10 @@ affection_step_seconds = 600        # fondness grows or fades every ten minutes
 affection_per_hour = 400            # 4% fonder for each hour in sight, at perfect compatibility
 affection_fade_per_day = 500        # 5% cooler for each day apart
 
+[rules.memory]
+remember_days = 7                   # a thing no one owns, unseen for a week, is forgotten (A-54)
+forget_step_seconds = 3600          # each mind lets go of such things every hour
+
 [rules.minds]
 think_step_seconds = 5              # each mind weighs its choices every five seconds
 cold_below_centi_c = 2300           # body heat below which a mind feels cold
