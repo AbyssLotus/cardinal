@@ -2912,6 +2912,9 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
 - **So does whoever fetches from a shelf.** Wren found the mill sold out on the first day, and Jess the salt house
   with no salt boiled yet; neither ever looked again, and the two towns traded nothing after that. The shelf one's
   work takes from, seen without the goods, is now worth another look once that memory is as old.
+- **Having paid, one looks what is left before reaching for more.** A purse is felt a moment after it is spent from.
+  Wren used to reach for one loaf more on the strength of coin just spent, came up three coin short, and was taken
+  for a thief: 26 times in half a year, with blows and fines to follow.
 - **One can mend what one holds**, and not with itself. Nell, whose pick wore with the quarrying, used to set out
   to mend it with itself, day and night, and the mill's stone wore away for want of granite.
 

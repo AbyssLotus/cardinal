@@ -1,6 +1,6 @@
 //! The second town (Amendment A-68): Fenwick, down in the fens, and the way between the two.
 
-use economy::schema::COIN;
+use economy::schema::{COIN, UNPAID};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -91,6 +91,28 @@ fn a_carrier_buys_in_one_town_and_sells_in_the_other() {
     }
     assert!(most > before.0, "bread came to the reed hall");
     assert!(coin(&city, MILL) > before.1, "and the mill was paid");
+}
+
+#[test]
+fn a_carrier_buys_no_more_than_there_is_coin_for() {
+    // There is coin for a few loaves, and bread for many. Wren buys what can be paid for, and stops:
+    // nobody reaches for another on the strength of coin they have just spent. (Amendment A-68)
+    let mut pkg = with_tick_seconds(300);
+    pkg.minds.retain(|(m, _)| *m == WREN);
+    let shelf = pkg.stores.iter_mut().find(|(s, _)| *s == MILL).unwrap();
+    shelf.1.push((BREAD, 16));
+    pkg.purses
+        .retain(|(who, _)| ![WREN, REED_HALL].contains(who));
+    pkg.purses.push((WREN, 28));
+    let mut city = City::from(pkg);
+    let mut bought = false;
+    for _ in 0..14 * HOUR {
+        city.run(1);
+        bought |= coin(&city, WREN) < 28;
+        let unpaid = city.store().read_about(e(WREN), UNPAID);
+        assert!(unpaid.is_empty(), "short at tick {}", city.tick);
+    }
+    assert!(bought, "Wren bought some");
 }
 
 /// Eight of each good come to each shelf at this tick.

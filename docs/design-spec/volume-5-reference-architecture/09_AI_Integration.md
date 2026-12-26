@@ -136,6 +136,10 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Waiting** *(Amendment A-68)*. Work that lacks something it needs is worth half of work that can be done, and does nothing for restlessness.
 
+**Looking again** *(Amendment A-68)*. What a mind last saw bare, a field or the shelf its work takes from, is worth another look once that memory is trusted less than half. What it gave up on, it tries again on the same terms. Otherwise one bad day would settle a matter for good.
+
+**Being with someone** *(Amendment A-68)*. A mind is with someone only while it can see or hear them. One that goes to look for a loved one and finds nobody there lets it rest until it learns more, or that memory too has faded.
+
 **Sleep** *(Amendments A-18, A-40)*. In the world's sleeping hours, a mind with nothing better to do lies down once it is at all tired. Lying down, its eyes are shut, and it learns nothing new by sight. Until the hours end, only what presses gets it up: the cold, hunger, a longing or craving, a routine, or its work. A want or curiosity does not, even one it already knows of, and first light does not. Once the hours are over, it gets up when rested, or for anything worth more than staying put.
 
 **The default.** Utility-based deterministic decision systems (the current engine's agents) remain the reference for the population at large — cheap, testable, tunable by rules. Model-backed minds are a *garnish for depth* (a named character's dialogue-driven choices, recorded as inputs), not the crowd's machinery. A thousand LLM wolves is a cost model and a replay problem; one LLM chancellor, recorded, is a feature.

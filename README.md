@@ -176,7 +176,7 @@ reference engine is being built here, from the specification, in roadmap order
 - [ ] Carrying things across the seam; city generation at scale; the hot store
 - [ ] Hardening, from the hostile audit: a sealed mutation path, multi-cause provenance,
       benchmark gates in CI
-- [ ] Agents, next: talking and rumour, model-backed minds as recorded inputs
+- [ ] Agents, next: model-backed minds as recorded inputs
 - [ ] Persistence: chronicle tail + snapshots, two-road recovery (Vol. V Ch. 7)
 - [ ] Hybrid store hot tier; residency ladder (Vol. V Ch. 2, Ch. 5)
 - [ ] Presentation stream for clients (text narrator, 3D viewer) (Vol. V Ch. 5–6, Ch. 9)

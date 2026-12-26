@@ -145,19 +145,20 @@ fn what_is_ones_own_is_remembered() {
 
 #[test]
 fn a_city_left_to_itself_does_not_grow_without_end() {
-    // What people tell of each other is let go of in a day here, not weeks, so that it has levelled
-    // off by the first look.
+    // What people tell of each other is let go of in a day here, not weeks. There is more of it in an
+    // eventful week than in a quiet one, so a month is compared with the month after: day five with
+    // day ten could not tell a busy week from a leak.
     let mut pkg = with_tick_seconds(600);
     let tales = pkg.tale_rules.as_mut().expect("Ashford tells tales");
     (tales.remember_days, tales.concern_days) = (1, 1);
     let mut city = City::from(pkg);
     let day = 144;
-    city.run(5 * day);
+    city.run(30 * day);
     let (facts, sizes) = (
         city.store().len(),
         city.store().entities_with(BODY_SIZE).len(),
     );
-    city.run(5 * day);
+    city.run(30 * day);
     let (later, later_sizes) = (
         city.store().len(),
         city.store().entities_with(BODY_SIZE).len(),

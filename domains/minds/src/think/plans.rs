@@ -5,6 +5,9 @@ use super::*;
 /// Half of full trust in a memory, in hundredths of a percent.
 const HALF_TRUSTED: i64 = 5_000;
 
+/// How many ticks longer than what one took, one's lighter purse takes to be felt (Amendment A-68).
+const PAID_TICKS: u64 = 2;
+
 impl Think {
     /// The stores the mind believes hold something `wanted`, that are not someone else's and not
     /// given up on, with the openings on the way to each (Amendment A-50); each once, ascending.
@@ -97,6 +100,8 @@ impl Think {
         // No more than one can pay for (Amendment A-64).
         let price = of.and_then(|m| mind.price(thing, m)).filter(|p| *p > 0);
         let want = price.map_or(want, |p| want.min(mind.coin() / p).max(1));
+        // And, having paid, one looks what is left before reaching for more (Amendment A-68).
+        let patience = price.map_or(patience, |_| patience + PAID_TICKS);
         let step = mind.own(STEP);
         let code = step.as_ref().and_then(|s| s.value.as_int());
         let settled = step
