@@ -113,7 +113,7 @@ will start from.
 ## 5. Status
 
 - **T1, built:** A-48, `tests/reference/tests/work_time.rs`.
-- **T2, built:** towns with members, a head, a purse and stores of their own (A-59, A-64, A-65).
+- **T2, built:** towns with members, a head, a purse and stores of their own (A-64, A-65).
 - **T4, built:** A-68, `tests/reference/tests/fenwick.rs`, as world content, with a carrier each way.
 - T3, sowing: not begun. Both towns' fields grow back by themselves.
 - T5: sixty days with nobody directed and nobody dead. The ledger of each town's stocks is not kept.

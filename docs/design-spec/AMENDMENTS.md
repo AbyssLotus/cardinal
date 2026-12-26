@@ -2896,6 +2896,8 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
   and has nothing out with anyone.
 - **Only a wrong is misheard as someone else's doing**, and the log now says that such a tale is wrong. Before, it
   told every misheard rumour as if it had happened.
+- **Everyone in Ashford knows where its bread is sold.** Jory, who had only ever been told of one berry bush,
+  nearly starved in every run with coin in hand.
 
 **In both towns** (`tests/reference/tests/fenwick.rs`): Wren comes down into the fens unhurt, bread bought at the
 mill is sold to the reed hall, and salt reaches Ashford. Sixty days pass with nobody directed and nobody dead.

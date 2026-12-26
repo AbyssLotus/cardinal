@@ -100,6 +100,19 @@ pub struct Narrator {
     tick_ms: u64,
 }
 
+/// `thing`, said to be `whose`: "Bob's lamp" of "the lamp"; and what is already called someone's, as
+/// it is.
+fn theirs(whose: &str, thing: &str) -> String {
+    if thing.contains("'s ") {
+        return thing.to_string();
+    }
+    let bare = ["the ", "an ", "a "]
+        .iter()
+        .find_map(|article| thing.strip_prefix(article))
+        .unwrap_or(thing);
+    format!("{whose}'s {bare}")
+}
+
 impl Narrator {
     /// A narrator of the world whose `names` these are, on a clock of `tick_ms`, as it stands.
     pub fn new(names: Names, tick_ms: u64, store: &dyn RealityStore, least: Weight) -> Self {
@@ -175,7 +188,7 @@ impl Narrator {
         let name = |e: Option<EntityId>| e.map_or("someone".to_string(), |e| self.name(e));
         let (by, to) = (name(tale.by), name(tale.to));
         let theirs = match tale.of {
-            Some(of) => format!("{to}'s {}", self.name(of).trim_start_matches("the ")),
+            Some(of) => theirs(&to, &self.name(of)),
             None => format!("something of {to}'s"),
         };
         match DEEDS.iter().find(|(kind, _)| *kind == tale.kind) {
@@ -262,5 +275,18 @@ impl Narrator {
             };
             self.trace(history, cause, next, deep, seen, told);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::theirs;
+
+    #[test]
+    fn whose_a_thing_is_reads_as_one_would_say_it() {
+        assert_eq!(theirs("Bob", "the lamp"), "Bob's lamp");
+        assert_eq!(theirs("Erin", "a piece of glass"), "Erin's piece of glass");
+        assert_eq!(theirs("Nell", "an apple"), "Nell's apple");
+        assert_eq!(theirs("Jory", "Jory's pick"), "Jory's pick");
     }
 }
