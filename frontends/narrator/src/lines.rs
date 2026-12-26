@@ -268,6 +268,12 @@ pub const LINES: &[Line] = &[
         "{s} and {a} fell in love",
     )),
     mutual(line(Great, "society.bond", "parted", "{s} and {a} parted")),
+    mutual(line(
+        Great,
+        "society.bond",
+        "outlived",
+        "death had parted {s} and {a}",
+    )),
     line(
         Reason,
         "info.affection",

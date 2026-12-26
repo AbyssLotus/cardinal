@@ -220,7 +220,7 @@ pub mod seam;
 
 /// Hermetic transformations owned by the Society domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
-    use crate::schema::{AFFECTION, BOND, LOVERS};
+    use crate::schema::{AFFECTION, BOND, HEALTH, LOVERS};
     use kernel::fact::{Cause, FactKey, FactType, SystemId};
     use kernel::identity::EntityId;
     use kernel::proposal::{Change, Proposal};
@@ -229,7 +229,7 @@ pub mod systems {
     use kernel::value::Value;
     use std::collections::BTreeSet;
 
-    const COURTSHIP_READS: &[FactType] = &[AFFECTION, BOND];
+    const COURTSHIP_READS: &[FactType] = &[AFFECTION, BOND, HEALTH];
     const COURTSHIP_WRITES: &[FactType] = &[BOND];
 
     /// Courtship (Vol. III Ch. 5; Amendment A-11): two persons become lovers when each is fond of
@@ -327,7 +327,16 @@ pub mod systems {
                     taken.extend([a, b]);
                     both_ways(a, b, Change::Set(Value::Int(LOVERS)), "fell_in_love");
                 } else if bonded && ab < self.part_below && ba < self.part_below {
-                    both_ways(a, b, Change::Tombstone, "parted");
+                    let died = |who| {
+                        let health = view.read(FactKey::new(who, HEALTH));
+                        health.is_some_and(|f| f.value == Value::Int(0))
+                    };
+                    let why = if died(a) || died(b) {
+                        "outlived"
+                    } else {
+                        "parted"
+                    };
+                    both_ways(a, b, Change::Tombstone, why);
                 }
             }
             out
