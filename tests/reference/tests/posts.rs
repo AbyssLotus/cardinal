@@ -8,7 +8,7 @@ use kernel::value::Value;
 use living::schema::HEALTH;
 use reference::id::*;
 use reference::{e, with_tick_seconds, City};
-use society::schema::{HEAD, JOB_OPEN, ROLE};
+use society::schema::{HEAD, JOB_OPEN, MEMBER, ROLE};
 
 const TOWN: u64 = 10;
 const BREAD_BAKING: u64 = 964;
@@ -77,6 +77,20 @@ fn a_post_someone_holds_is_not_to_be_had() {
     city.take_post(DAVE, BREAD_BAKING).run(2 * HOUR);
     assert_eq!(role(&city, DAVE), None);
     assert_eq!(role(&city, TILLY), Some(Value::Entity(e(BREAD_BAKING))));
+}
+
+#[test]
+fn a_stranger_who_takes_up_a_post_comes_to_belong_there() {
+    // Perrin, a rider passing through, belongs nowhere; nor does the fox, but it is a fox.
+    let of = |city: &City, who| city.read(who, MEMBER);
+    let mut city = without(Some(TILLY), |_| false);
+    city.run(HOUR + 1);
+    assert_eq!(of(&city, RIDER), None);
+    city.take_post(FOX, BREAD_BAKING).run(2);
+    assert_eq!((role(&city, FOX), of(&city, FOX)), (None, None));
+    city.take_post(RIDER, BREAD_BAKING).run(2);
+    assert_eq!(role(&city, RIDER), Some(Value::Entity(e(BREAD_BAKING))));
+    assert_eq!(of(&city, RIDER), Some(Value::Entity(e(TOWN))));
 }
 
 #[test]

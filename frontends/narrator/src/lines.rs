@@ -322,6 +322,12 @@ pub const LINES: &[Line] = &[
     line(Great, "society.head", "chosen", "{s} chose {v} as its head"),
     line(Telling, "society.role", "took_up", "{s} took up {v}"),
     line(
+        Great,
+        "society.member_of",
+        "joined",
+        "{s} came to belong to {v}",
+    ),
+    line(
         Telling,
         "society.job.open",
         "fell_open",

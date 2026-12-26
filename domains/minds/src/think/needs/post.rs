@@ -17,8 +17,10 @@ impl Think {
         let restless = mind
             .own_level(crate::schema::FELT_RESTLESSNESS, self.clock, w.tick)
             .unwrap_or(0);
-        // Only who belongs somewhere has a post there.
-        if mind.own_entity(crate::schema::FELT_TOWN).is_none() {
+        // Who belongs somewhere has a post there; and a person who belongs nowhere may come to, by
+        // taking one (Amendment A-68).
+        let person = mind.own(crate::schema::TEMPERAMENT).is_some();
+        if !person && mind.own_entity(crate::schema::FELT_TOWN).is_none() {
             return;
         }
         let mine = mind.own_entity(WORK_ROLE);

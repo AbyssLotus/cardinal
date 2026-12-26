@@ -68,6 +68,10 @@ pub mod schema {
     pub const HEALTH: FactType = FactType::new("living.vital.health");
     /// A mind's motives — **Minds'** (A-51).
     pub const MOTIVE: FactType = FactType::new("mind.motive");
+    /// A person's temperament — **Minds'** (A-61): what a person has and a beast has not.
+    pub const TEMPERAMENT: FactType = FactType::new("mind.temperament");
+    /// Whose a thing is — **Economy's** (A-19).
+    pub const OWNER: FactType = FactType::new("economy.owner");
 
     /// A resident's home, a place (Amendment A-23): a person at the city tier exists only as a
     /// resident record (Appendix A, Ruling 19).
@@ -414,6 +418,9 @@ impl Domain for SocietyDomain {
             false if fact_type == schema::ROLE && wishes.len() < changes.len() => {
                 &[Change::Tombstone][..]
             }
+            // Let back by one town as one comes to belong to another, one is of the first asked for
+            // (Amendment A-68).
+            false if fact_type == schema::MEMBER && wishes.len() > 1 => &wishes[..1],
             false => changes,
         };
         match changes {

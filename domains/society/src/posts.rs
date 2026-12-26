@@ -1,10 +1,12 @@
 //! Posts and offices (Vol. III Ch. 5 *Role*, Ch. 9 *Succession*; Amendment A-65): what someone's
 //! death leaves undone. A job whose holder is gone falls open, and whoever of a town goes to take it
-//! up has it;
+//! up has it, and belongs there if they belonged nowhere (Amendment A-68);
 //! a town whose head is gone has the one its people think best of.
 
+use crate::judgement::BANISHED;
 use crate::schema::{
-    ACT_TAKE_POST, AFFECTION, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE, ROLE,
+    ACT_TAKE_POST, AFFECTION, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE, OWNER,
+    ROLE, SENTENCE, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -32,9 +34,12 @@ const POSTS_READS: &[FactType] = &[
     JOB_TO,
     MEMBER,
     MOTIVE,
+    OWNER,
     ROLE,
+    SENTENCE,
+    TEMPERAMENT,
 ];
-const POSTS_WRITES: &[FactType] = &[ACT_TAKE_POST, HEAD, JOB_LAST, JOB_OPEN, ROLE];
+const POSTS_WRITES: &[FactType] = &[ACT_TAKE_POST, HEAD, JOB_LAST, JOB_OPEN, MEMBER, ROLE];
 
 /// Who holds what, as people die and others come forward.
 pub struct Posts {
@@ -45,6 +50,26 @@ impl Posts {
     /// Look for what has fallen open as often as `step` says.
     pub const fn new(step: Step) -> Self {
         Self { step }
+    }
+
+    /// The town whose `job` it is: the one that owns the job's store, or that its owner is of.
+    fn town_of(view: &dyn CommittedView, job: EntityId) -> Option<EntityId> {
+        let store = entity(view, FactKey::new(job, JOB_TO))?;
+        let owner = entity(view, FactKey::new(store, OWNER)).unwrap_or(store);
+        entity(view, FactKey::new(owner, MEMBER)).or_else(|| {
+            let town = !view.holding(MEMBER, Value::Entity(owner)).is_empty();
+            town.then_some(owner)
+        })
+    }
+
+    /// The town `who` would come to belong to by taking up `job` (Amendment A-68): a person of no
+    /// town, and not one cast out of it.
+    fn joins(view: &dyn CommittedView, who: EntityId, job: EntityId) -> Option<EntityId> {
+        let person = view.read(FactKey::new(who, TEMPERAMENT)).is_some();
+        let town = Self::town_of(view, job).filter(|_| person)?;
+        let sentence = view.read(FactKey::pair(town, SENTENCE, who));
+        let out = sentence.and_then(|f| f.value.as_vec3());
+        (out.map(|[kind, _, _]| kind) != Some(BANISHED)).then_some(town)
     }
 
     /// Whom the people of `town` would have for their head: of those living, whoever the others
@@ -137,10 +162,11 @@ impl System for Posts {
                 .read(FactKey::new(who, ROLE))
                 .map(|f| f.provenance.tick)
                 .is_some_and(|since| since > 0 && ctx.basis_tick() < since + day);
+            let member = view.read(FactKey::new(who, MEMBER)).is_some();
             let Some(job) = entity(view, ask).filter(|j| {
                 lives(view, who)
                     && !just_given
-                    && view.read(FactKey::new(who, MEMBER)).is_some()
+                    && (member || Self::joins(view, who, *j).is_some())
                     && view.read(FactKey::new(*j, JOB_TO)).is_some()
                     && !held.get(j).is_some_and(|h| lives(view, *h))
             }) else {
@@ -148,6 +174,10 @@ impl System for Posts {
             };
             let mine = Change::Set(Value::Entity(job));
             push(FactKey::new(who, ROLE), mine, "took_up", Some(ask));
+            if let (false, Some(town)) = (member, Self::joins(view, who, job)) {
+                let one_of_them = Change::Set(Value::Entity(town));
+                push(FactKey::new(who, MEMBER), one_of_them, "joined", Some(ask));
+            }
             if view.read(FactKey::new(job, JOB_OPEN)).is_some() {
                 push(
                     FactKey::new(job, JOB_OPEN),
