@@ -120,17 +120,14 @@ fn a_history_keeps_what_led_to_what_it_keeps_and_lets_the_rest_go() {
     let love = history
         .kept()
         .find(|k| k.cause == "fell_in_love")
-        .expect("Finn and Gwen fall in love within the week");
+        .expect("someone falls in love within the week");
     let why = narrator.why(&history, love, 4);
     let why: Vec<String> = why
         .into_iter()
         .map(|(_, id)| narrator.say(history.event(id).unwrap()).unwrap())
         .collect();
-    assert!(
-        why.contains(&"Finn had grown fond of Gwen".to_string())
-            && why.contains(&"Gwen had grown fond of Finn".to_string()),
-        "{why:?}"
-    );
+    let fond = |s: &&String| s.contains(" had grown fond of ");
+    assert_eq!(why.iter().filter(fond).count(), 2, "both ways: {why:?}");
 }
 
 #[test]

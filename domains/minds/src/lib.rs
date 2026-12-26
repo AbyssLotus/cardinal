@@ -11,6 +11,7 @@
 
 pub mod schema;
 pub mod seam;
+pub mod speech;
 pub mod think;
 
 use kernel::domain::{Domain, ResolveError, Resolved};
@@ -51,6 +52,26 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What minds say, and how often (Amendment A-61). Without these, no one speaks.
+    pub struct SpeechRules in "rules.speech" {
+        /// How long between one thing said and the next, in seconds.
+        gap_seconds,
+        /// How much something must be worth saying to be said.
+        speak_above,
+        /// What passing the time is worth, to one not lonely.
+        greet_points,
+        /// What a tale of something that does not move one is worth telling.
+        tale_points,
+        /// How many people one tells the same tale.
+        tell_times,
+        /// How lonely one must be to go looking for company, in hundredths of a percent.
+        lonely_above,
+        /// What it is worth to ask where there is food; to answer, twice that.
+        ask_points,
+    }
+}
+
 /// Decision systems, plugged into the kernel as the owner of goals, commitments, routines, and
 /// traces (Appendix A, as amended by A-9).
 pub struct MindsDomain {
@@ -76,7 +97,7 @@ impl Domain for MindsDomain {
     fn cardinality(&self, fact_type: FactType) -> Cardinality {
         // A mind's motives and style are sets of dials; the trace's parts, a set of needs met
         // (Amendment A-51).
-        if [schema::MOTIVE, schema::STYLE, schema::PARTS].contains(&fact_type) {
+        if [schema::MOTIVE, schema::STYLE, schema::PARTS, schema::TOLD].contains(&fact_type) {
             Cardinality::Many
         } else {
             Cardinality::One
@@ -87,6 +108,11 @@ impl Domain for MindsDomain {
         let c = self.config;
         let mut systems: Vec<Box<dyn System>> =
             vec![Box::new(think::Think::new(c.clock, c.day_seconds, c.rules))];
+        // What minds say (Amendment A-61).
+        if let Some(rules) = c.rules.speech {
+            let hungry = c.rules.hungry_above;
+            systems.push(Box::new(speech::Speech::new(c.clock, rules, hungry)));
+        }
         if let Some(residents) = c.residents {
             systems.push(Box::new(seam::Seam::new(c.day_seconds as i64, residents)));
         }
@@ -122,9 +148,19 @@ mod tests {
             day_seconds: 86_400,
             rules: MindRules {
                 safety: None,
+                speech: Some(SpeechRules {
+                    gap_seconds: 300,
+                    speak_above: 20,
+                    greet_points: 20,
+                    tale_points: 60,
+                    tell_times: 4,
+                    lonely_above: 3_000,
+                    ask_points: 300,
+                }),
                 think_step_seconds: 5,
                 cold_below_centi_c: 2_200,
                 trust_half_age_seconds: 86_400,
+                retry_seconds: 14_400,
                 hop_cost: 20,
                 routine_value: 300,
                 switch_margin: 100,
@@ -204,6 +240,10 @@ mod tests {
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",
+            "info.act.say",
+            "info.act.say_to",
+            "info.act.say_of",
+            "info.act.say_as",
         ];
         for system in domain().systems() {
             for fact in system.writes() {

@@ -220,6 +220,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         burn_harm_per_hour: rules.burn_harm_per_hour,
         smoke_harm_per_hour: rules.smoke_harm_per_hour,
         purpose: package.purpose_rules,
+        company: package.company_rules,
         feelings: package.norms.zip(package.feeling_rules),
         blows: package.blow_rules,
         chill: living::systems::Chill {
@@ -293,9 +294,11 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
         day_seconds: package.clock.day_seconds,
         rules: MindRules {
             safety: package.safety_rules,
+            speech: package.speech_rules,
             think_step_seconds: r.think_step_seconds,
             cold_below_centi_c: r.cold_below_centi_c,
             trust_half_age_seconds: r.trust_half_age_seconds,
+            retry_seconds: r.retry_seconds,
             hop_cost: r.hop_cost,
             routine_value: r.routine_value,
             switch_margin: r.switch_margin,
@@ -340,6 +343,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         need_resolution: rules.need_resolution,
         memory: package.memory_rules,
         tales: package.tale_rules,
+        talk: package.talk_rules,
         affection_step_seconds: rules.affection_step_seconds,
         affection_per_hour: rules.affection_per_hour,
         affection_fade_per_day: rules.affection_fade_per_day,
@@ -1171,6 +1175,18 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 FactKey::new(EntityId::from_raw(who), mind::HOME),
                 seeded(Value::Entity(EntityId::from_raw(place))),
             );
+        }
+        // Kin (Amendment A-61): bound to each other, and fond of each other, from the start.
+        for &(a, b, fond) in &package.kin {
+            for (a, b) in [(a, b), (b, a)] {
+                let (a, b) = (EntityId::from_raw(a), EntityId::from_raw(b));
+                let kin = Value::Int(society::schema::KIN);
+                store.seed(FactKey::pair(a, society::schema::BOND, b), seeded(kin));
+                store.seed(
+                    FactKey::pair(a, info::AFFECTION, b),
+                    seeded(Value::Int(fond)),
+                );
+            }
         }
         for &(who, [a, b, c]) in &package.temperament {
             store.seed(

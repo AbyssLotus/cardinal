@@ -10,12 +10,12 @@ use kernel::value::Value;
 use minds::schema::{AT, GOAL, REASON, REASON_ROUTINE, REASON_WARMTH, SCORE, STEP, STEP_APPROACH};
 use physical::schema::PORTAL_OPEN;
 use reference::id::*;
-use reference::{e, well_fed, with_tick_seconds, City};
+use reference::{e, solitary, well_fed, with_tick_seconds, City};
 
 /// Ashford at ten-minute ticks on a still day — no weather, only the sun — well fed, and with no
 /// one curious or wanting anything, so what the minds feel follows the day and nothing else.
 fn still() -> packages::WorldPackage {
-    let mut pkg = well_fed(with_tick_seconds(600));
+    let mut pkg = well_fed(solitary(with_tick_seconds(600)));
     pkg.curiosity.clear();
     pkg.likes.clear();
     pkg.physical_rules.temperature_variability_centi_c = 0;

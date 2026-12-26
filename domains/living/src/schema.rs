@@ -163,6 +163,13 @@ pub const WETNESS: FactType = FactType::new("physical.body.wetness");
 /// physically meaningless. The Validate stage rejects any resolved body heat beneath it.
 pub const BODY_HEAT_FLOOR_CENTI_C: i64 = -27315;
 
+/// How lonely a mind is for want of anyone to talk to (Amendment A-61): a level (A-20).
+pub const LONELINESS: FactType = FactType::new("living.vital.loneliness");
+/// Whom one last had a word with — **the information layer's**.
+pub const TALKED: FactType = FactType::new("info.self.talked");
+/// What a mind is like; those who have one talk — **its own**.
+pub const TEMPERAMENT: FactType = FactType::new("mind.temperament");
+
 /// How angry a mind is with someone (Amendment A-60): a fact about a pair, a level (A-20).
 pub const ANGER: FactType = FactType::new("living.feeling.anger");
 /// How grateful a mind is to someone: a fact about a pair, a level.

@@ -23,6 +23,10 @@ use crate::schema::{
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
 use crate::schema::{
+    AFFECTION, ASKED, FELT_ANGER, FELT_LONELINESS, IN_EARSHOT, MOTIVE_SOCIABILITY, REASON_COMPANY,
+    REASON_FORAGE,
+};
+use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
     STYLE_BOLDNESS, TRAVEL_CLEAR,
 };
@@ -65,6 +69,8 @@ pub const FEEL_TICKS: u64 = 2 * SETTLE_TICKS;
 pub struct MindRules {
     /// What a mind makes of danger (Amendment A-57), if anything.
     pub safety: Option<crate::SafetyRules>,
+    /// What minds say (Amendment A-61), if anything.
+    pub speech: Option<crate::SpeechRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -72,6 +78,8 @@ pub struct MindRules {
     pub cold_below_centi_c: i64,
     /// The age, in seconds, at which a belief is trusted half as much as a fresh one.
     pub trust_half_age_seconds: u64,
+    /// How long before a mind tries again a way that proved shut, in seconds (Amendment A-61).
+    pub retry_seconds: u64,
     /// What each opening on the way costs a choice: the effort of going somewhere.
     pub hop_cost: i64,
     /// What keeping a routine is worth.
@@ -134,6 +142,11 @@ pub struct MindRules {
 }
 
 const THINK_READS: &[FactType] = &[
+    FELT_LONELINESS,
+    FELT_ANGER,
+    ASKED,
+    IN_EARSHOT,
+    AFFECTION,
     crate::schema::FELT_RESTLESSNESS,
     FELT_HEAT,
     FELT_HEAT_FROM,
@@ -279,7 +292,13 @@ impl Think {
         me: EntityId,
         out: &mut Vec<Proposal>,
     ) {
-        let mind = Mind { view, me };
+        let shut = view
+            .read_about(me, GAVE_UP_ON)
+            .into_iter()
+            .map(|(thing, _)| thing)
+            .filter(|t| self.lately_shut(view, me, *t, ctx.tick()))
+            .collect();
+        let mind = Mind { view, me, shut };
         // The dead do not think (Amendment A-10).
         if mind.own_int(FELT_HEALTH) == Some(0) {
             return;
@@ -412,6 +431,10 @@ impl Think {
             matches!(reason, Some(REASON_DOSE | REASON_HUNGER)) && !mind.held(goal).is_empty();
         let backing_off = mind.own_int(STEP) == Some(STEP_BACK_OFF);
         if mind.at(goal) && reason != Some(REASON_REPAIR) && !fetching_from_store && !backing_off {
+            // One has looked here now.
+            if reason == Some(REASON_FORAGE) {
+                acts.give_up_on(goal);
+            }
             Self::settle(&mut acts, "arrived");
             return;
         }
@@ -454,6 +477,8 @@ impl Think {
             REASON_CURIOSITY => "curious",
             REASON_WANT => "wanting",
             REASON_REPAIR => "mending",
+            REASON_COMPANY => "lonely",
+            REASON_FORAGE => "foraging",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -462,6 +487,7 @@ impl Think {
             &Mind {
                 view: acts.view,
                 me: acts.me,
+                shut: BTreeSet::new(),
             },
             &choice,
         );
@@ -512,7 +538,8 @@ impl Think {
                     FactKey::pair(me, FELT_NEED, o)
                 }),
             REASON_DOSE => FactKey::pair(me, FELT_NEED, choice.about.unwrap_or(target)),
-            REASON_HUNGER => FactKey::new(me, FELT_HUNGER),
+            REASON_HUNGER | REASON_FORAGE => FactKey::new(me, FELT_HUNGER),
+            REASON_COMPANY => FactKey::new(me, FELT_LONELINESS),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -542,6 +569,27 @@ impl Think {
         acts.clear(VIA, why);
         acts.set(TRAVEL_TO, Value::Entity(target), why);
         acts.set(TRAVEL_SPEED, Value::Int(speed), why);
+    }
+
+    /// Let go of `goal`, which there proved to be no way to, and leave it be for a while.
+    pub(crate) fn no_way(acts: &mut Acts, goal: EntityId) {
+        acts.give_up_on(goal);
+        Self::settle(acts, "no_way");
+    }
+
+    /// Whether `me` lately found no way to `target`, or through it.
+    pub(crate) fn lately_shut(
+        &self,
+        view: &dyn CommittedView,
+        me: EntityId,
+        target: EntityId,
+        tick: u64,
+    ) -> bool {
+        let gave_up = view.read(FactKey::pair(me, GAVE_UP_ON, target));
+        gave_up.is_some_and(|f| {
+            let since = self.clock.ms_at(tick) - self.clock.ms_at(f.provenance.tick.min(tick));
+            since < self.rules.retry_seconds * 1000
+        })
     }
 
     /// Let go of the goal and its plan.

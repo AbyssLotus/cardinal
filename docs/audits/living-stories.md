@@ -102,3 +102,7 @@ Kept at the end of each step.
   - *One death takes others with it.* The baker, worn out from mending the oven, lay down beside it and
     burned; then there was no bread, and the miller and the farmer starved. Nobody keeps away from
     what hurts them (step 4), and nobody takes up a dead neighbour's work (step 6).
+- **Step 4**: done (A-57 to A-60). People keep back from fire, miss their craft, and are moved by what they
+  see others do.
+- **Step 5**: talk, rumour and company done (A-61). Sixty days pass with nobody directed and nobody starved.
+  The long run also found that it never rained on the farm.

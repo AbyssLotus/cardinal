@@ -19,6 +19,7 @@
 //! toward a metabolic set point while the temperature of the region they inhabit pulls it
 //! toward ambient — two domains meeting only in the fact store.
 
+pub mod company;
 pub mod composition;
 pub mod feelings;
 pub mod purpose;
@@ -93,6 +94,8 @@ pub struct LivingConfig {
     pub burn_harm_per_hour: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32).
     pub smoke_harm_per_hour: i64,
+    /// How lonely one grows with no one to talk to (Amendment A-61), if one does.
+    pub company: Option<company::CompanyRules>,
     /// What one feels about what people do (Amendment A-60), if anything.
     pub feelings: Option<(feelings::Norms, feelings::FeelingRules)>,
     /// What a blow does to a body (Amendment A-59). Without it, nothing.
@@ -128,6 +131,7 @@ impl Domain for LivingDomain {
             || fact_type == schema::FATIGUE
             || fact_type == schema::HUNGER
             || fact_type == schema::RESTLESSNESS
+            || fact_type == schema::LONELINESS
             || fact_type == schema::HEALTH
             || fact_type == schema::REST
             || fact_type == schema::FALL_JUDGED
@@ -185,6 +189,10 @@ impl Domain for LivingDomain {
         if let Some(rules) = c.purpose {
             systems.push(Box::new(purpose::Restlessness::new(c.clock, step, rules)));
         }
+        // What silence does (Amendment A-61).
+        if let Some(rules) = c.company {
+            systems.push(Box::new(company::Loneliness::new(c.clock, step, rules)));
+        }
         // What one feels about what people do (Amendment A-60).
         if let Some((norms, rules)) = c.feelings {
             let hourly = c.clock.step(3_600_000);
@@ -215,6 +223,7 @@ impl Domain for LivingDomain {
             || fact_type == schema::STRENGTH
             || fact_type == schema::HUNGER
             || fact_type == schema::RESTLESSNESS
+            || fact_type == schema::LONELINESS
             || fact_type == schema::FATIGUE
             || fact_type == schema::HEALTH
             || fact_type == schema::FALL_JUDGED

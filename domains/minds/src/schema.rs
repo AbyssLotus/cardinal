@@ -162,6 +162,8 @@ pub const STYLES: &[(&str, i64)] = &[
 
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
+    TOLD,
+    ASKED,
     MOTIVE,
     STYLE,
     PARTS,
@@ -209,6 +211,10 @@ pub const REASON_REPAIR: i64 = 9;
 
 /// The goal is to be out of danger: away from a fire, or out of a place (Amendment A-57).
 pub const REASON_SAFETY: i64 = 10;
+/// [`REASON`]: to have someone to talk to (Amendment A-61).
+pub const REASON_COMPANY: i64 = 11;
+/// [`REASON`]: to look for food, or for someone who knows of any (Amendment A-61).
+pub const REASON_FORAGE: i64 = 12;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -277,6 +283,54 @@ pub const FELT_NEED: FactType = FactType::new("info.self.need");
 /// How that need is met, as the mind knows it — [`MET_BY_PRESENCE`] or [`MET_BY_DOSE`] (a fact
 /// about a pair).
 pub const FELT_NEED_MET_BY: FactType = FactType::new("info.self.need_met_by");
+/// How lonely the mind feels (Amendment A-61): a level.
+pub const FELT_LONELINESS: FactType = FactType::new("info.self.loneliness");
+/// How angry it feels with someone (Amendment A-60): a level, as the rest are.
+pub const FELT_ANGER: FactType = FactType::new("info.self.anger");
+/// How grateful it feels to someone.
+pub const FELT_GRATITUDE: FactType = FactType::new("info.self.gratitude");
+/// How guilty it feels over someone.
+pub const FELT_GUILT: FactType = FactType::new("info.self.guilt");
+/// How it grieves for someone.
+pub const FELT_GRIEF: FactType = FactType::new("info.self.grief");
+/// Who could hear it, were it to speak (Amendment A-61).
+pub const IN_EARSHOT: FactType = FactType::new("info.in_earshot");
+/// The last thing someone said to it.
+pub const HEARD: FactType = FactType::new("info.heard");
+/// How fond it is of someone (Amendment A-11).
+pub const AFFECTION: FactType = FactType::new("info.affection");
+/// A tale it believes (Amendment A-59).
+pub const TALE: FactType = FactType::new("info.belief.tale");
+/// What a tale says was done.
+pub const TALE_KIND: FactType = FactType::new("info.tale.kind");
+/// Who did it, in a tale.
+pub const TALE_BY: FactType = FactType::new("info.tale.by");
+/// To whom, in a tale.
+pub const TALE_TO: FactType = FactType::new("info.tale.to");
+/// [`TALE_KIND`]: killed.
+pub const TALE_KILLED: i64 = 7;
+/// [`TALE_KIND`]: died.
+pub const TALE_DIED: i64 = 8;
+/// The intent to say something (Amendment A-61).
+pub const ACT_SAY: FactType = FactType::new("info.act.say");
+/// To whom.
+pub const ACT_SAY_TO: FactType = FactType::new("info.act.say_to");
+/// Of what.
+pub const ACT_SAY_OF: FactType = FactType::new("info.act.say_of");
+/// On whom a tale is laid.
+pub const ACT_SAY_AS: FactType = FactType::new("info.act.say_as");
+/// [`ACT_SAY`]: passes the time.
+pub const SAY_GREET: i64 = 1;
+/// [`ACT_SAY`]: tells a tale.
+pub const SAY_TELL: i64 = 2;
+/// [`ACT_SAY`]: says where a thing is.
+pub const SAY_WHERE: i64 = 3;
+/// [`ACT_SAY`]: is hungry, and asks where there is food.
+pub const SAY_HUNGRY: i64 = 4;
+/// Whom a mind has told a tale (Amendment A-61): a fact about the pair (mind, tale), a set.
+pub const TOLD: FactType = FactType::new("mind.told");
+/// Whom a mind last asked where there is food, and by its tick when (Amendment A-61).
+pub const ASKED: FactType = FactType::new("mind.asked");
 /// How restless the mind feels for want of its craft (Amendment A-58): a level.
 pub const FELT_RESTLESSNESS: FactType = FactType::new("info.self.restlessness");
 /// How hot a fire feels on the mind's body (Amendment A-57).

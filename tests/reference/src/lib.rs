@@ -224,6 +224,10 @@ const FRONT_DOOR_WRITES: &[FactType] = &[
     economy::schema::ACT_CLAIM,
     minds::schema::DIRECTED,
     society::schema::RESIDENCY,
+    information::schema::ACT_SAY,
+    information::schema::ACT_SAY_TO,
+    information::schema::ACT_SAY_OF,
+    information::schema::ACT_SAY_AS,
 ];
 
 impl System for FrontDoor {
@@ -435,6 +439,14 @@ impl City {
     /// Ask `who` to strike `thing` once (Amendment A-27).
     pub fn strike(&mut self, who: u64, thing: u64) -> &mut Self {
         self.order(who, physical::schema::ACT_STRIKE, Value::Entity(e(thing)));
+        self
+    }
+
+    /// Ask `who` to say something of `kind` to `to`, about `of` (Amendment A-61).
+    pub fn say(&mut self, who: u64, kind: i64, to: u64, of: u64) -> &mut Self {
+        self.order(who, information::schema::ACT_SAY, Value::Int(kind));
+        self.order(who, information::schema::ACT_SAY_TO, Value::Entity(e(to)));
+        self.order(who, information::schema::ACT_SAY_OF, Value::Entity(e(of)));
         self
     }
 
@@ -659,6 +671,15 @@ pub fn well_fed(mut package: WorldPackage) -> WorldPackage {
     if let Some(rules) = package.living_rules.as_mut() {
         rules.hunger_per_hour = 0;
     }
+    package
+}
+
+/// `package` where no one talks, or minds the want of it (Amendment A-61) — for tests of other needs,
+/// one at a time.
+pub fn solitary(mut package: WorldPackage) -> WorldPackage {
+    package.talk_rules = None;
+    package.speech_rules = None;
+    package.company_rules = None;
     package
 }
 

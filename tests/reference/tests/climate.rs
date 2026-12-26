@@ -195,7 +195,9 @@ fn indoors_is_lit_only_through_its_openings() {
     // Ten-minute ticks; noon is tick 72. Ashford begins a month after the spring equinox, at 52°
     // north: the noon sun stands 49.6° high, and lights open ground at 76% of its peak
     // (Amendment A-34).
-    let mut city = City::from(without_minds(with_tick_seconds(600)));
+    let mut pkg = without_minds(with_tick_seconds(600));
+    pkg.physical_rules.humidity_variability = 0; // a clear day
+    let mut city = City::from(pkg);
     city.run(72);
     let light = |city: &City, id| city.int(id, ILLUMINATION).unwrap_or(0);
     assert_eq!(light(&city, VALE), 7_631, "the noon sun outdoors");

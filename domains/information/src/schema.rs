@@ -170,6 +170,34 @@ pub const PHYS_TOOL_QUALITY: FactType = FactType::new("physical.material.tool_qu
 /// not a piece to carry off and use. A fact about a pair, written only for what is one.
 pub const FIXTURE: FactType = FactType::new("info.belief.fixture");
 
+/// Who could hear a mind, were it to speak (Amendment A-61): a set, of those awake, in the same place,
+/// and near enough.
+pub const IN_EARSHOT: FactType = FactType::new("info.in_earshot");
+/// The last thing someone said to a mind: a fact about the pair (listener, speaker), `[what kind of
+/// saying, of what, 0]`; its tick is when.
+pub const HEARD: FactType = FactType::new("info.heard");
+/// Whom a mind last had a word with; its tick is when.
+pub const TALKED: FactType = FactType::new("info.self.talked");
+/// The tale a tale was misheard, or made, from.
+pub const TALE_FROM: FactType = FactType::new("info.tale.from");
+/// A request to say something (Amendment A-61): one of the kinds in [`crate::talk`]. The decider's
+/// intent; whoever is in earshot hears.
+pub const ACT_SAY: FactType = FactType::new("info.act.say");
+/// To whom it is said; to everyone in earshot, if no one.
+pub const ACT_SAY_TO: FactType = FactType::new("info.act.say_to");
+/// Of what: a tale, a thing, someone.
+pub const ACT_SAY_OF: FactType = FactType::new("info.act.say_of");
+/// On whom a tale is laid, if not on whom the teller has it from: a lie.
+pub const ACT_SAY_AS: FactType = FactType::new("info.act.say_as");
+/// How lonely a mind feels (Amendment A-61): a level.
+pub const FELT_LONELINESS: FactType = FactType::new("info.self.loneliness");
+/// How lonely a mind is — **Living Systems'**.
+pub const LIVING_LONELINESS: FactType = FactType::new("living.vital.loneliness");
+/// That a body lies down to rest — **Living Systems'**.
+pub const LIVING_REST: FactType = FactType::new("living.act.rest");
+/// Where a body is within its place — **Physical Reality's**.
+pub const PHYS_POSITION: FactType = FactType::new("physical.space.position");
+
 /// How angry a mind feels with someone (Amendment A-60): a fact about a pair, a level (A-20).
 pub const FELT_ANGER: FactType = FactType::new("info.self.anger");
 /// How grateful it feels to someone.
@@ -211,6 +239,15 @@ pub const PHYS_DID_TO: FactType = FactType::new("physical.body.did_to");
 
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
+    IN_EARSHOT,
+    HEARD,
+    TALKED,
+    TALE_FROM,
+    ACT_SAY,
+    ACT_SAY_TO,
+    ACT_SAY_OF,
+    ACT_SAY_AS,
+    FELT_LONELINESS,
     FELT_ANGER,
     FELT_GRATITUDE,
     FELT_GUILT,

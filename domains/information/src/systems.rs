@@ -30,6 +30,8 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::LIVING_RESTLESSNESS,
     crate::schema::LIVING_PRIDE,
+    crate::schema::LIVING_LONELINESS,
+    crate::schema::FELT_LONELINESS,
     crate::schema::FEELINGS[0].0,
     crate::schema::FEELINGS[1].0,
     crate::schema::FEELINGS[2].0,
@@ -131,6 +133,7 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_GRATITUDE,
     crate::schema::FELT_GUILT,
     crate::schema::FELT_GRIEF,
+    crate::schema::FELT_LONELINESS,
     crate::schema::FELT_PRIDE,
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::FELT_HEAT,
@@ -240,6 +243,10 @@ const FELT_OF: &[(FactType, FactType)] = &[
         crate::schema::LIVING_RESTLESSNESS,
     ),
     (crate::schema::FELT_PRIDE, crate::schema::LIVING_PRIDE),
+    (
+        crate::schema::FELT_LONELINESS,
+        crate::schema::LIVING_LONELINESS,
+    ),
     (FELT_BODY_HEAT, LIVING_BODY_HEAT),
     (WORK_ROLE, SOC_ROLE),
     (GOING_TO, PHYS_TRAVEL_TO),
@@ -417,6 +424,10 @@ impl Perception {
                 crate::schema::FELT_RESTLESSNESS,
             ),
             (crate::schema::LIVING_PRIDE, crate::schema::FELT_PRIDE),
+            (
+                crate::schema::LIVING_LONELINESS,
+                crate::schema::FELT_LONELINESS,
+            ),
         ] {
             let level = value(view, FactKey::new(mind, body));
             self.mirror(view, ctx, out, FactKey::new(mind, felt), level, "felt");

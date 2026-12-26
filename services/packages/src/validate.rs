@@ -139,6 +139,10 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
     for &(who, _) in &package.temperament {
         must_exist(who, who, "the mind given a temperament");
     }
+    for &(who, other, _) in &package.kin {
+        must_exist(who, who, "the one given kin");
+        must_exist(who, other, "their kin");
+    }
     for &(who, _) in &package.minds {
         must_exist(who, who, "the entity given a mind");
     }

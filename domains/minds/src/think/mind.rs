@@ -6,6 +6,8 @@ use super::*;
 pub(crate) struct Mind<'a> {
     pub(crate) view: &'a dyn CommittedView,
     pub(crate) me: EntityId,
+    /// The openings that lately proved no way through (Amendment A-61): not counted on.
+    pub(crate) shut: BTreeSet<EntityId>,
 }
 
 impl Mind<'_> {
@@ -61,6 +63,9 @@ impl Mind<'_> {
     pub(crate) fn ways(&self) -> BTreeMap<EntityId, Vec<(EntityId, EntityId)>> {
         let mut ways: BTreeMap<EntityId, Vec<(EntityId, EntityId)>> = BTreeMap::new();
         for (opening, leads) in self.view.read_about(self.me, BELIEF_LEADS_TO) {
+            if self.shut.contains(&opening) {
+                continue;
+            }
             let (Value::Entity(to), Some(from)) =
                 (leads.value, self.belief_entity(BELIEF_PLACE_OF, opening))
             else {
@@ -171,6 +176,16 @@ impl Mind<'_> {
     /// The openings on the shortest way the mind believes leads from `from` to `to` (empty when
     /// they are the same place), or `None` if it knows no way. Ties go to the lower ids.
     pub(crate) fn route(&self, from: EntityId, to: EntityId) -> Option<Vec<EntityId>> {
+        self.route_avoiding(from, to, None)
+    }
+
+    /// [`Self::route`], by some way other than through `avoid` (Amendment A-61).
+    pub(crate) fn route_avoiding(
+        &self,
+        from: EntityId,
+        to: EntityId,
+        avoid: Option<EntityId>,
+    ) -> Option<Vec<EntityId>> {
         if from == to {
             return Some(Vec::new());
         }
@@ -180,7 +195,7 @@ impl Mind<'_> {
         let mut queue = VecDeque::from([from]);
         while let Some(place) = queue.pop_front() {
             for &(opening, next) in ways.get(&place).into_iter().flatten() {
-                if !seen.insert(next) {
+                if avoid == Some(opening) || !seen.insert(next) {
                     continue;
                 }
                 came.insert(next, (place, opening));

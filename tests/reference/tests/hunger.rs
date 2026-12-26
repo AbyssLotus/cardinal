@@ -10,12 +10,12 @@ use living::schema::{HEALTH, HUNGER};
 use minds::schema::{GOAL, REASON, REASON_HUNGER};
 use physical::schema::CONSUMED;
 use reference::id::*;
-use reference::{e, with_tick_seconds, without_minds, City};
+use reference::{e, solitary, with_tick_seconds, without_minds, City};
 
 const HOUR: u64 = 6; // ten-minute ticks
 
 fn still(change: impl FnOnce(&mut packages::WorldPackage)) -> City {
-    let mut pkg = with_tick_seconds(600);
+    let mut pkg = solitary(with_tick_seconds(600));
     pkg.physical_rules.temperature_variability_centi_c = 0;
     change(&mut pkg);
     City::from(pkg)
@@ -68,10 +68,11 @@ fn hunger_keeps_the_same_pace_at_any_tick_length() {
 
 #[test]
 fn with_nothing_to_eat_hunger_starves() {
-    // Hal, alone on the moor, nearly starving — and this year the bilberries bore nothing.
+    // Hal, alone on the moor, nearly starving, and with nothing he can do about it: a hungry mind
+    // would go and look (Amendment A-61).
     let mut city = still(|p| {
         p.hunger.push((HAL, 8_800));
-        p.deposits.retain(|d| d.id != BILBERRIES);
+        p.minds.clear();
     });
     city.run(4 * HOUR);
     assert!(city.int(HAL, HUNGER).unwrap() > 9_000);

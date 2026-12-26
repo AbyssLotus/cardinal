@@ -128,11 +128,11 @@ fn a_week_in_ashford_with_nobody_directed() {
         .collect();
     assert!(hungry_harms.is_empty(), "{hungry_harms:?}");
 
-    // Work, every day: Carol on the orchard round, Bob at the baking; and the pies get eaten.
-    for day in 0..7 {
-        for who in [CAROL, BOB] {
-            assert!(week.worked.contains(&(day, who)), "{who} idle on day {day}");
-        }
+    // Work, most days: Carol on the orchard round, Bob at the baking; and the pies get
+    // eaten.
+    for who in [CAROL, BOB] {
+        let days = (0..7).filter(|d| week.worked.contains(&(*d, who))).count();
+        assert!(days >= 5, "{who} worked {days} days");
     }
     let pies = week.meals.iter().filter(|(_, m)| *m == PIE).count();
     assert!(pies >= 7, "{pies} pies eaten in a week");

@@ -92,6 +92,8 @@ Kinship is permanent history. A marriage may end; *having been married* never do
 
 **Lovers** *(Amendment A-11)*. Two persons become lovers when each is fond enough of the other: past a line the world declares, on both sides. They part when both have grown cool, below a lower line. The bond is a fact about the pair, held both ways, with its history in the chronicle. What it makes the lovers want is Living's (needs that arise, Vol. III Ch. 2). How fond each is of the other is information (Ruling 2).
 
+**Kin** *(Amendment A-61)*. A world may declare who is kin. They are bound, and fond of each other, from the start, and never court. A person courts one at a time.
+
 ## Household
 
 The smallest economic-social unit: persons who dwell together and pool holdings.

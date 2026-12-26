@@ -76,6 +76,7 @@ impl Weights {
             (REASON_WANT, &[MOTIVE_ACQUISITIVENESS]),
             (REASON_REPAIR, &[MOTIVE_ORDER]),
             (REASON_SAFETY, &[MOTIVE_CAUTION]),
+            (REASON_COMPANY, &[MOTIVE_SOCIABILITY]),
         ] {
             let mean = motives.iter().map(|m| dial(*m)).sum::<i64>() / motives.len() as i64;
             w[reason as usize] = mean * 100 / ORDINARY;
@@ -155,5 +156,8 @@ pub(crate) fn in_window(t: i64, from: i64, to: i64) -> bool {
 /// presses (Amendment A-19). In the sleeping hours only what presses gets a sleeper up
 /// (Amendment A-40).
 pub(crate) const fn presses(reason: i64) -> bool {
-    !matches!(reason, REASON_WANT | REASON_CURIOSITY | REASON_REPAIR)
+    !matches!(
+        reason,
+        REASON_WANT | REASON_CURIOSITY | REASON_REPAIR | REASON_COMPANY
+    )
 }

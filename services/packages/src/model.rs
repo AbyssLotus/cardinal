@@ -30,6 +30,12 @@ pub struct WorldPackage {
     pub norms: Option<living::feelings::Norms>,
     /// How feelings fade, and how far one feels for others (Amendment A-60).
     pub feeling_rules: Option<living::feelings::FeelingRules>,
+    /// How talk carries, and how far it is believed (Amendment A-61).
+    pub talk_rules: Option<information::talk::TalkRules>,
+    /// How lonely one grows with no one to talk to (Amendment A-61).
+    pub company_rules: Option<living::company::CompanyRules>,
+    /// What minds say, and how often (Amendment A-61).
+    pub speech_rules: Option<minds::SpeechRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.
@@ -135,6 +141,9 @@ pub struct WorldPackage {
     /// Each mind's temperament: `(mind, [three traits])`, each in hundredths of a percent
     /// (Amendment A-11).
     pub temperament: Vec<(u64, [i64; 3])>,
+    /// Who is kin to whom (Amendment A-61), and how fond of each other they begin: each pair
+    /// once.
+    pub kin: Vec<(u64, u64, i64)>,
     /// Each mind's motives (Amendment A-51): `(mind, [(motive code, dial)])`, dials 0 to 100. A
     /// motive not given is ordinary.
     pub motives: Vec<(u64, Vec<(i64, i64)>)>,
@@ -569,6 +578,8 @@ pub struct MindsRules {
     pub cold_below_centi_c: i64,
     /// The age, in seconds, at which a belief is trusted half as much as a fresh one.
     pub trust_half_age_seconds: u64,
+    /// How long before a mind tries again a way that proved shut, in seconds (Amendment A-61).
+    pub retry_seconds: u64,
     /// What each opening on the way costs a choice.
     pub hop_cost: i64,
     /// What keeping a routine is worth.

@@ -525,23 +525,34 @@ impl Think {
         let via = mind.own_entity(VIA);
         match step.value.as_int() {
             Some(STEP_GO) if blocked => {
-                // The way is shut somewhere. Go to the first opening believed to be on it.
-                // The first opening on the way: steps across open ground need no opening.
-                let first = mind
-                    .place_of(goal)
-                    .and_then(|p| mind.route(here, p))
-                    .and_then(|r| {
-                        r.into_iter()
-                            .find(|h| mind.belief_entity(BELIEF_LEADS_TO, *h).is_some())
-                    });
-                match first {
-                    Some(opening) => {
+                // The way is shut somewhere. Go to the first opening believed to be on it — or, if
+                // that one is opened already, the one after (Amendment A-61). Steps across open
+                // ground need no opening.
+                let place = mind.place_of(goal);
+                let mut openings = place.and_then(|p| mind.route(here, p)).unwrap_or_default();
+                openings.retain(|h| mind.belief_entity(BELIEF_LEADS_TO, *h).is_some());
+                let tried = openings.iter().position(|o| Some(*o) == via);
+                match openings.get(tried.map_or(0, |i| i + 1)) {
+                    Some(&opening) => {
                         acts.set(STEP, Value::Int(STEP_APPROACH), "way_shut");
                         acts.set(VIA, Value::Entity(opening), "way_shut");
                         acts.set(TRAVEL_TO, Value::Entity(opening), "way_shut");
                         acts.set(TRAVEL_SPEED, Value::Int(speed), "way_shut");
                     }
-                    None => Self::settle(acts, "no_way"),
+                    // Every opening on it is open, and still there is no way: by another way, if
+                    // the mind knows one.
+                    None => {
+                        let around = openings.iter().rev().find(|o| {
+                            place.is_some_and(|p| mind.route_avoiding(here, p, Some(**o)).is_some())
+                        });
+                        match around {
+                            Some(&opening) => {
+                                acts.give_up_on(opening);
+                                Self::go(acts, goal, speed, "another_way");
+                            }
+                            None => Self::no_way(acts, goal),
+                        }
+                    }
                 }
             }
             Some(STEP_GO) if going.is_none() => {
@@ -553,7 +564,7 @@ impl Think {
                     Self::go(acts, goal, speed, "resume");
                 }
             }
-            Some(STEP_APPROACH) if blocked => Self::settle(acts, "no_way"),
+            Some(STEP_APPROACH) if blocked => Self::no_way(acts, goal),
             Some(STEP_APPROACH) if going.is_none() => {
                 if let Some(opening) = via {
                     acts.set(STEP, Value::Int(STEP_OPEN), "opening_the_way");
@@ -568,7 +579,10 @@ impl Think {
                 if via.is_some() && mind.own_entity(REFUSED) == via {
                     Self::settle(acts, "could_not_open");
                 } else {
-                    Self::go(acts, goal, speed, "the_way_is_open");
+                    // Which it has opened, it keeps in mind.
+                    acts.set(STEP, Value::Int(STEP_GO), "the_way_is_open");
+                    acts.set(TRAVEL_TO, Value::Entity(goal), "the_way_is_open");
+                    acts.set(TRAVEL_SPEED, Value::Int(speed), "the_way_is_open");
                 }
             }
             _ => {}

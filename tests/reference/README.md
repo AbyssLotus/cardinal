@@ -54,6 +54,7 @@ something Ashford lacks grows Ashford.
 | `history.rs` | every change names what it followed from, and a death walks back to its cause (A-55); names, sentences, and a telling that is the same every time and changes nothing (A-56) |
 | `safety.rs` | backing away from a fire, getting out of a burning house, and danger remembered (A-57) |
 | `deeds.rs` | theft, blows, gifts and killings, seen for what each witness believes they are, and felt (A-59, A-60) |
+| `talk.rs` | a tale told is believed as far as its teller; misheard, it falls on whom one was ready to blame; the hungry ask, and are told; loneliness (A-61) |
 | `purpose.rs` | restlessness without one's craft, and work that draws the more for it (A-58) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:

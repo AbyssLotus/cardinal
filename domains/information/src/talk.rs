@@ -1,0 +1,542 @@
+//! Talk (Vol. II Ch. 4; Amendment A-61): how what one mind believes comes to be believed by another.
+//!
+//! Whoever is awake and near enough hears. What they make of it is their own affair: they believe a
+//! tale by how sure the teller was and how far they trust them, and now and then they hear not what
+//! was said but what they were ready to. So news travels at the speed of people, from mouth to mouth,
+//! and does not always arrive as it set out.
+
+use crate::schema::*;
+use crate::tales::{facts_of, known, Account, SURE};
+use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
+use kernel::identity::EntityId;
+use kernel::level::Level;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::time::{SimClock, Step};
+use kernel::value::Value;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+kernel::world_rules! {
+    /// How talk carries, and how far it is believed (Amendment A-61). Without these, no one hears.
+    pub struct TalkRules in "rules.talk" {
+        /// How near one must stand to hear what is said, in centimetres.
+        earshot_cm,
+        /// How far one trusts someone who is nothing to one, in percent. One trusts those one is
+        /// fond of more, and those one is angry with less.
+        trust_percent,
+        /// How often, in percent, one with a grievance hears it confirmed in a tale of someone else.
+        garble_percent,
+    }
+}
+
+/// [`ACT_SAY`]: passes the time.
+pub const GREET: i64 = 1;
+/// [`ACT_SAY`]: tells a tale, [`ACT_SAY_OF`]; laying it on [`ACT_SAY_AS`], if that names anyone.
+pub const TELL: i64 = 2;
+/// [`ACT_SAY`]: says what one knows of a thing, [`ACT_SAY_OF`], and the way there.
+pub const WHERE: i64 = 3;
+/// [`ACT_SAY`]: says one is hungry, and asks where there is food.
+pub const HUNGRY: i64 = 4;
+
+const FULL: i64 = 10_000;
+/// Less sure of a tale than this, one does not believe it at all.
+const HEARSAY: i64 = 1_000;
+
+fn entity(view: &dyn CommittedView, key: FactKey) -> Option<EntityId> {
+    match view.read(key)?.value {
+        Value::Entity(e) => Some(e),
+        _ => None,
+    }
+}
+
+fn int(view: &dyn CommittedView, key: FactKey) -> Option<i64> {
+    view.read(key).and_then(|f| f.value.as_int())
+}
+
+fn entities(view: &dyn CommittedView, key: FactKey) -> BTreeSet<EntityId> {
+    view.read_all(key)
+        .into_iter()
+        .filter_map(|f| match f.value {
+            Value::Entity(e) => Some(e),
+            _ => None,
+        })
+        .collect()
+}
+
+const EARSHOT_READS: &[FactType] = &[
+    MIND_TEMPERAMENT,
+    LIVING_HEALTH,
+    LIVING_REST,
+    PHYS_CONTAINED_IN,
+    PHYS_POSITION,
+    IN_EARSHOT,
+];
+const EARSHOT_WRITES: &[FactType] = &[IN_EARSHOT];
+
+/// Who could hear one, were one to speak: everyone awake, in the same place, near enough.
+pub struct Earshot {
+    step: Step,
+    rules: TalkRules,
+}
+
+impl Earshot {
+    /// By `rules`, looking as often as `step` says.
+    pub const fn new(step: Step, rules: TalkRules) -> Self {
+        Self { step, rules }
+    }
+}
+
+impl System for Earshot {
+    fn id(&self) -> SystemId {
+        SystemId::new("information.earshot")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        EARSHOT_READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        EARSHOT_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        self.step.cadence()
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let mut together: BTreeMap<EntityId, Vec<(EntityId, [i64; 3])>> = BTreeMap::new();
+        for who in view.entities_with(MIND_TEMPERAMENT) {
+            let awake = int(view, FactKey::new(who, LIVING_HEALTH)).unwrap_or(0) > 0
+                && view.read(FactKey::new(who, LIVING_REST)).map(|f| f.value)
+                    != Some(Value::Bool(true));
+            if let (true, Some(place)) = (awake, entity(view, FactKey::new(who, PHYS_CONTAINED_IN)))
+            {
+                let at = view
+                    .read(FactKey::new(who, PHYS_POSITION))
+                    .and_then(|f| f.value.as_vec3())
+                    .unwrap_or([0, 0, 0]);
+                together.entry(place).or_default().push((who, at));
+            }
+        }
+        let far = self.rules.earshot_cm.max(0) as i128;
+        let mut now: BTreeMap<EntityId, BTreeSet<EntityId>> = BTreeMap::new();
+        for company in together.values() {
+            for (a, at) in company {
+                for (b, to) in company {
+                    let apart: i128 = (0..3).map(|i| ((at[i] - to[i]) as i128).pow(2)).sum();
+                    if a != b && apart <= far * far {
+                        now.entry(*a).or_default().insert(*b);
+                    }
+                }
+            }
+        }
+        let mut minds: BTreeSet<EntityId> = now.keys().copied().collect();
+        minds.extend(view.entities_with(IN_EARSHOT));
+        let mut out = Vec::new();
+        for mind in minds {
+            let key = FactKey::new(mind, IN_EARSHOT);
+            let before = entities(view, key);
+            let near = now.remove(&mind).unwrap_or_default();
+            let came = near.difference(&before).map(|e| (true, *e));
+            let went = before.difference(&near).map(|e| (false, *e));
+            for (came, other) in came.chain(went) {
+                let (change, why) = if came {
+                    (Change::Add(Value::Entity(other)), "within_earshot")
+                } else {
+                    (Change::Remove(Value::Entity(other)), "out_of_earshot")
+                };
+                out.push(Proposal::new(
+                    self.id(),
+                    key,
+                    ctx.basis_tick(),
+                    change,
+                    Cause::new(why),
+                ));
+            }
+        }
+        out
+    }
+}
+
+const HEARING_READS: &[FactType] = &[
+    ACT_SAY,
+    ACT_SAY_TO,
+    ACT_SAY_OF,
+    ACT_SAY_AS,
+    IN_EARSHOT,
+    IN_SIGHT,
+    PHYS_IN_VIEW,
+    AFFECTION,
+    FELT_ANGER,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
+    PLACE_OF,
+    MADE_OF,
+    OWNER,
+    YIELDS,
+    STOCK,
+    LOOSE,
+    HELD,
+    FIXTURE,
+    WALLED,
+    OPEN,
+    LEADS_TO,
+    NUTRITION,
+    HARDNESS,
+    TOOL_QUALITY,
+];
+const HEARING_WRITES: &[FactType] = &[
+    ACT_SAY,
+    ACT_SAY_TO,
+    ACT_SAY_OF,
+    ACT_SAY_AS,
+    HEARD,
+    TALKED,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
+    TALE_FROM,
+    PLACE_OF,
+    MADE_OF,
+    OWNER,
+    YIELDS,
+    STOCK,
+    LOOSE,
+    HELD,
+    FIXTURE,
+    WALLED,
+    OPEN,
+    LEADS_TO,
+    NUTRITION,
+    HARDNESS,
+    TOOL_QUALITY,
+];
+
+/// Whether a belief is one that is passed on by telling, and so may be told of and seen at once.
+pub fn told_of(fact: FactType) -> bool {
+    HEARING_WRITES[HEARING_WRITES.len() - 12..].contains(&fact)
+}
+
+/// What is said is heard (Amendment A-61).
+pub struct Hearing {
+    clock: SimClock,
+    rules: TalkRules,
+}
+
+/// What one hears told: the tale, how sure one now is of it, how sure one was, and from whom.
+struct Told {
+    tale: EntityId,
+    sure: i64,
+    was: i64,
+    from: EntityId,
+}
+
+impl Hearing {
+    /// By `rules`.
+    pub const fn new(clock: SimClock, rules: TalkRules) -> Self {
+        Self { clock, rules }
+    }
+
+    /// How far `listener` trusts what `speaker` says, in hundredths of a percent.
+    fn trust(&self, view: &dyn CommittedView, listener: EntityId, speaker: EntityId) -> i64 {
+        let base = self.rules.trust_percent.clamp(0, 100) * 100;
+        let fond = int(view, FactKey::pair(listener, AFFECTION, speaker)).unwrap_or(0);
+        let angry = view
+            .read(FactKey::pair(listener, FELT_ANGER, speaker))
+            .and_then(|f| Level::from_value(f.value))
+            .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL));
+        (base + (FULL - base) * fond / FULL - angry).clamp(0, FULL)
+    }
+
+    /// Whom `listener` is angriest with, if anyone.
+    fn grievance(&self, view: &dyn CommittedView, listener: EntityId) -> Option<EntityId> {
+        view.read_about(listener, FELT_ANGER)
+            .into_iter()
+            .filter_map(|(who, f)| {
+                let angry = Level::from_value(f.value)?.at(self.clock, view.tick(), 0, FULL);
+                Some((angry, std::cmp::Reverse(who)))
+            })
+            .max()
+            .filter(|(angry, _)| *angry > 0)
+            .map(|(_, who)| who.0)
+    }
+
+    /// The openings, and the open places, on the way from `from` to `to` as `mind` believes it.
+    fn way(
+        view: &dyn CommittedView,
+        mind: EntityId,
+        from: EntityId,
+        to: EntityId,
+    ) -> Vec<EntityId> {
+        let mut ways: BTreeMap<EntityId, Vec<(EntityId, EntityId)>> = BTreeMap::new();
+        for (opening, leads) in view.read_about(mind, LEADS_TO) {
+            if let (Value::Entity(next), Some(at)) = (
+                leads.value,
+                entity(view, FactKey::pair(mind, PLACE_OF, opening)),
+            ) {
+                ways.entry(at).or_default().push((opening, next));
+            }
+        }
+        for (place, walled) in view.read_about(mind, WALLED) {
+            if walled.value == Value::Bool(false) {
+                if let Some(around) = entity(view, FactKey::pair(mind, PLACE_OF, place)) {
+                    ways.entry(place).or_default().push((place, around));
+                    ways.entry(around).or_default().push((place, place));
+                }
+            }
+        }
+        let mut came: BTreeMap<EntityId, (EntityId, EntityId)> = BTreeMap::new();
+        let mut queue = VecDeque::from([from]);
+        while let Some(at) = queue.pop_front() {
+            if at == to {
+                break;
+            }
+            for &(by, next) in ways.get(&at).into_iter().flatten() {
+                if next != from && !came.contains_key(&next) {
+                    came.insert(next, (at, by));
+                    queue.push_back(next);
+                }
+            }
+        }
+        let mut path = Vec::new();
+        let mut at = to;
+        while let Some(&(prev, by)) = came.get(&at) {
+            path.push(by);
+            at = prev;
+        }
+        path
+    }
+
+    /// What `speaker` tells of `thing`: everything they believe of it, of what it is made of or
+    /// gives, and of the way there. Hearsay of how much there is of something is not passed on.
+    fn tells_of(
+        view: &dyn CommittedView,
+        speaker: EntityId,
+        thing: EntityId,
+    ) -> Vec<(FactType, EntityId, Fact)> {
+        let mut said = Vec::new();
+        let mut say = |about: EntityId, facts: &[FactType]| {
+            for fact in facts {
+                for f in view.read_all(FactKey::pair(speaker, *fact, about)) {
+                    let count = [STOCK, LOOSE, HELD].contains(fact);
+                    if !(count && f.provenance.cause.event() == "told") {
+                        said.push((*fact, about, f));
+                    }
+                }
+            }
+        };
+        say(
+            thing,
+            &[
+                PLACE_OF, MADE_OF, OWNER, YIELDS, STOCK, LOOSE, HELD, FIXTURE, WALLED,
+            ],
+        );
+        let here = entity(view, FactKey::pair(speaker, PLACE_OF, speaker));
+        let place = entity(view, FactKey::pair(speaker, PLACE_OF, thing));
+        for (from, to) in [(here, Some(thing)), (here, place)] {
+            if let (Some(from), Some(to)) = (from, to) {
+                for by in Self::way(view, speaker, from, to) {
+                    say(by, &[PLACE_OF, LEADS_TO, OPEN, WALLED]);
+                }
+            }
+        }
+        let mut stuff: BTreeSet<EntityId> = entities(view, FactKey::pair(speaker, MADE_OF, thing));
+        stuff.extend(entity(view, FactKey::pair(speaker, YIELDS, thing)));
+        for f in view.read_all(FactKey::pair(speaker, HELD, thing)) {
+            stuff.extend(
+                f.value
+                    .as_vec3()
+                    .map(|[m, _, _]| EntityId::from_raw(m as u64)),
+            );
+        }
+        for m in stuff {
+            say(m, &[NUTRITION, HARDNESS, TOOL_QUALITY]);
+        }
+        said
+    }
+}
+
+impl System for Hearing {
+    fn id(&self) -> SystemId {
+        // Before perception, so that where the two would say different things in one tick, what is
+        // seen stands (see the domain's `compose`).
+        SystemId::new("information.hearing")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        HEARING_READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        HEARING_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let basis = ctx.basis_tick();
+        let mut out = Vec::new();
+        let mut push = |key: FactKey, change: Change, why: &'static str, from: Option<FactKey>| {
+            out.push(
+                Proposal::new(self.id(), key, basis, change, Cause::new(why)).because_of(from),
+            );
+        };
+        // What each comes to believe this tick, whoever they hear it from: one belief of a thing.
+        let mut told: BTreeMap<(EntityId, EntityId), Told> = BTreeMap::new();
+        let mut variants: BTreeMap<Account, EntityId> = BTreeMap::new();
+        let mut learned: BTreeSet<(EntityId, FactType, EntityId)> = BTreeSet::new();
+        let mut heard: BTreeSet<EntityId> = BTreeSet::new();
+        for speaker in view.entities_with(ACT_SAY) {
+            let act = FactKey::new(speaker, ACT_SAY);
+            let kind = int(view, act).unwrap_or(0);
+            let of = entity(view, FactKey::new(speaker, ACT_SAY_OF));
+            let to = entity(view, FactKey::new(speaker, ACT_SAY_TO));
+            let laid_on = entity(view, FactKey::new(speaker, ACT_SAY_AS));
+            for fact in [ACT_SAY, ACT_SAY_TO, ACT_SAY_OF, ACT_SAY_AS] {
+                if view.read(FactKey::new(speaker, fact)).is_some() {
+                    push(FactKey::new(speaker, fact), Change::Tombstone, "said", None);
+                }
+            }
+            let near = entities(view, FactKey::new(speaker, IN_EARSHOT));
+            if to.is_some_and(|t| !near.contains(&t)) {
+                continue; // no one there to hear it
+            }
+            for &listener in &near {
+                let mine = to.is_none() || to == Some(listener);
+                if mine {
+                    let what = Value::Vec3([kind, of.map_or(0, |o| o.raw() as i64), 0]);
+                    let key = FactKey::pair(listener, HEARD, speaker);
+                    push(key, Change::Set(what), "heard", Some(act));
+                }
+                if to == Some(listener) {
+                    for (a, b) in [(speaker, listener), (listener, speaker)] {
+                        if heard.insert(a) {
+                            let with = Change::Set(Value::Entity(b));
+                            push(FactKey::new(a, TALKED), with, "talked", Some(act));
+                        }
+                    }
+                }
+            }
+            if let (TELL, Some(tale)) = (kind, of) {
+                let from = FactKey::pair(speaker, TALE, tale);
+                let Some([sure, _, _]) = view.read(from).and_then(|f| f.value.as_vec3()) else {
+                    continue; // one can only tell what one has
+                };
+                let read = |fact| entity(view, FactKey::new(tale, fact));
+                let (Some(done), Some(whom)) =
+                    (int(view, FactKey::new(tale, TALE_KIND)), read(TALE_TO))
+                else {
+                    continue;
+                };
+                let as_is = Account {
+                    kind: done,
+                    by: read(TALE_BY),
+                    to: whom,
+                    of: read(TALE_OF),
+                };
+                let when = int(view, FactKey::new(tale, TALE_WHEN)).unwrap_or(0).max(0) as u64;
+                for &listener in &near {
+                    if as_is.by == Some(listener) && laid_on.is_none() {
+                        continue; // one knows what one did
+                    }
+                    let mut by = laid_on.or(as_is.by);
+                    // Now and then one hears what one was ready to: that it was whoever one already
+                    // has a grievance against.
+                    let mut rng = ctx.rng(listener.raw() ^ tale.raw().rotate_left(17));
+                    if rng.below(100) < self.rules.garble_percent.max(0) as u64 {
+                        by = self
+                            .grievance(view, listener)
+                            .filter(|g| *g != whom && *g != speaker)
+                            .or(by);
+                    }
+                    let heard_as = if by == as_is.by || by == Some(listener) {
+                        tale
+                    } else {
+                        let other = Account { by, ..as_is };
+                        let now = self.clock.ms_at(view.tick());
+                        let since = now.saturating_sub(when).saturating_add(86_400_000);
+                        *variants.entry(other).or_insert_with(|| {
+                            known(view, self.clock, &other, since).unwrap_or_else(|| {
+                                let new = ctx.new_entity();
+                                let mut facts = facts_of(&other, when);
+                                facts.push((TALE_FROM, Value::Entity(tale)));
+                                for (fact, value) in facts {
+                                    let key = FactKey::new(new, fact);
+                                    push(key, Change::Set(value), "misheard", Some(from));
+                                }
+                                new
+                            })
+                        })
+                    };
+                    let trusted = self.trust(view, listener, speaker);
+                    let as_told = sure * trusted / FULL;
+                    if as_told < HEARSAY {
+                        continue;
+                    }
+                    let was = view
+                        .read(FactKey::pair(listener, TALE, heard_as))
+                        .and_then(|f| f.value.as_vec3())
+                        .map_or(0, |[sure, _, _]| sure);
+                    // Heard from more than one, one is surer.
+                    let slot = told.entry((listener, heard_as)).or_insert(Told {
+                        tale,
+                        sure: was,
+                        was,
+                        from: speaker,
+                    });
+                    if slot.sure < SURE {
+                        let more = (FULL - slot.sure) * as_told / FULL;
+                        slot.sure += if slot.sure == 0 { as_told } else { more / 2 };
+                        slot.from = speaker;
+                    }
+                }
+            }
+            if let (WHERE, Some(thing)) = (kind, of) {
+                for (fact, about, said) in Self::tells_of(view, speaker, thing) {
+                    for &listener in &near {
+                        let key = FactKey::pair(listener, fact, about);
+                        let known = view.read_all(key);
+                        // What one sees, or learned since, one knows better.
+                        let in_sight = [IN_SIGHT, PHYS_IN_VIEW]
+                            .iter()
+                            .any(|s| entities(view, FactKey::new(listener, *s)).contains(&about));
+                        let newer = known
+                            .iter()
+                            .any(|f| f.provenance.tick >= said.provenance.tick);
+                        if in_sight || about == listener || newer {
+                            continue;
+                        }
+                        let from = Some(FactKey::pair(speaker, fact, about));
+                        if [MADE_OF, HELD].contains(&fact) {
+                            if learned.insert((listener, fact, about)) {
+                                for old in &known {
+                                    push(key, Change::Remove(old.value), "told", from);
+                                }
+                            }
+                            if !known.iter().any(|f| f.value == said.value) {
+                                push(key, Change::Add(said.value), "told", from);
+                            }
+                        } else if learned.insert((listener, fact, about))
+                            && !known.iter().any(|f| f.value == said.value)
+                        {
+                            push(key, Change::Set(said.value), "told", from);
+                        }
+                    }
+                }
+            }
+        }
+        for ((listener, tale), t) in told {
+            if t.sure > t.was {
+                let believed = Value::Vec3([t.sure, t.from.raw() as i64, t.was]);
+                push(
+                    FactKey::pair(listener, TALE, tale),
+                    Change::Set(believed),
+                    if t.was == 0 { "told" } else { "told_again" },
+                    Some(FactKey::pair(t.from, TALE, t.tale)),
+                );
+            }
+        }
+        out
+    }
+}

@@ -15,13 +15,16 @@ use crate::model::{
 };
 use crate::version::{EngineReq, Version};
 use information::tales::TaleRules;
+use information::talk::TalkRules;
 use information::MemoryRules;
 use kernel::rules::{RuleError, Table};
+use living::company::CompanyRules;
 use living::feelings::FeelingRules;
 use living::feelings::Norms;
 use living::purpose::PurposeRules;
 use living::systems::BlowRules;
 use minds::SafetyRules;
+use minds::SpeechRules;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
@@ -55,6 +58,9 @@ const RULE_TABLES: &[&str] = &[
     MemoryRules::SECTION,
     SafetyRules::SECTION,
     PurposeRules::SECTION,
+    SpeechRules::SECTION,
+    CompanyRules::SECTION,
+    TalkRules::SECTION,
     FeelingRules::SECTION,
     Norms::SECTION,
     BlowRules::SECTION,
@@ -205,6 +211,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut think_step_seconds: Option<u64> = None;
     let mut cold_below: Option<i64> = None;
     let mut trust_half_age_seconds: Option<u64> = None;
+    let mut retry_seconds: Option<u64> = None;
     let mut hop_cost: Option<i64> = None;
     let mut routine_value: Option<i64> = None;
     let mut switch_margin: Option<i64> = None;
@@ -248,6 +255,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut bond_above: Option<i64> = None;
     let mut part_below: Option<i64> = None;
     let mut temperament: Vec<(u64, [i64; 3])> = Vec::new();
+    let mut kin: Vec<(u64, u64, i64)> = Vec::new();
     let mut need_kinds: Vec<NeedKindSpec> = Vec::new();
     let mut dependence: Vec<(u64, u64, i64)> = Vec::new();
     let mut deposits: Vec<DepositSpec> = Vec::new();
@@ -561,6 +569,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             "rules.minds" => match key {
                 "think_step_seconds" => think_step_seconds = Some(parse_num(value, line_no)?),
                 "cold_below_centi_c" => cold_below = Some(parse_num(value, line_no)?),
+                "retry_seconds" => retry_seconds = Some(parse_num(value, line_no)?),
                 "trust_half_age_seconds" => {
                     trust_half_age_seconds = Some(parse_num(value, line_no)?)
                 }
@@ -625,6 +634,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                     }
                 };
                 list.extend(value.split_whitespace().map(str::to_string));
+            }
+            "kin" => {
+                let [other, fond] = parse_ints::<2>(value, line_no, "kin, fondness")?;
+                kin.push((parse_num(key, line_no)?, other as u64, fond));
             }
             "temperament" => {
                 let mind: u64 = parse_num(key, line_no)?;
@@ -1411,6 +1424,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         _ => Some(MindsRules {
             think_step_seconds: require(think_step_seconds, "rules.minds.think_step_seconds")?,
             cold_below_centi_c: require(cold_below, "rules.minds.cold_below_centi_c")?,
+            retry_seconds: require(retry_seconds, "rules.minds.retry_seconds")?,
             trust_half_age_seconds: require(
                 trust_half_age_seconds,
                 "rules.minds.trust_half_age_seconds",
@@ -1544,6 +1558,15 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let feeling_rules = table(FeelingRules::SECTION)
         .map(FeelingRules::from_table)
         .transpose()?;
+    let talk_rules = table(TalkRules::SECTION)
+        .map(TalkRules::from_table)
+        .transpose()?;
+    let company_rules = table(CompanyRules::SECTION)
+        .map(CompanyRules::from_table)
+        .transpose()?;
+    let speech_rules = table(SpeechRules::SECTION)
+        .map(SpeechRules::from_table)
+        .transpose()?;
     let purpose_rules = table(PurposeRules::SECTION)
         .map(PurposeRules::from_table)
         .transpose()?;
@@ -1560,6 +1583,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         memory_rules,
         safety_rules,
         purpose_rules,
+        speech_rules,
+        company_rules,
+        talk_rules,
         feeling_rules,
         norms,
         blow_rules,
@@ -1609,6 +1635,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         knows,
         minds,
         temperament,
+        kin,
         motives,
         style,
         need_kinds,

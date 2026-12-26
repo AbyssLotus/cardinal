@@ -5,8 +5,10 @@
 //! that whatever else takes the mind there counts it too. Adding a need is adding a module here and a
 //! line to [`Think::options`]; its plan, if it has one of its own, lives beside it.
 
+mod company;
 mod craving;
 mod curiosity;
+mod forage;
 mod hunger;
 mod longing;
 mod routine;
@@ -80,11 +82,13 @@ impl Think {
         self.weigh_longing(w);
         self.weigh_craving(w);
         self.weigh_hunger(w);
+        self.weigh_forage(w);
         self.weigh_work(w);
         self.weigh_curiosity(w);
         self.weigh_wants(w);
         self.weigh_upkeep(w);
         self.weigh_safety(w);
+        self.weigh_company(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of
@@ -119,13 +123,19 @@ impl Think {
                     }
                 }
             }
-            if matches!(o.reason, REASON_WARMTH | REASON_ROUTINE | REASON_NEED) {
+            if matches!(
+                o.reason,
+                REASON_WARMTH | REASON_ROUTINE | REASON_NEED | REASON_COMPANY
+            ) {
                 o.lead_by_points();
             }
             o.rescore();
         }
 
         self.weigh_danger(w);
+        // A place there proved to be no way to is left be for a while (Amendment A-61).
+        w.options
+            .retain(|o| o.place != Some(o.target) || !mind.shut.contains(&o.target));
 
         // Best first; among equals, the lower id; of the choices for one target, the best.
         w.options

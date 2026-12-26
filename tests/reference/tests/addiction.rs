@@ -11,14 +11,14 @@ use living::schema::{DEPENDENCE, HEALTH, NEED};
 use minds::schema::{GOAL, REASON, REASON_DOSE};
 use physical::schema::{CONSUMED, CONTAINED_IN};
 use reference::id::*;
-use reference::{e, well_fed, with_tick_seconds, City};
+use reference::{e, solitary, well_fed, with_tick_seconds, City};
 
 const HOUR: u64 = 6; // ten-minute ticks
 const DAY: u64 = 24 * HOUR;
 
 /// Ashford on a still day, and well fed: the habit, not hunger, moves Ned here.
 fn still() -> City {
-    let mut pkg = well_fed(with_tick_seconds(600));
+    let mut pkg = well_fed(solitary(with_tick_seconds(600)));
     pkg.physical_rules.temperature_variability_centi_c = 0;
     City::from(pkg)
 }

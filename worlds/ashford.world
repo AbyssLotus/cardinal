@@ -40,8 +40,8 @@ diurnal_amplitude_centi_c = 500
 temperature_variability_centi_c = 300
 weather_persistence_seconds = 21600
 illumination_peak = 10000
-humidity_baseline = 6000
-humidity_variability = 800
+humidity_baseline = 7000            # temperate: a wet day or two in the week (A-61)
+humidity_variability = 1200
 pressure_sea_level = 10130
 pressure_elevation_factor = 1
 pressure_variability = 60
@@ -160,6 +160,7 @@ forget_step_seconds = 3600          # each mind lets go of such things every hou
 [rules.minds]
 think_step_seconds = 5              # each mind weighs its choices every five seconds
 cold_below_centi_c = 2300           # body heat below which a mind feels cold
+retry_seconds = 14400               # a way that proved shut is not tried again for four hours (A-61)
 trust_half_age_seconds = 172800     # a two-day-old memory is trusted half as much as a fresh one
 hop_cost = 20                       # what each opening on the way costs a choice
 routine_value = 300                 # what keeping a routine is worth
@@ -217,6 +218,26 @@ pride_fade_per_day = 1000
 grief_fade_per_day = 150            # grief for one's nearest lasts two months
 grief_above = 1500
 
+# Talk (Amendment A-61).
+[rules.talk]
+earshot_cm = 800                    # across a room, or a table, or a lane
+trust_percent = 60                  # what a stranger says is more likely than not
+garble_percent = 6
+
+[rules.company]
+rise_per_day = 4000                 # two days without a word are long
+ease_per_hour = 3000
+lasts_seconds = 1200
+
+[rules.speech]
+gap_seconds = 300                   # something said every five minutes, at most
+speak_above = 20
+greet_points = 20
+tale_points = 60
+tell_times = 5
+ask_points = 300
+lonely_above = 3000                 # most of a day without a word, before one goes looking
+
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
 ease_per_hour = 1000                # and an hour at it settles most of a day
@@ -242,7 +263,7 @@ pantry_body = 40, 30, 120
 
 [rules.society]
 courtship_step_seconds = 600
-bond_above = 7000                   # both this fond of each other: lovers
+bond_above = 8500                   # both this fond of each other: lovers
 part_below = 3000                   # both this cool: they part
 
 # ---- The nesting -------------------------------------------------------------------------
@@ -279,6 +300,7 @@ part_below = 3000                   # both this cool: they part
 155 = 150
 156 = 150
 157 = 150               # and the workshop at the end of it
+140 = 100               # the cart, in Alice's yard: no walls, so one steps down from it (A-61)
 200 = 12                # the cottage
 600 = 14                # the farm
 602 = 600               # the far field
@@ -345,7 +367,6 @@ part_below = 3000                   # both this cool: they part
 3003 = 302
 3004 = 302
 130 = 100               # the hay wagon
-140 = 100               # the cart
 2020 = 100              # the wardrobe, waiting to be carried in
 301 = 305               # the manor's hall, undercroft, gallery, vault
 302 = 305
@@ -947,7 +968,7 @@ part_below = 3000                   # both this cool: they part
 2040 = 2, 3104                                                         # Hal: the moor and its bilberries
 2041 = 3, 3105                                                         # Ida: the fen and its cranberries
 2050 = 500, 3106, 3125                                                 # the captain: her ship, its stores, and its nets
-2051 = 500, 3106, 3125                                                 # the bosun likewise
+2051 = 500, 3106, 3125, 13, 510, 3107                                  # the bosun: and the harbour gate, and its barrel
 2060 = 601, 3108, 1403, 1404, 600, 3123, 14, 1401, 1402, 604, 3109         # the farmer: home, his wheat, the way to the mill, and its bread
 2061 = 603, 3110                                                       # the fox: the wood and its brambles
 2062 = 604, 3109, 620, 951, 1401, 1402, 14, 3134                         # the miller: the mill, his millstone, the grinding, his pick
@@ -997,6 +1018,32 @@ part_below = 3000                   # both this cool: they part
 2014 = 6500, 4500, 6000 # Gwen: very like Finn (97% compatible)
 2011 = 1000, 9000, 1500 # the courier: unlike them both (under 50%)
 2005 = 1500, 1500, 9000 # Erin: not unlike them (63%), but not alike enough for love
+2001 = 6000, 3500, 5000 # Alice: warm, steady, curious enough
+2002 = 5500, 3000, 4000 # Bob: much like her
+2003 = 7500, 5000, 3000 # Carol: open, plain-spoken
+2004 = 3000, 2500, 7000 # Dave: keeps to himself
+2015 = 2500, 7000, 6500 # Osric: exact
+2016 = 8000, 6500, 2500 # Ned: loud and easy
+2030 = 4500, 7500, 5000 # Perrin: restless
+2040 = 6500, 4000, 2000 # Hal: placid
+2041 = 7000, 4500, 3500 # Ida: takes an interest in everyone
+2050 = 3500, 8500, 5500 # Captain Quill: used to being obeyed
+2051 = 7500, 7500, 2000 # Tobb: rough and good-humoured
+2052 = 4000, 5500, 3500 # Hugh: dutiful
+2060 = 5000, 3000, 2500 # Wilf: slow to anger
+2062 = 3000, 6000, 3500 # Amos: careful of what is his
+2063 = 6500, 3500, 5500 # Tilly: kind
+2070 = 3500, 6500, 2500 # Bram: hot at the forge and off it
+2080 = 5500, 6500, 3000 # Jory: a tease
+2081 = 2000, 3500, 4000 # Kit: shy
+2082 = 6000, 5500, 7000 # Lena: sharp
+2083 = 2500, 3000, 6500 # Rowan: fond of quiet
+2084 = 4500, 7000, 4500 # Nell: proud
+
+[kin]
+# who is kin to whom, and how fond of each other they begin (Amendment A-61)
+2062 = 2063, 8000           # Amos the miller and Tilly the baker, his daughter
+2040 = 2041, 8000       # Hal and Ida, brother and sister
 
 [need_kinds]
 # kind = what makes it arise, what meets it, and its rates (per hour) and harm (per hour, in full)
@@ -1178,9 +1225,9 @@ part_below = 3000                   # both this cool: they part
 960 = carry:704, from:3100, to:103, keep:6, hours:6-18     # the orchard round: apples to the kitchen
 961 = make:950, to:103, keep:2, hours:8-20                  # the baking: pies for the kitchen
 # Millside's bread (Amendment A-45): wheat to the mill, flour ground there, bread baked there.
-962 = carry:717, from:3123, to:604, keep:8, hours:6-18      # the harvest: wheat to the mill
-963 = make:951, to:604, keep:4, hours:6-18                  # the grinding: flour in the mill
-964 = make:952, to:604, keep:4, hours:6-18                  # the bread: loaves in the mill
+962 = carry:717, from:3123, to:604, keep:16, hours:6-18      # the harvest: wheat to the mill
+963 = make:951, to:604, keep:8,  hours:6-18                  # the grinding: flour in the mill
+964 = make:952, to:604, keep:12, hours:6-18                  # the bread: loaves in the mill
 # The trades (Amendment A-47): each store kept by someone's work.
 965 = carry:715, from:3120, to:402, keep:6, hours:7-17      # the mine: iron ore to the forge
 966 = make:954, to:402, keep:4, hours:7-17                  # the kiln: charcoal to the forge
@@ -1189,6 +1236,7 @@ part_below = 3000                   # both this cool: they part
 969 = carry:700, from:3122, to:112, keep:10, hours:7-17     # the woodpile in Alice's yard, for mending
 970 = carry:709, from:604, to:301, keep:4, hours:8-16       # the steward fetches the manor's bread from the mill
 971 = carry:704, from:3100, to:102, keep:4, hours:8-11     # Gwen lays apples by in the cellar
+972 = carry:720, from:3125, to:3107, keep:12, hours:7-17    # the bosun lands the Heron's catch at the harbour gate (A-61)
 
 [roles]
 2003 = 960              # Carol works the orchard
@@ -1203,6 +1251,7 @@ part_below = 3000                   # both this cool: they part
 2083 = 969              # the hiker, staying on, cuts wood
 2015 = 970              # the steward provisions the manor
 2014 = 971              # Gwen keeps the cellar stocked
+2051 = 972              # Tobb lands the catch
 
 # ---- Wants (Amendment A-19) -----------------------------------------------------------------
 [owners]

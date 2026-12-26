@@ -32,6 +32,8 @@ pub mod schema {
 
     /// The bond of lovers.
     pub const LOVERS: i64 = 1;
+    /// [`BOND`]: kin, by birth or by house: given with the world, and never courted (A-61).
+    pub const KIN: i64 = 2;
 
     /// The job a person holds (Amendment A-18): a role, naming a job kind.
     pub const ROLE: FactType = FactType::new("society.role");
@@ -261,10 +263,29 @@ pub mod systems {
                     );
                 }
             };
+            // One love at a time (Amendment A-61): who is spoken for, now or as of this step.
+            let bond = |a, b| {
+                view.read(FactKey::pair(a, BOND, b))
+                    .and_then(|f| f.value.as_int())
+            };
+            let mut taken: BTreeSet<EntityId> = view
+                .entities_with(BOND)
+                .into_iter()
+                .filter(|a| {
+                    view.read_about(*a, BOND)
+                        .iter()
+                        .any(|(_, f)| f.value == Value::Int(LOVERS))
+                })
+                .collect();
             for (a, b) in pairs {
                 let (ab, ba) = (fondness(view, a, b), fondness(view, b, a));
-                let bonded = view.read(FactKey::pair(a, BOND, b)).is_some();
-                if !bonded && ab >= self.bond_above && ba >= self.bond_above {
+                if bond(a, b).is_some_and(|b| b != LOVERS) {
+                    continue; // kin
+                }
+                let bonded = bond(a, b).is_some();
+                let free = !taken.contains(&a) && !taken.contains(&b);
+                if free && ab >= self.bond_above && ba >= self.bond_above {
+                    taken.extend([a, b]);
                     both_ways(a, b, Change::Set(Value::Int(LOVERS)), "fell_in_love");
                 } else if bonded && ab < self.part_below && ba < self.part_below {
                     both_ways(a, b, Change::Tombstone, "parted");

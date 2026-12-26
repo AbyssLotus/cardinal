@@ -2605,3 +2605,51 @@ changed places. `docs/audits/living-stories.md`, step 4.
 
 **Rationale.** `needs-matrix.md`: the social needs are about particular people, and have reasons. What
 they move people to do is step 5.
+
+---
+
+## A-61 — Talk, rumour and company (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*: what is told)
+- Vol. III Ch. 2 (loneliness)
+- Vol. III Ch. 5 (kin; one love at a time)
+- Vol. V Ch. 9 §9.3 (*Speaking*, *Company*, *Looking for food*, *A way that proves shut*)
+
+**Change.**
+- **Earshot** (`info.in_earshot`, `[rules.talk]`). Everyone awake, in the same place and near enough.
+- **Saying** (`info.act.say`, and to whom, about what, and whom it is laid on). An intent like any other,
+  from a mind or a player: a greeting, a tale, where a thing is, that one is hungry. One can tell only what
+  one believes.
+- **Hearing.** A tale told is believed by how sure the teller is and how far they are trusted: what the
+  world gives a stranger, more for one the listener is fond of, less for one they are angry with. Heard from
+  another too, it is believed the more. A listener now and then hears what they were ready to: that it was
+  whoever they already have a grievance against. That is another tale, and remembers which it came of.
+- **Where things are.** Told where a thing is, one learns all the teller believes of it and of the way
+  there, unless one knows better. How many there were is not passed on at second hand.
+- **Speech** (minds, `[rules.speech]`). In company, a mind says whatever is most worth saying: asks for food
+  when hungry and knowing of none; answers one who asked; tells whatever tale moves it, once to each, and not
+  its own wrongs; or passes the time.
+- **Company** (`living.vital.loneliness`, `[rules.company]`). A need that grows by the day without a word
+  and eases with talk. Lonely, one goes where one last knew a friend to be.
+- **Looking for food.** Hungry, and knowing of nothing to eat, one asks whoever is there and waits a little
+  for an answer; else one goes to look, first where one has not looked lately, or where someone one knows may
+  be.
+- **Kin** (`[kin]`): bound, and fond of each other, from the start, and never courted. Courtship is of one at
+  a time.
+
+**Found along the way:**
+- **It never rained in the Vale.** Rain asked for air four times further from its usual damp than the weather
+  ever strays. The farm's ground dried out by the tenth day, the wheat stopped, and by the twenty-fifth the
+  bread was gone. No test ran long enough to see it. The Vale is now temperate: wet spells and dry ones.
+- **Opening the same window for ever.** A mind whose way was shut went to the first opening on it, opened it,
+  and, still finding no way, went to the first opening again. Ned starved so, at a window too narrow for him.
+  Now it tries the next, then another way round, then leaves the place be for a while
+  (`retry_seconds`).
+- **A cart with no way out.** The rider could not leave their own cart. It is open ground now, as a wagon is.
+
+**In Ashford** (`tests/reference/tests/talk.rs`): sixty days with nobody directed, and nobody starves to
+death. Before, someone had by the third week.
+
+**Rationale.** People starved beside food because nobody told anyone anything. And a deed that only its
+witnesses know of is not yet news. `docs/audits/living-stories.md`, step 5.

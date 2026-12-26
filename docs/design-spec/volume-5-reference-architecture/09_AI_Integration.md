@@ -102,6 +102,14 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **What it is for** *(Amendment A-58)*. Work is worth more the more restless one is for want of it, by the same doubling as hunger.
 
+**Speaking** *(Amendment A-61)*. In company, a mind says whatever is most worth saying: it asks where there is food, if it is hungry and knows of none; it answers one who asked; it tells the tale that moves it most, once to each, and keeps quiet about its own wrongs; or it passes the time. Speaking is an intent, and does not interrupt what it is doing.
+
+**Company** *(Amendment A-61)*. Lonely, a mind goes to where it last knew someone it is fond of to be, and stays while it has company.
+
+**Looking for food** *(Amendment A-61)*. Hungry, and knowing of nothing to eat, a mind asks whoever is there and waits a little for an answer. Failing that, it goes to look: where it has not looked lately, or where someone it knows may be.
+
+**A way that proves shut** *(Amendment A-61)*. A mind opens each opening on its way in turn. If there is still no way through, it tries another it knows, and if there is none it leaves the place be for some hours.
+
 **Sleep** *(Amendments A-18, A-40)*. In the world's sleeping hours, a mind with nothing better to do lies down once it is at all tired. Lying down, its eyes are shut, and it learns nothing new by sight. Until the hours end, only what presses gets it up: the cold, hunger, a longing or craving, a routine, or its work. A want or curiosity does not, even one it already knows of, and first light does not. Once the hours are over, it gets up when rested, or for anything worth more than staying put.
 
 **The default.** Utility-based deterministic decision systems (the current engine's agents) remain the reference for the population at large — cheap, testable, tunable by rules. Model-backed minds are a *garnish for depth* (a named character's dialogue-driven choices, recorded as inputs), not the crowd's machinery. A thousand LLM wolves is a cost model and a replay problem; one LLM chancellor, recorded, is a feature.

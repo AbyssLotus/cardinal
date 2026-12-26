@@ -16,6 +16,7 @@ pub mod schema;
 pub mod seam;
 pub mod systems;
 pub mod tales;
+pub mod talk;
 
 use kernel::domain::{Domain, ResolveError, Resolved, ValidationError};
 use kernel::fact::{Cardinality, FactType};
@@ -51,6 +52,8 @@ pub struct InformationConfig {
     pub memory: Option<MemoryRules>,
     /// What is remembered of what people do (Amendment A-59), if anything is.
     pub tales: Option<tales::TaleRules>,
+    /// How talk carries, and how far it is believed (Amendment A-61), if anyone hears.
+    pub talk: Option<talk::TalkRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
     pub affection_step_seconds: u64,
     /// Fondness gained per hour in another's sight, at full compatibility, in hundredths of a
@@ -89,6 +92,7 @@ impl Domain for InformationDomain {
 
     fn cardinality(&self, fact_type: FactType) -> Cardinality {
         if fact_type == schema::IN_SIGHT
+            || fact_type == schema::IN_EARSHOT
             || fact_type == schema::MADE_OF
             || fact_type == schema::RECIPE_NEEDS
             || fact_type == schema::HELD
@@ -130,6 +134,12 @@ impl Domain for InformationDomain {
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
         }
+        // What people say to one another (Amendment A-61).
+        if let Some(rules) = c.talk {
+            let near = c.clock.step(c.perception_step_seconds.saturating_mul(1000));
+            systems.push(Box::new(talk::Earshot::new(near, rules)));
+            systems.push(Box::new(talk::Hearing::new(c.clock, rules)));
+        }
         // What residents crossing into the scene know (Amendment A-24).
         if c.residents {
             systems.push(Box::new(seam::Seam::new(c.meal_material)));
@@ -139,7 +149,7 @@ impl Domain for InformationDomain {
 
     fn compose(
         &self,
-        _fact_type: FactType,
+        fact_type: FactType,
         _current: Option<Value>,
         changes: &[Change],
     ) -> Result<Resolved, ResolveError> {
@@ -162,12 +172,27 @@ impl Domain for InformationDomain {
             [_] => Err(ResolveError::new(
                 "a belief is set or forgotten, never adjusted",
             )),
+            // Seen and told of at once (Amendment A-61): a tale one believes the surer way; anything
+            // else as one sees it, which comes last.
+            sets if fact_type == schema::TALE => {
+                let surest = sets.iter().filter_map(|c| match c {
+                    Change::Set(v) => v.as_vec3(),
+                    _ => None,
+                });
+                surest
+                    .max()
+                    .map(|v| Resolved::Write(Value::Vec3(v)))
+                    .ok_or(ResolveError::new("a tale is believed, or not"))
+            }
+            [Change::Set(_), Change::Set(v)] if talk::told_of(fact_type) => Ok(Resolved::Write(*v)),
             _ => Err(ResolveError::new("two competing beliefs about one thing")),
         }
     }
 
     fn validate_many(&self, fact_type: FactType, values: &[Value]) -> Result<(), ValidationError> {
-        let sets = fact_type == schema::IN_SIGHT || fact_type == schema::MADE_OF;
+        let sets = fact_type == schema::IN_SIGHT
+            || fact_type == schema::IN_EARSHOT
+            || fact_type == schema::MADE_OF;
         if sets && values.iter().any(|v| !matches!(v, Value::Entity(_))) {
             return Err(ValidationError::new("one watches things, not numbers"));
         }
