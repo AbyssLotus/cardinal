@@ -1,0 +1,408 @@
+//! Tales: what a mind believes someone did (Vol. II Ch. 4; Amendment A-59).
+//!
+//! Physical Reality says what a body did — took a thing up, struck, mended — and no more. What that
+//! *was*, only someone can say: taking a lamp is a theft to one who believes it is Alice's, and
+//! nothing at all to one who does not. So each mind that sees it judges by what it already believes,
+//! rightly or wrongly, and has a tale of it: who did what, to whom, and with what.
+//!
+//! Those who saw the same thing the same way share one tale. A tale is remembered longer by those it
+//! concerns, and when no one is left who believes it, it is gone.
+
+use crate::schema::{
+    ECON_OWNER, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE,
+    PHYS_MOBILE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
+};
+use kernel::fact::{Cause, FactKey, FactType, SystemId};
+use kernel::identity::EntityId;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::time::{SimClock, Step};
+use kernel::value::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+kernel::world_rules! {
+    /// What is remembered of what people do (Amendment A-59). Without these, no one takes note.
+    pub struct TaleRules in "rules.tales" {
+        /// For how many hours more of the same, by the same, to the same, is the same deed.
+        same_hours,
+        /// How many days a tale is remembered by one it does not concern.
+        remember_days,
+        /// How many days, by one who did it or had it done to them.
+        concern_days,
+    }
+}
+
+/// [`TALE_KIND`]: took what is another's.
+pub const TOOK: i64 = 1;
+/// [`TALE_KIND`]: gave another something.
+pub const GAVE: i64 = 2;
+/// [`TALE_KIND`]: struck another.
+pub const STRUCK: i64 = 3;
+/// [`TALE_KIND`]: mended what is another's.
+pub const MENDED: i64 = 4;
+/// [`TALE_KIND`]: set fire to what is another's.
+pub const BURNED: i64 = 5;
+/// [`TALE_KIND`]: struck at what is another's.
+pub const BROKE: i64 = 6;
+/// [`TALE_KIND`]: killed another.
+pub const KILLED: i64 = 7;
+/// [`TALE_KIND`]: someone died; no one is known to have done it.
+pub const DIED: i64 = 8;
+
+/// As sure as one is of what one saw.
+pub const SURE: i64 = 10_000;
+
+// `DID` codes — Physical Reality's.
+const DID_TAKE: i64 = 1;
+const DID_GIVE: i64 = 2;
+const DID_STRIKE: i64 = 3;
+const DID_MEND: i64 = 4;
+const DID_LIGHT: i64 = 5;
+
+const HOUR_MS: u64 = 3_600_000;
+
+fn entity(view: &dyn CommittedView, key: FactKey) -> Option<EntityId> {
+    match view.read(key)?.value {
+        Value::Entity(e) => Some(e),
+        _ => None,
+    }
+}
+
+fn int(view: &dyn CommittedView, key: FactKey) -> Option<i64> {
+    view.read(key).and_then(|f| f.value.as_int())
+}
+
+/// What a tale says: what was done, by whom, to whom, and with or to what thing.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub struct Account {
+    /// One of the kinds above.
+    pub kind: i64,
+    /// Who did it, if anyone is known to have.
+    pub by: Option<EntityId>,
+    /// To whom.
+    pub to: EntityId,
+    /// The thing it was done with or to, if there was one.
+    pub of: Option<EntityId>,
+}
+
+/// The tale already told of `what`, within `ms` of now, if there is one.
+pub fn known(
+    view: &dyn CommittedView,
+    clock: SimClock,
+    what: &Account,
+    ms: u64,
+) -> Option<EntityId> {
+    let now = clock.ms_at(view.tick());
+    view.holding(TALE_TO, Value::Entity(what.to))
+        .into_iter()
+        .filter(|t| int(view, FactKey::new(*t, TALE_KIND)) == Some(what.kind))
+        .filter(|t| entity(view, FactKey::new(*t, TALE_BY)) == what.by)
+        .rfind(|t| {
+            let when = int(view, FactKey::new(*t, TALE_WHEN)).unwrap_or(0).max(0) as u64;
+            now.saturating_sub(when) < ms
+        })
+}
+
+/// The facts of a new tale of `what`, done at `ms`.
+pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
+    let mut facts = vec![
+        (TALE_KIND, Value::Int(what.kind)),
+        (TALE_TO, Value::Entity(what.to)),
+        (TALE_WHEN, Value::Int(ms as i64)),
+    ];
+    facts.extend(what.by.map(|by| (TALE_BY, Value::Entity(by))));
+    facts.extend(what.of.map(|of| (TALE_OF, Value::Entity(of))));
+    facts
+}
+
+const WITNESS_READS: &[FactType] = &[
+    PHYS_DID,
+    PHYS_DID_TO,
+    PHYS_MOBILE,
+    PHYS_KEPT_FIRE,
+    IN_SIGHT,
+    OWNER,
+    ECON_OWNER,
+    LIVING_HEALTH,
+    FELT_HEALTH,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
+];
+const TALE_WRITES: &[FactType] = &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
+
+/// Everyone who sees a deed, and whoever did it, has a tale of it (Amendment A-59).
+pub struct Witness {
+    clock: SimClock,
+    step: Step,
+    rules: TaleRules,
+}
+
+impl Witness {
+    /// Take note of deeds by `rules`, and of the dead as often as `step` says.
+    pub const fn new(clock: SimClock, step: Step, rules: TaleRules) -> Self {
+        Self { clock, step, rules }
+    }
+
+    /// What `mind` makes of `doer` having done `did` to `to`: whose it believes the thing is.
+    fn makes_of(
+        view: &dyn CommittedView,
+        mind: EntityId,
+        doer: EntityId,
+        did: i64,
+        to: EntityId,
+    ) -> Option<Account> {
+        let person =
+            view.read(FactKey::new(to, PHYS_MOBILE)).map(|f| f.value) == Some(Value::Bool(true));
+        let (whom, of) = if person {
+            (to, None)
+        } else {
+            // One's own things one knows, seen or not.
+            let owner = entity(view, FactKey::pair(mind, OWNER, to)).or_else(|| {
+                entity(view, FactKey::new(to, ECON_OWNER)).filter(|o| *o == mind || mind == doer)
+            })?;
+            (owner, Some(to))
+        };
+        if whom == doer {
+            return None;
+        }
+        let kind = match (did, person) {
+            (DID_TAKE, false) => TOOK,
+            (DID_GIVE, true) => GAVE,
+            (DID_STRIKE, true) => STRUCK,
+            (DID_STRIKE, false) => BROKE,
+            (DID_MEND, false) => MENDED,
+            // Lighting a hearth is a kindness, if anything.
+            (DID_LIGHT, false)
+                if view.read(FactKey::new(to, PHYS_KEPT_FIRE)).map(|f| f.value)
+                    != Some(Value::Bool(true)) =>
+            {
+                BURNED
+            }
+            _ => return None,
+        };
+        Some(Account {
+            kind,
+            by: Some(doer),
+            to: whom,
+            of,
+        })
+    }
+
+    /// Whom `mind` believes to have struck `dead` not long before they died.
+    fn blames(&self, view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> Option<EntityId> {
+        let now = self.clock.ms_at(view.tick());
+        view.holding(TALE_TO, Value::Entity(dead))
+            .into_iter()
+            .filter(|t| int(view, FactKey::new(*t, TALE_KIND)) == Some(STRUCK))
+            .filter(|t| view.read(FactKey::pair(mind, TALE, *t)).is_some())
+            .filter(|t| {
+                let when = int(view, FactKey::new(*t, TALE_WHEN)).unwrap_or(0).max(0) as u64;
+                now.saturating_sub(when) < self.rules.same_hours.max(0) as u64 * HOUR_MS
+            })
+            .filter_map(|t| entity(view, FactKey::new(t, TALE_BY)))
+            .last()
+    }
+}
+
+impl System for Witness {
+    fn id(&self) -> SystemId {
+        SystemId::new("information.witness")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        WITNESS_READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        TALE_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let basis = ctx.basis_tick();
+        let same = self.rules.same_hours.max(0) as u64 * HOUR_MS;
+        // Each account, who has it, and what it follows from.
+        let mut accounts: BTreeMap<Account, (Vec<EntityId>, FactKey, u64)> = BTreeMap::new();
+        let doers = match basis {
+            0 => None,
+            b => view.changed_since(PHYS_DID, b - 1),
+        }
+        .unwrap_or_else(|| view.entities_with(PHYS_DID));
+        for doer in doers {
+            let deed = FactKey::new(doer, PHYS_DID);
+            let Some(did) = view.read(deed).filter(|f| f.provenance.tick == basis) else {
+                continue;
+            };
+            let (Some(did), Some(to)) = (
+                did.value.as_int(),
+                entity(view, FactKey::new(doer, PHYS_DID_TO)),
+            ) else {
+                continue;
+            };
+            let mut minds: BTreeSet<EntityId> = view
+                .holding(IN_SIGHT, Value::Entity(doer))
+                .into_iter()
+                .collect();
+            minds.insert(doer);
+            for mind in minds {
+                if let Some(account) = Self::makes_of(view, mind, doer, did, to) {
+                    accounts
+                        .entry(account)
+                        .or_insert_with(|| (Vec::new(), deed, same))
+                        .0
+                        .push(mind);
+                }
+            }
+        }
+        // The dead, as they are found.
+        if ctx.tick() % self.step.period_ticks.max(1) == 0 {
+            for dead in view.holding(LIVING_HEALTH, Value::Int(0)) {
+                for mind in view.holding(IN_SIGHT, Value::Entity(dead)) {
+                    let by = self.blames(view, mind, dead);
+                    let account = Account {
+                        kind: if by.is_some() { KILLED } else { DIED },
+                        by,
+                        to: dead,
+                        of: None,
+                    };
+                    accounts
+                        .entry(account)
+                        .or_insert_with(|| {
+                            (Vec::new(), FactKey::new(dead, LIVING_HEALTH), u64::MAX)
+                        })
+                        .0
+                        .push(mind);
+                }
+            }
+        }
+        let now = self.clock.ms_at(view.tick());
+        let mut out = Vec::new();
+        for (account, (minds, follows, within)) in accounts {
+            let known = known(view, self.clock, &account, within);
+            let minds: Vec<EntityId> = minds
+                .into_iter()
+                .filter(|m| known.map_or(true, |t| !sure_of(view, *m, t)))
+                .collect();
+            if minds.is_empty() {
+                continue;
+            }
+            let mut push = |key: FactKey, change: Change, why: &'static str, from: FactKey| {
+                out.push(
+                    Proposal::new(self.id(), key, basis, change, Cause::new(why)).because(from),
+                );
+            };
+            let tale = known.unwrap_or_else(|| {
+                let tale = ctx.new_entity();
+                for (fact, value) in facts_of(&account, now) {
+                    push(
+                        FactKey::new(tale, fact),
+                        Change::Set(value),
+                        "seen",
+                        follows,
+                    );
+                }
+                tale
+            });
+            for mind in minds {
+                let why = if account.by == Some(mind) {
+                    "did_it"
+                } else {
+                    "saw_it"
+                };
+                let believed = Value::Vec3([SURE, mind.raw() as i64, 0]);
+                push(
+                    FactKey::pair(mind, TALE, tale),
+                    Change::Set(believed),
+                    why,
+                    follows,
+                );
+            }
+        }
+        out
+    }
+}
+
+/// Whether `mind` is already as sure of `tale` as one can be.
+fn sure_of(view: &dyn CommittedView, mind: EntityId, tale: EntityId) -> bool {
+    view.read(FactKey::pair(mind, TALE, tale))
+        .and_then(|f| f.value.as_vec3())
+        .is_some_and(|[sure, _, _]| sure >= SURE)
+}
+
+const FADE_READS: &[FactType] = &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
+
+/// Tales are let go of (Amendment A-59): sooner by those they do not concern; and one that no one
+/// believes any more is gone.
+pub struct Oblivion {
+    clock: SimClock,
+    step: Step,
+    rules: TaleRules,
+}
+
+impl Oblivion {
+    /// Let go of tales by `rules`, looking as often as `step` says.
+    pub const fn new(clock: SimClock, step: Step, rules: TaleRules) -> Self {
+        Self { clock, step, rules }
+    }
+}
+
+impl System for Oblivion {
+    fn id(&self) -> SystemId {
+        SystemId::new("information.oblivion")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        FADE_READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        TALE_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        self.step.cadence()
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let now = self.clock.ms_at(view.tick());
+        let mut out = Vec::new();
+        let mut push = |key: FactKey, change: Change| {
+            out.push(Proposal::new(
+                self.id(),
+                key,
+                ctx.basis_tick(),
+                change,
+                Cause::new("forgotten"),
+            ));
+        };
+        let mut believed: BTreeSet<EntityId> = BTreeSet::new();
+        for mind in view.entities_with(TALE) {
+            for (tale, f) in view.read_about(mind, TALE) {
+                let concerns = [TALE_BY, TALE_TO]
+                    .iter()
+                    .any(|fact| entity(view, FactKey::new(tale, *fact)) == Some(mind));
+                let days = if concerns {
+                    self.rules.concern_days
+                } else {
+                    self.rules.remember_days
+                };
+                let held = now.saturating_sub(self.clock.ms_at(f.provenance.tick));
+                if held >= days.max(0) as u64 * 24 * HOUR_MS {
+                    push(FactKey::pair(mind, TALE, tale), Change::Tombstone);
+                } else {
+                    believed.insert(tale);
+                }
+            }
+        }
+        for tale in view.entities_with(TALE_KIND) {
+            if believed.contains(&tale) {
+                continue;
+            }
+            for fact in [TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN] {
+                if view.read(FactKey::new(tale, fact)).is_some() {
+                    push(FactKey::new(tale, fact), Change::Retire);
+                }
+            }
+        }
+        out
+    }
+}

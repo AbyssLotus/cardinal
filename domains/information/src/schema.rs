@@ -170,8 +170,58 @@ pub const PHYS_TOOL_QUALITY: FactType = FactType::new("physical.material.tool_qu
 /// not a piece to carry off and use. A fact about a pair, written only for what is one.
 pub const FIXTURE: FactType = FactType::new("info.belief.fixture");
 
+/// How angry a mind feels with someone (Amendment A-60): a fact about a pair, a level (A-20).
+pub const FELT_ANGER: FactType = FactType::new("info.self.anger");
+/// How grateful it feels to someone.
+pub const FELT_GRATITUDE: FactType = FactType::new("info.self.gratitude");
+/// How guilty it feels over someone.
+pub const FELT_GUILT: FactType = FactType::new("info.self.guilt");
+/// How it grieves for someone.
+pub const FELT_GRIEF: FactType = FactType::new("info.self.grief");
+/// How proud it feels.
+pub const FELT_PRIDE: FactType = FactType::new("info.self.pride");
+/// Each feeling about someone, as Living Systems has it, and as the mind knows it.
+pub const FEELINGS: &[(FactType, FactType)] = &[
+    (FactType::new("living.feeling.anger"), FELT_ANGER),
+    (FactType::new("living.feeling.gratitude"), FELT_GRATITUDE),
+    (FactType::new("living.feeling.guilt"), FELT_GUILT),
+    (FactType::new("living.feeling.grief"), FELT_GRIEF),
+];
+/// How proud a mind is — **Living Systems'**.
+pub const LIVING_PRIDE: FactType = FactType::new("living.feeling.pride");
+
+/// A tale a mind believes (Amendment A-59): a fact about the pair (mind, tale), `[how sure, whom it
+/// has it from, 0]` — sure in hundredths of a percent, and from itself, if it saw or did it.
+pub const TALE: FactType = FactType::new("info.belief.tale");
+/// What a tale says was done: one of the kinds in [`crate::tales`]. A tale is a thing of its own, the
+/// same for all who believe it. A mind knows what it says only if it believes it.
+pub const TALE_KIND: FactType = FactType::new("info.tale.kind");
+/// Who did it, in the tale.
+pub const TALE_BY: FactType = FactType::new("info.tale.by");
+/// To whom it was done, in the tale: whom it struck, whose thing it was.
+pub const TALE_TO: FactType = FactType::new("info.tale.to");
+/// The thing it was done to, in the tale.
+pub const TALE_OF: FactType = FactType::new("info.tale.of");
+/// When, in the tale: milliseconds of world time.
+pub const TALE_WHEN: FactType = FactType::new("info.tale.when");
+/// What a body last did to someone or to what is someone's — **Physical Reality's** (A-59).
+pub const PHYS_DID: FactType = FactType::new("physical.body.did");
+/// To whom, or to what — **Physical Reality's**.
+pub const PHYS_DID_TO: FactType = FactType::new("physical.body.did_to");
+
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
+    FELT_ANGER,
+    FELT_GRATITUDE,
+    FELT_GUILT,
+    FELT_GRIEF,
+    FELT_PRIDE,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
     FELT_RESTLESSNESS,
     FELT_HEAT,
     FELT_HEAT_FROM,

@@ -117,6 +117,10 @@ pub const IMPACT: FactType = FactType::new("physical.body.impact");
 
 /// The tick of the last impact this domain has judged, so each strikes once.
 pub const IMPACT_JUDGED: FactType = FactType::new("living.vital.impact_judged");
+/// How hard blows landed on a body — **Physical Reality's** (Amendment A-59).
+pub const BLOW: FactType = FactType::new("physical.body.blow");
+/// The tick of the last blows judged (Amendment A-59).
+pub const BLOW_JUDGED: FactType = FactType::new("living.vital.blow_judged");
 
 /// How much heat from fire a body is taking — **Physical Reality's** report (Amendment A-28),
 /// consumed by id to judge burns (Appendix A, Ruling 9).
@@ -158,6 +162,32 @@ pub const WETNESS: FactType = FactType::new("physical.body.wetness");
 /// Absolute zero in centidegrees Celsius (−273.15 °C) — the floor below which body heat is
 /// physically meaningless. The Validate stage rejects any resolved body heat beneath it.
 pub const BODY_HEAT_FLOOR_CENTI_C: i64 = -27315;
+
+/// How angry a mind is with someone (Amendment A-60): a fact about a pair, a level (A-20).
+pub const ANGER: FactType = FactType::new("living.feeling.anger");
+/// How grateful a mind is to someone: a fact about a pair, a level.
+pub const GRATITUDE: FactType = FactType::new("living.feeling.gratitude");
+/// How guilty a mind feels over someone it has wronged: a fact about a pair, a level.
+pub const GUILT: FactType = FactType::new("living.feeling.guilt");
+/// How a mind grieves for someone dead: a fact about a pair, a level.
+pub const GRIEF: FactType = FactType::new("living.feeling.grief");
+/// How proud a mind is of the good it has done: a level.
+pub const PRIDE: FactType = FactType::new("living.feeling.pride");
+/// What a mind feels about what people did (Amendment A-60).
+pub const FEELINGS: &[FactType] = &[ANGER, GRATITUDE, GUILT, GRIEF, PRIDE];
+
+/// A tale a mind believes — **the information layer's** (Amendment A-59).
+pub const TALE: FactType = FactType::new("info.belief.tale");
+/// What a tale says was done — **the information layer's**.
+pub const TALE_KIND: FactType = FactType::new("info.tale.kind");
+/// Who did it, in a tale — **the information layer's**.
+pub const TALE_BY: FactType = FactType::new("info.tale.by");
+/// To whom, in a tale — **the information layer's**.
+pub const TALE_TO: FactType = FactType::new("info.tale.to");
+/// How fond a mind is of another — **the information layer's**.
+pub const AFFECTION: FactType = FactType::new("info.affection");
+/// How much each motive matters to a mind — **its own**.
+pub const MOTIVE: FactType = FactType::new("mind.motive");
 
 /// Every fact type of needs that arise and their kinds (Amendment A-11).
 pub const NEED_FACTS: &[FactType] = &[

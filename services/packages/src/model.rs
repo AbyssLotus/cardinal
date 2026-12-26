@@ -22,6 +22,14 @@ pub struct WorldPackage {
     pub information_rules: Option<InformationRules>,
     /// How minds forget (Amendment A-54). Absent, they never do.
     pub memory_rules: Option<information::MemoryRules>,
+    /// What is remembered of what people do (Amendment A-59).
+    pub tale_rules: Option<information::tales::TaleRules>,
+    /// What a blow does to a body (Amendment A-59).
+    pub blow_rules: Option<living::systems::BlowRules>,
+    /// How the world regards what people do to one another (Amendment A-60).
+    pub norms: Option<living::feelings::Norms>,
+    /// How feelings fade, and how far one feels for others (Amendment A-60).
+    pub feeling_rules: Option<living::feelings::FeelingRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.

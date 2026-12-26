@@ -15,6 +15,7 @@ pub mod forget;
 pub mod schema;
 pub mod seam;
 pub mod systems;
+pub mod tales;
 
 use kernel::domain::{Domain, ResolveError, Resolved, ValidationError};
 use kernel::fact::{Cardinality, FactType};
@@ -48,6 +49,8 @@ pub struct InformationConfig {
     pub need_resolution: i64,
     /// How minds forget (Amendment A-54), if they do.
     pub memory: Option<MemoryRules>,
+    /// What is remembered of what people do (Amendment A-59), if anything is.
+    pub tales: Option<tales::TaleRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
     pub affection_step_seconds: u64,
     /// Fondness gained per hour in another's sight, at full compatibility, in hundredths of a
@@ -119,6 +122,13 @@ impl Domain for InformationDomain {
                 c.clock.step(step.saturating_mul(1000)),
                 m.remember_days,
             )));
+        }
+        // What people see one another do (Amendment A-59).
+        if let Some(rules) = c.tales {
+            let seeing = c.clock.step(c.perception_step_seconds.saturating_mul(1000));
+            systems.push(Box::new(tales::Witness::new(c.clock, seeing, rules)));
+            let hourly = c.clock.step(3_600_000);
+            systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
         }
         // What residents crossing into the scene know (Amendment A-24).
         if c.residents {

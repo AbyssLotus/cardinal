@@ -14,9 +14,13 @@ use crate::model::{
     TravelSpec, WaterSpec, WorldPackage,
 };
 use crate::version::{EngineReq, Version};
+use information::tales::TaleRules;
 use information::MemoryRules;
 use kernel::rules::{RuleError, Table};
+use living::feelings::FeelingRules;
+use living::feelings::Norms;
 use living::purpose::PurposeRules;
+use living::systems::BlowRules;
 use minds::SafetyRules;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -51,6 +55,10 @@ const RULE_TABLES: &[&str] = &[
     MemoryRules::SECTION,
     SafetyRules::SECTION,
     PurposeRules::SECTION,
+    FeelingRules::SECTION,
+    Norms::SECTION,
+    BlowRules::SECTION,
+    TaleRules::SECTION,
 ];
 
 impl fmt::Display for ParseError {
@@ -1526,6 +1534,16 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let memory_rules = table(MemoryRules::SECTION)
         .map(MemoryRules::from_table)
         .transpose()?;
+    let tale_rules = table(TaleRules::SECTION)
+        .map(TaleRules::from_table)
+        .transpose()?;
+    let blow_rules = table(BlowRules::SECTION)
+        .map(BlowRules::from_table)
+        .transpose()?;
+    let norms = table(Norms::SECTION).map(Norms::from_table).transpose()?;
+    let feeling_rules = table(FeelingRules::SECTION)
+        .map(FeelingRules::from_table)
+        .transpose()?;
     let purpose_rules = table(PurposeRules::SECTION)
         .map(PurposeRules::from_table)
         .transpose()?;
@@ -1542,6 +1560,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         memory_rules,
         safety_rules,
         purpose_rules,
+        feeling_rules,
+        norms,
+        blow_rules,
+        tale_rules,
         names: crate::names::Names::new(
             names,
             pieces,

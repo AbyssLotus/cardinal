@@ -53,6 +53,7 @@ something Ashford lacks grows Ashford.
 | `memory.rs` | the same world on any number of workers (A-53); nothing left of what is used up, minds that forget what no longer matters, and a city that stops growing (A-54) |
 | `history.rs` | every change names what it followed from, and a death walks back to its cause (A-55); names, sentences, and a telling that is the same every time and changes nothing (A-56) |
 | `safety.rs` | backing away from a fire, getting out of a burning house, and danger remembered (A-57) |
+| `deeds.rs` | theft, blows, gifts and killings, seen for what each witness believes they are, and felt (A-59, A-60) |
 | `purpose.rs` | restlessness without one's craft, and work that draws the more for it (A-58) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:

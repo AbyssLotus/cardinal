@@ -220,6 +220,8 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         burn_harm_per_hour: rules.burn_harm_per_hour,
         smoke_harm_per_hour: rules.smoke_harm_per_hour,
         purpose: package.purpose_rules,
+        feelings: package.norms.zip(package.feeling_rules),
+        blows: package.blow_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
             wet: rules.wet_chill_percent,
@@ -337,6 +339,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         warmth_resolution_centi_c: rules.warmth_resolution_centi_c,
         need_resolution: rules.need_resolution,
         memory: package.memory_rules,
+        tales: package.tale_rules,
         affection_step_seconds: rules.affection_step_seconds,
         affection_per_hour: rules.affection_per_hour,
         affection_fade_per_day: rules.affection_fade_per_day,

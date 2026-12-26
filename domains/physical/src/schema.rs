@@ -466,6 +466,28 @@ pub const ACT_MEND: FactType = FactType::new("physical.act.mend");
 /// whoever judges what it does to a body.
 pub const IMPACT: FactType = FactType::new("physical.body.impact");
 
+/// How hard blows landed on a body the last time any did (Amendment A-59), in the units of hardness,
+/// all of a tick's together. Living Systems judges what they do to it.
+pub const BLOW: FactType = FactType::new("physical.body.blow");
+
+/// What a body last did to someone, or to what is someone's (Amendment A-59): one of the `DID_*`
+/// codes, written each time it does. Who thinks what of it is for those who see it.
+pub const DID: FactType = FactType::new("physical.body.did");
+
+/// To whom, or to what, a body did what [`DID`] says.
+pub const DID_TO: FactType = FactType::new("physical.body.did_to");
+
+/// [`DID`]: took the thing up.
+pub const DID_TAKE: i64 = 1;
+/// [`DID`]: put something into the hands of the body.
+pub const DID_GIVE: i64 = 2;
+/// [`DID`]: struck the body or the thing.
+pub const DID_STRIKE: i64 = 3;
+/// [`DID`]: mended the thing.
+pub const DID_MEND: i64 = 4;
+/// [`DID`]: set the thing alight.
+pub const DID_LIGHT: i64 = 5;
+
 /// A decider's intent that a body strike a thing (Amendment A-27): an entity reference. Carried out
 /// only within reach, on a thing made of something with a known weight; a blow no harder than the
 /// thing's weakest material leaves no mark and is refused. Cleared either way.

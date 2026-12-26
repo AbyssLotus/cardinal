@@ -29,6 +29,16 @@ use std::collections::BTreeSet;
 const PERCEPTION_READS: &[FactType] = &[
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::LIVING_RESTLESSNESS,
+    crate::schema::LIVING_PRIDE,
+    crate::schema::FEELINGS[0].0,
+    crate::schema::FEELINGS[1].0,
+    crate::schema::FEELINGS[2].0,
+    crate::schema::FEELINGS[3].0,
+    crate::schema::FELT_ANGER,
+    crate::schema::FELT_GRATITUDE,
+    crate::schema::FELT_GUILT,
+    crate::schema::FELT_GRIEF,
+    crate::schema::FELT_PRIDE,
     crate::schema::FELT_HEAT,
     crate::schema::FELT_HEAT_FROM,
     crate::schema::PERIL_OF,
@@ -117,6 +127,11 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::FELT_ANGER,
+    crate::schema::FELT_GRATITUDE,
+    crate::schema::FELT_GUILT,
+    crate::schema::FELT_GRIEF,
+    crate::schema::FELT_PRIDE,
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::FELT_HEAT,
     crate::schema::FELT_HEAT_FROM,
@@ -224,6 +239,7 @@ const FELT_OF: &[(FactType, FactType)] = &[
         crate::schema::FELT_RESTLESSNESS,
         crate::schema::LIVING_RESTLESSNESS,
     ),
+    (crate::schema::FELT_PRIDE, crate::schema::LIVING_PRIDE),
     (FELT_BODY_HEAT, LIVING_BODY_HEAT),
     (WORK_ROLE, SOC_ROLE),
     (GOING_TO, PHYS_TRAVEL_TO),
@@ -256,6 +272,16 @@ fn about_fact(belief: FactKey) -> Option<FactKey> {
     };
     match belief.about {
         None => of(FELT_OF).map(|fact| FactKey::new(belief.entity, fact)),
+        Some(whom)
+            if crate::schema::FEELINGS
+                .iter()
+                .any(|(_, m)| *m == belief.fact_type) =>
+        {
+            crate::schema::FEELINGS
+                .iter()
+                .find(|(_, mine)| *mine == belief.fact_type)
+                .map(|(theirs, _)| FactKey::pair(belief.entity, *theirs, whom))
+        }
         Some(object) if belief.fact_type == FELT_NEED => {
             Some(FactKey::pair(belief.entity, LIVING_NEED, object))
         }
@@ -390,9 +416,24 @@ impl Perception {
                 crate::schema::LIVING_RESTLESSNESS,
                 crate::schema::FELT_RESTLESSNESS,
             ),
+            (crate::schema::LIVING_PRIDE, crate::schema::FELT_PRIDE),
         ] {
             let level = value(view, FactKey::new(mind, body));
             self.mirror(view, ctx, out, FactKey::new(mind, felt), level, "felt");
+        }
+        // What it feels about people (Amendment A-60): each a level, copied when it changes.
+        for (theirs, mine) in crate::schema::FEELINGS {
+            let felt = view.read_about(mind, *theirs);
+            for (about, level) in &felt {
+                let key = FactKey::pair(mind, *mine, *about);
+                self.mirror(view, ctx, out, key, Some(level.value), "felt");
+            }
+            for (about, _) in view.read_about(mind, *mine) {
+                if !felt.iter().any(|(a, _)| *a == about) {
+                    let key = FactKey::pair(mind, *mine, about);
+                    out.push(self.propose(ctx, key, Change::Tombstone, "faded"));
+                }
+            }
         }
         // Needs that arose (Amendment A-11): how strongly, and how they are met — and letting go
         // of those that are gone.

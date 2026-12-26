@@ -16,12 +16,16 @@ use kernel::identity::EntityId;
 use kernel::proposal::Change;
 use kernel::store::RealityStore;
 use kernel::value::Value;
-use lines::{Line, Weight, IGNORED, LINES};
+use lines::{Line, Weight, DEEDS, IGNORED, LINES};
 use observe::{Event, History, Notice};
 use packages::Names;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 const MADE_OF: FactType = FactType::new("physical.material.made_of");
+const TALE_KIND: FactType = FactType::new("info.tale.kind");
+const TALE_BY: FactType = FactType::new("info.tale.by");
+const TALE_TO: FactType = FactType::new("info.tale.to");
+const TALE_OF: FactType = FactType::new("info.tale.of");
 const PIT: FactType = FactType::new("physical.space.pit");
 
 /// The line for each fact and cause.
@@ -74,6 +78,15 @@ impl Notice for Notable {
     }
 }
 
+/// What a tale says.
+#[derive(Clone, Copy, Default, Debug)]
+struct Tale {
+    kind: i64,
+    by: Option<EntityId>,
+    to: Option<EntityId>,
+    of: Option<EntityId>,
+}
+
 /// Tells what happens in a world, and why.
 #[derive(Debug)]
 pub struct Narrator {
@@ -81,6 +94,8 @@ pub struct Narrator {
     /// What each thing is made of, remembered past its end.
     made_of: BTreeMap<EntityId, EntityId>,
     pits: BTreeSet<EntityId>,
+    /// What each tale says, remembered past its end (Amendment A-59): kind, by, to, of.
+    tales: BTreeMap<EntityId, Tale>,
     notable: Notable,
     tick_ms: u64,
 }
@@ -100,6 +115,7 @@ impl Narrator {
             names,
             made_of,
             pits: BTreeSet::new(),
+            tales: BTreeMap::new(),
             notable: Notable::new(least, 86_400_000 / tick_ms.max(1)),
             tick_ms,
         }
@@ -121,6 +137,19 @@ impl Narrator {
             if entry.fact_type() == PIT {
                 self.pits.insert(entry.subject());
             }
+            if let Change::Set(value) = entry.change() {
+                let fact = entry.fact_type();
+                if [TALE_KIND, TALE_BY, TALE_TO, TALE_OF].contains(&fact) {
+                    let tale = self.tales.entry(entry.subject()).or_default();
+                    match value {
+                        Value::Int(kind) => tale.kind = kind,
+                        Value::Entity(e) if fact == TALE_BY => tale.by = Some(e),
+                        Value::Entity(e) if fact == TALE_TO => tale.to = Some(e),
+                        Value::Entity(e) => tale.of = Some(e),
+                        Value::Bool(_) | Value::Vec3(_) => {}
+                    }
+                }
+            }
         }
     }
 
@@ -132,10 +161,30 @@ impl Narrator {
         if self.pits.contains(&who) {
             return "a pit".to_string();
         }
+        if let Some(tale) = self.tales.get(&who) {
+            return self.tell(tale);
+        }
         self.made_of
             .get(&who)
             .and_then(|m| self.names.piece(*m))
             .unwrap_or_else(|| format!("#{}", who.raw()))
+    }
+
+    /// What a tale says (Amendment A-59).
+    fn tell(&self, tale: &Tale) -> String {
+        let name = |e: Option<EntityId>| e.map_or("someone".to_string(), |e| self.name(e));
+        let (by, to) = (name(tale.by), name(tale.to));
+        let theirs = match tale.of {
+            Some(of) => format!("{to}'s {}", self.name(of).trim_start_matches("the ")),
+            None => format!("something of {to}'s"),
+        };
+        match DEEDS.iter().find(|(kind, _)| *kind == tale.kind) {
+            Some((_, say)) => say
+                .replace("{by}", &by)
+                .replace("{to}", &to)
+                .replace("{theirs}", &theirs),
+            None => format!("{by} did something to {to}"),
+        }
     }
 
     /// When a tick is: the day, from one, and the hour.

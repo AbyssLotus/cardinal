@@ -67,10 +67,53 @@ const INTEGRITY: &str = "physical.body.integrity";
 const BURNING: &str = "physical.fire.burning";
 const BROKEN: &str = "physical.body.broken";
 
+/// What was done, by the kind of a tale (Amendment A-59): `{by}` whom, to `{to}`, or to something of
+/// theirs.
+pub const DEEDS: &[(i64, &str)] = &[
+    (1, "{by} took {theirs}"),
+    (2, "{by} gave something to {to}"),
+    (3, "{by} struck {to}"),
+    (4, "{by} mended {theirs}"),
+    (5, "{by} set fire to {theirs}"),
+    (6, "{by} struck at {theirs}"),
+    (7, "{by} killed {to}"),
+    (8, "{to} was dead"),
+];
+
 /// Every sentence.
 pub const LINES: &[Line] = &[
     // Bodies.
     line(Great, HEALTH, "died_of_burns", "{s} died in the fire"),
+    line(Great, HEALTH, "died_of_blows", "{s} was beaten to death"),
+    line(Reason, HEALTH, "blows", "{s} was hurt"),
+    line(Reason, "physical.body.blow", "", "{s} was struck"),
+    // What people do to one another (Amendment A-59).
+    line(Telling, "info.tale.kind", "", "{s}"),
+    once(line(
+        Telling,
+        "living.feeling.anger",
+        "came_to_know",
+        "{s} was angry with {a}",
+    )),
+    once(line(
+        Telling,
+        "living.feeling.gratitude",
+        "came_to_know",
+        "{s} was grateful to {a}",
+    )),
+    once(line(
+        Telling,
+        "living.feeling.guilt",
+        "came_to_know",
+        "{s} felt guilty about {a}",
+    )),
+    once(line(
+        Telling,
+        "living.feeling.grief",
+        "came_to_know",
+        "{s} grieved for {a}",
+    )),
+    line(Reason, "info.belief.tale", "saw_it", "{s} saw that {a}"),
     line(Great, HEALTH, "died_of_a_fall", "{s} was killed by a fall"),
     line(Great, HEALTH, "died_of_cold", "{s} froze to death"),
     line(Great, HEALTH, "died_of_hunger", "{s} starved to death"),

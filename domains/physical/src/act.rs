@@ -127,6 +127,9 @@ const ACT_WRITES: &[FactType] = &[
     ACT_PUSH,
     ACT_MEND,
     IMPACT,
+    crate::schema::BLOW,
+    crate::schema::DID,
+    crate::schema::DID_TO,
     WHOLE_SHAPE,
     ACT_IGNITE,
     BURNING,
@@ -183,6 +186,11 @@ const ACT_WRITES: &[FactType] = &[
 ///   becomes its wreckage — flat, not solid, not opaque — and what it held spills where it stood;
 ///   a walled place becomes a ruin, its walls down and its doors broken open; a door breaks open,
 ///   both faces. Things spilling this tick cannot also be taken, dropped, or eaten in it.
+///
+/// And what is done between bodies (Amendment A-59): a blow lands on a body too, and what one puts
+/// into another's hands is theirs to hold, if they have room for it. What a body does to another, or
+/// to what is someone's, is reported ([`DID`](crate::schema::DID)), for those who see it to make of it
+/// what they will.
 pub struct Act {
     reach_cm: i64,
     carry_limit_g: i64,
@@ -698,6 +706,27 @@ impl Act {
         Some(damage.clamp(1, PERCENT_FULL as i128) as i64)
     }
 
+    /// How hard a blow by `body` lands on another body, `target` (Amendment A-59); `None` if it is
+    /// not one, or out of reach.
+    fn blow_on_body(
+        &self,
+        view: &dyn CommittedView,
+        body: EntityId,
+        target: EntityId,
+    ) -> Option<i64> {
+        let hits = target != body
+            && is_true(view, target, MOBILE)
+            && self.within_reach(view, body, target);
+        hits.then(|| self.blow_strength(view, body))
+            .filter(|b| *b > 0)
+    }
+
+    /// Whether `thing` is someone's (Amendment A-19).
+    fn is_owned(view: &dyn CommittedView, thing: EntityId) -> bool {
+        view.read(FactKey::new(thing, crate::schema::OWNER))
+            .is_some()
+    }
+
     /// The entities to break this tick: everything whose integrity has reached nothing and is not
     /// yet broken — looked for among what changed, when the store can say.
     fn breaking(view: &dyn CommittedView, basis: u64) -> Vec<EntityId> {
@@ -851,6 +880,10 @@ impl System for Act {
         // Door faces already set this tick, and to what; things already handled this tick.
         let mut doors: BTreeMap<EntityId, bool> = BTreeMap::new();
         let mut handled: std::collections::BTreeSet<EntityId> = Default::default();
+        // Blows landed on bodies this tick, all of a body's together (Amendment A-59).
+        let mut blows: BTreeMap<EntityId, (i64, FactKey)> = BTreeMap::new();
+        // Grams put into each body's hands this tick (Amendment A-59).
+        let mut handed: BTreeMap<EntityId, i64> = BTreeMap::new();
         // Units put into stores this tick, as (store, material): delivered once all else is done.
         let mut stored: Vec<(EntityId, EntityId)> = Vec::new();
 
@@ -1066,6 +1099,8 @@ impl System for Act {
         for body in actors {
             let mut refused: Option<EntityId> = None;
             let mut succeeded = false;
+            // What it did that someone may mind (Amendment A-59): the last thing, if several.
+            let mut did: Option<(i64, EntityId, FactKey)> = None;
             for (fact, open) in [(ACT_OPEN, true), (ACT_CLOSE, false)] {
                 let Some(door) = entity_at(view, body, fact) else {
                     continue;
@@ -1149,6 +1184,10 @@ impl System for Act {
                         Change::Set(Value::Vec3([0, 0, 0])),
                         "taken",
                     );
+                    if Self::is_owned(view, thing) {
+                        let taking = FactKey::new(thing, CONTAINED_IN);
+                        did = Some((crate::schema::DID_TAKE, thing, taking));
+                    }
                     succeeded = true;
                 }
             }
@@ -1166,6 +1205,9 @@ impl System for Act {
                     "considered",
                 );
             }
+            // Into another body's hands (Amendment A-59): within reach, and they have room for it.
+            let hands = into.filter(|b| *b != body && is_true(view, *b, MOBILE));
+            let hands = hands.filter(|b| self.within_reach(view, body, *b));
             let is_store = |e: EntityId| is_true(view, e, crate::schema::RESOURCE_STORE);
             let store = match into {
                 Some(s) if is_store(s) && self.within_reach(view, body, s) => Some(Some(s)),
@@ -1177,6 +1219,25 @@ impl System for Act {
                 let Value::Entity(thing) = asked.value else {
                     continue;
                 };
+                if let Some(other) = hands {
+                    let grams = crate::materials::weight_g(view, thing).unwrap_or(0);
+                    let load = handed.entry(other).or_insert(0);
+                    let room = Self::held_g(view, other) + *load + grams <= self.carry_limit_g;
+                    let held = container_of(view, thing) == Some(body);
+                    if !(room && held && handled.insert(thing)) {
+                        refused = Some(thing);
+                        continue;
+                    }
+                    *load += grams;
+                    let theirs = Change::Set(Value::Entity(other));
+                    push(thing, CONTAINED_IN, theirs, "handed_over");
+                    let at = Change::Set(Value::Vec3([0, 0, 0]));
+                    push(thing, POSITION, at, "handed_over");
+                    let giving = FactKey::new(thing, CONTAINED_IN);
+                    did = Some((crate::schema::DID_GIVE, other, giving));
+                    succeeded = true;
+                    continue;
+                }
                 let Some(store) = store else {
                     refused = into;
                     continue;
@@ -1313,6 +1374,10 @@ impl System for Act {
                             push(target, crate::schema::MEND_MATERIAL, change, "laid_by");
                         }
                         mended = true;
+                        if Self::is_owned(view, target) {
+                            let mending = FactKey::new(target, INTEGRITY);
+                            did = Some((crate::schema::DID_MEND, target, mending));
+                        }
                     }
                 }
                 if mended {
@@ -1338,6 +1403,10 @@ impl System for Act {
                 {
                     let fire = Value::Int(self.ignite_intensity);
                     push(target, BURNING, Change::Set(fire), "set_alight");
+                    if Self::is_owned(view, target) {
+                        let lighting = FactKey::new(target, BURNING);
+                        did = Some((crate::schema::DID_LIGHT, target, lighting));
+                    }
                     succeeded = true;
                 } else {
                     refused = Some(target);
@@ -1347,12 +1416,25 @@ impl System for Act {
             if let Some(target) = entity_at(view, body, ACT_STRIKE) {
                 from.set(Some(FactKey::new(body, ACT_STRIKE)));
                 push(body, ACT_STRIKE, Change::Tombstone, "considered");
-                match self.blow(view, body, target) {
-                    Some(damage) => {
-                        push(target, INTEGRITY, Change::Delta(-damage), "struck");
-                        succeeded = true;
+                if let Some(lands) = self.blow_on_body(view, body, target) {
+                    // On a body, what a blow does is Living Systems' to judge (Amendment A-59).
+                    let striking = FactKey::new(body, ACT_STRIKE);
+                    blows.entry(target).or_insert((0, striking)).0 += lands;
+                    let blow = FactKey::new(target, crate::schema::BLOW);
+                    did = Some((crate::schema::DID_STRIKE, target, blow));
+                    succeeded = true;
+                } else {
+                    match self.blow(view, body, target) {
+                        Some(damage) => {
+                            push(target, INTEGRITY, Change::Delta(-damage), "struck");
+                            if Self::is_owned(view, target) {
+                                let striking = FactKey::new(target, INTEGRITY);
+                                did = Some((crate::schema::DID_STRIKE, target, striking));
+                            }
+                            succeeded = true;
+                        }
+                        None => refused = Some(target),
                     }
-                    None => refused = Some(target),
                 }
             }
             // Digging (Amendments A-42, A-49): breaking ground where the body stands, if there is
@@ -1546,6 +1628,14 @@ impl System for Act {
                     "considered",
                 );
             }
+            if let Some((what, to, done)) = did {
+                from.set(Some(done));
+                let what = Change::Set(Value::Int(what));
+                push(body, crate::schema::DID, what, "did");
+                let to = Change::Set(Value::Entity(to));
+                push(body, crate::schema::DID_TO, to, "did");
+                from.set(None);
+            }
             match refused {
                 Some(what) => push(
                     body,
@@ -1559,6 +1649,12 @@ impl System for Act {
                 None => {}
             }
         }
+        for (struck, (lands, striking)) in blows {
+            from.set(Some(striking));
+            let lands = Change::Set(Value::Int(lands));
+            push(struck, crate::schema::BLOW, lands, "struck");
+        }
+        from.set(None);
         // Pushes (Amendment A-33), last: a thing someone has taken hold of, or that broke or fell
         // this tick, is not also pushed. One moving already finishes its move first. In a place
         // with a size, a push stops at its edge.

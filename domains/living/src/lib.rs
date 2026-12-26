@@ -20,6 +20,7 @@
 //! toward ambient — two domains meeting only in the fact store.
 
 pub mod composition;
+pub mod feelings;
 pub mod purpose;
 pub mod schema;
 pub mod seam;
@@ -92,6 +93,10 @@ pub struct LivingConfig {
     pub burn_harm_per_hour: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32).
     pub smoke_harm_per_hour: i64,
+    /// What one feels about what people do (Amendment A-60), if anything.
+    pub feelings: Option<(feelings::Norms, feelings::FeelingRules)>,
+    /// What a blow does to a body (Amendment A-59). Without it, nothing.
+    pub blows: Option<systems::BlowRules>,
     /// How restless one grows without one's craft (Amendment A-58), if one does.
     pub purpose: Option<purpose::PurposeRules>,
     /// How wind and wet hurry a body toward the air's temperature (Amendment A-38).
@@ -127,7 +132,9 @@ impl Domain for LivingDomain {
             || fact_type == schema::REST
             || fact_type == schema::FALL_JUDGED
             || fact_type == schema::IMPACT_JUDGED
+            || fact_type == schema::BLOW_JUDGED
             || schema::NEED_FACTS.contains(&fact_type)
+            || schema::FEELINGS.contains(&fact_type)
     }
 
     fn systems(&self) -> Vec<Box<dyn System>> {
@@ -170,12 +177,20 @@ impl Domain for LivingDomain {
                     starving_harm_per_hour: c.starving_harm_per_hour,
                     burn_harm_per_hour: c.burn_harm_per_hour,
                     smoke_harm_per_hour: c.smoke_harm_per_hour,
+                    blow_harm_percent: c.blows.map_or(0, |b| b.harm_percent),
                 },
             )),
         ];
         // What days without one's craft do (Amendment A-58).
         if let Some(rules) = c.purpose {
             systems.push(Box::new(purpose::Restlessness::new(c.clock, step, rules)));
+        }
+        // What one feels about what people do (Amendment A-60).
+        if let Some((norms, rules)) = c.feelings {
+            let hourly = c.clock.step(3_600_000);
+            systems.push(Box::new(feelings::Feelings::new(
+                c.clock, hourly, norms, rules,
+            )));
         }
         // The vital state of residents crossing into the scene (Amendment A-24).
         if let Some(sight) = c.resident_sight_cm {
@@ -204,8 +219,10 @@ impl Domain for LivingDomain {
             || fact_type == schema::HEALTH
             || fact_type == schema::FALL_JUDGED
             || fact_type == schema::IMPACT_JUDGED
+            || fact_type == schema::BLOW_JUDGED
             || fact_type == schema::REST
             || schema::NEED_FACTS.contains(&fact_type)
+            || schema::FEELINGS.contains(&fact_type)
         {
             composition::compose_capability(current, changes)
         } else {

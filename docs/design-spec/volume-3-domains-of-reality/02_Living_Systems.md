@@ -136,6 +136,7 @@ A system elsewhere may translate a critical need into a goal. Living Systems onl
   A need of an arisen kind ends when what made it arise is gone.
 - **Dependence** *(Amendment A-13)*. Taking in a substance builds dependence on it, by as much as the substance is habit-forming (a property of the material, never its name). Dependence fades a little each day without it.
 - **Restlessness** *(Amendment A-58)*. Whoever holds a post, or ever has, grows restless away from its work and settles at it. It is a level, as hunger is (A-20).
+- **Feelings** *(Amendment A-60)*. What people do moves those who come to believe it: anger at whoever did wrong, gratitude to whoever did good, guilt over whom one wronged, pride in the good one did, grief for the dead one was fond of. Each is a level that fades. They follow belief, not truth: one can be angry at the innocent.
   - **Craving.** A kind of need that arises from dependence comes into being once dependence passes the kind's line. It grows faster the deeper the dependence. Each dose eases it by the kind's measure. It ends when dependence falls back below the line.
   - **Withdrawal.** Unmet, the craving harms as its kind declares. Nothing in the engine knows "poppy" or "drink"; it knows potency, habit, and dose.
 - **Death** is health reaching zero: an event in the chronicle, with its cause. It is not a flag. From then on the organism's metabolism, fatigue, and healing stop. Its senses go, and the travel it had asked for is cancelled. Its identity and history remain.

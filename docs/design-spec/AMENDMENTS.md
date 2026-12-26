@@ -2555,3 +2555,53 @@ back to it the sooner.
 
 **Rationale.** `needs-matrix.md`, D3: people work "because they need the money to live, or it gives
 them a sense of purpose".
+
+---
+
+## A-59 — Deeds and tales: what people see one another do (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1 (*Handling things*: between bodies)
+- Vol. II Ch. 4 (*The Layer as Built*: tales)
+
+**Change.**
+- **Deeds** (`physical.body.did`, `did_to`). Physical Reality reports what a body did to another, or to
+  what is someone's: took it up, put something into their hands, struck, mended, set alight. It is one
+  of a closed set of acts, and says nothing of what they meant.
+- **Giving.** `physical.act.drop_into` names a body as well as a store: what is put down goes into
+  their hands, if they are in reach and have room for it.
+- **Blows** (`physical.body.blow`). A blow lands on a body too, as hard as the arm and what is in it
+  allow. Living Systems judges what it costs (`[rules.blows]`), and one can die of it.
+- **Tales** (information, `[rules.tales]`). Everyone who sees a deed, and whoever did it, has a tale of
+  it: took what was another's, gave, struck, mended, burned, broke, killed. Whose the thing was is what
+  *they* believe. The same again within the day is the same deed. Whoever comes on the dead has a tale
+  of that; and of who killed them, only if they believe they saw it.
+- **Told in the log** (A-56): "Alice took Bob's lamp", and who saw it.
+
+**In Ashford** (`tests/reference/tests/deeds.rs`).
+
+**Rationale.** A story is what people make of what people do. The engine knew only that a thing had
+changed places. `docs/audits/living-stories.md`, step 4.
+
+---
+
+## A-60 — Feelings: anger, gratitude, guilt, pride, grief (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (feelings)
+
+**Change.**
+- **What a deed is worth** is the world's to say (`[norms]`): how good or bad each kind is to the one it
+  is done to. The engine has no opinion.
+- **Feelings** (Living, `[rules.feelings]`) rise when a mind comes to believe a tale, by the deed's worth,
+  how sure it is, and how near it comes: done to oneself, wholly; to a friend, as fond as one is; to a
+  stranger, a little.
+  - **Anger** at whoever did wrong, about them; more with Vengeance, less at a friend.
+  - **Gratitude** to whoever did good, about them.
+  - **Guilt** over whom one has wronged, by one's Honor and Compassion; less, the angrier one was with
+    them. **Pride** in the good one has done.
+  - **Grief** for the dead one was fond of.
+- They are levels (A-20), and fade by the day. A mind knows its own (`info.self.anger` and the rest).
+
+**Rationale.** `needs-matrix.md`: the social needs are about particular people, and have reasons. What
+they move people to do is step 5.

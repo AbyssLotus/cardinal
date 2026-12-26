@@ -304,6 +304,14 @@ impl System for Fatigue {
     }
 }
 
+kernel::world_rules! {
+    /// What blows do to bodies (Vol. III Ch. 2 §2.4; Amendment A-59).
+    pub struct BlowRules in "rules.blows" {
+        /// Health a blow costs, as a percentage of how hard it lands.
+        harm_percent,
+    }
+}
+
 /// What harms an organism and how it heals — the world's rules (Amendment A-10).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct HarmRules {
@@ -325,6 +333,8 @@ pub struct HarmRules {
     pub burn_harm_per_hour: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32); less in thinner.
     pub smoke_harm_per_hour: i64,
+    /// Health a blow costs, as a percentage of how hard it lands (Amendment A-59).
+    pub blow_harm_percent: i64,
 }
 
 const HEALTH_READS: &[FactType] = &[
@@ -332,7 +342,9 @@ const HEALTH_READS: &[FactType] = &[
     CONTAINED_IN,
     crate::schema::HEAT_EXPOSURE,
     crate::schema::IMPACT,
+    crate::schema::BLOW,
     crate::schema::IMPACT_JUDGED,
+    crate::schema::BLOW_JUDGED,
     HUNGER,
     BODY_HEAT,
     HEALTH,
@@ -347,6 +359,7 @@ const HEALTH_WRITES: &[FactType] = &[
     HEALTH,
     FALL_JUDGED,
     crate::schema::IMPACT_JUDGED,
+    crate::schema::BLOW_JUDGED,
     SIGHT_RANGE,
     TRAVEL_TO,
 ];
@@ -437,6 +450,22 @@ impl System for Health {
                     ));
                 }
             }
+            // Struck by someone, not yet judged (Amendment A-59).
+            let mut blows = 0;
+            if let Some(f) = view.read(FactKey::new(organism, crate::schema::BLOW)) {
+                let judged =
+                    int(view, FactKey::new(organism, crate::schema::BLOW_JUDGED)).unwrap_or(0);
+                if f.provenance.tick as i64 > judged {
+                    blows = f.value.as_int().unwrap_or(0).max(0) * r.blow_harm_percent / 100;
+                    out.push(Proposal::new(
+                        self.id(),
+                        FactKey::new(organism, crate::schema::BLOW_JUDGED),
+                        ctx.basis_tick(),
+                        Change::Set(kernel::value::Value::Int(f.provenance.tick as i64)),
+                        Cause::new("blow_judged"),
+                    ));
+                }
+            }
             // Needs felt strongly enough to hurt, as their kinds declare (Amendment A-11).
             let mut aching = 0;
             let mut ached: Option<(i64, EntityId)> = None;
@@ -487,19 +516,33 @@ impl System for Health {
                 self.step.dt_ms,
                 &mut rng,
             );
-            let heal = if cold == 0 && fall == 0 && aching == 0 && starving == 0 && burns == 0 {
+            let heal = if cold == 0
+                && fall == 0
+                && blows == 0
+                && aching == 0
+                && starving == 0
+                && burns == 0
+            {
                 over(r.heal_per_hour, self.step.dt_ms, &mut rng)
             } else {
                 0
             };
-            let next = (health - cold - fall - aching - starving - burns + heal).clamp(0, FULL);
+            let next =
+                (health - cold - fall - blows - aching - starving - burns + heal).clamp(0, FULL);
             if next == health {
                 continue;
             }
             // The cause: the worst of what harmed it, or healing.
-            let worst = fall.max(cold).max(aching).max(starving).max(burns);
+            let worst = blows
+                .max(fall)
+                .max(cold)
+                .max(aching)
+                .max(starving)
+                .max(burns);
             let why = match (next, worst) {
                 (_, 0) => "healing",
+                (0, w) if w == blows => "died_of_blows",
+                (_, w) if w == blows => "blows",
                 (0, w) if w == burns => "died_of_burns",
                 (_, w) if w == burns => "burns",
                 (0, w) if w == fall => "died_of_a_fall",
@@ -515,6 +558,8 @@ impl System for Health {
             // cold, the hunger, or the need.
             let from = if worst == 0 {
                 None
+            } else if worst == blows {
+                Some(FactKey::new(organism, crate::schema::BLOW))
             } else if worst == burns {
                 Some(if heat > 0 {
                     FactKey::new(organism, crate::schema::HEAT_EXPOSURE)

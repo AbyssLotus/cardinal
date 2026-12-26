@@ -188,6 +188,35 @@ alarm_points = 300                  # worth 300 at 18%, more than work; 900 at 2
 clear_cm = 200                      # it stands two metres clear of what burned it
 flee_hops = 2                       # and out of danger is a room or two away
 
+# What people do to one another, and what is remembered of it (Amendment A-59).
+[rules.tales]
+same_hours = 12                     # the same again within half a day is the same deed
+remember_days = 20                  # what does not concern one is forgotten in three weeks
+concern_days = 90                   # what does, in a season
+
+[rules.blows]
+harm_percent = 25                   # a fist from someone 40% strong costs 5% of health; a hammer, more
+
+# What a deed is worth to the one it is done to, as Ashford sees it (Amendment A-60): good above
+# nothing, bad below, in hundredths of a percent of all one can feel.
+[norms]
+took = -3000
+gave = 2000
+struck = -4000
+mended = 1500
+burned = -7000
+broke = -3000
+killed = -10000
+
+[rules.feelings]
+stranger_percent = 25               # what is done to a stranger is a quarter as near
+anger_fade_per_day = 400            # a theft is let go of in a week, a killing in a month
+gratitude_fade_per_day = 200
+guilt_fade_per_day = 200
+pride_fade_per_day = 1000
+grief_fade_per_day = 150            # grief for one's nearest lasts two months
+grief_above = 1500
+
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
 ease_per_hour = 1000                # and an hour at it settles most of a day

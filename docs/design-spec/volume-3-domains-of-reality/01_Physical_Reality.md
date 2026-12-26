@@ -785,6 +785,8 @@ Physical Reality's own constraints are facts about bodies and places, and every 
 **A place seen whole** *(Amendment A-40)*. With what is in view, Physical Reality publishes the place a body took in whole at the last sight step, if any. That is the place it stands in, when the place is lit, every corner of its floor is within the body's sight as far as the air allows, and nothing in it (no wall, nothing opaque, no rising ground) could hide anything. A place with no size is never seen whole. The report names the place the view was taken in, so the information layer can tell a view taken here from one taken on the way in.
 
 **Handling things** *(Amendment A-12; Appendix A, Ruling 16)*.
+
+*Between bodies (Amendment A-59).* One may put what one holds into another's hands, if they are within reach and have room for it. A blow lands on a body as on a thing; what it does to one is Living Systems' to judge. What a body does to another, or to what is someone's, is reported for those who see it. Physical Reality says only what was done, never what it was: that taking a lamp is theft is nothing it can know.
 - **Taking.** A body takes a thing within its reach by holding it: the thing is then contained in
   the body, and goes where the body goes.
 - **Weight.** A thing can be taken only if its weight is known and within what the world says a
