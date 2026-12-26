@@ -8,6 +8,8 @@ pub(crate) struct Mind<'a> {
     pub(crate) me: EntityId,
     /// The openings that lately proved no way through (Amendment A-61): not counted on.
     pub(crate) shut: BTreeSet<EntityId>,
+    /// The tick up to which what it gave up on is old enough to try again (Amendment A-68).
+    pub(crate) tries_again: u64,
 }
 
 impl Mind<'_> {
@@ -304,11 +306,16 @@ impl Mind<'_> {
     }
 
     /// Whether the mind gave up trying to get `thing`, and has learned nothing newer of where it is
-    /// since (Amendment A-18).
+    /// since (Amendment A-18). Giving up fades as any memory does (Amendment A-68): once trusted no
+    /// more than half, it is worth another try — else whoever found a field bare in a drought would
+    /// never know that it had grown again.
     pub(crate) fn gave_up_on(&self, thing: EntityId) -> bool {
         let Some(gave_up) = self.belief_int(GAVE_UP_ON, thing) else {
             return false;
         };
+        if gave_up <= self.tries_again as i64 {
+            return false;
+        }
         // Of a store, what it holds is news too (Amendment A-50); of a tree, what it bears
         // (Amendment A-52).
         let seen = |fact| {

@@ -13,11 +13,12 @@ use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
+use minds::schema::GAVE_UP_ON;
 use packages::model::{BodySpec, ContainmentSpec, JobSpec, JobWork, MadeOfSpec, PositionSpec};
 use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, INTEGRITY, MADE_OF};
 use reference::id::*;
-use reference::{e, well_fed, with_tick_seconds, City};
+use reference::{e, solitary, well_fed, with_tick_seconds, City};
 use std::collections::BTreeSet;
 
 const MILL: u64 = 604;
@@ -25,6 +26,7 @@ const GALLERY: u64 = 401;
 const MINE_MOUTH: u64 = 400;
 const HILL: u64 = 12;
 const IRON_SEAM: u64 = 3120;
+const WHEAT_FIELD: u64 = 3123;
 const WHEAT: u64 = 717;
 const IRON_ORE: u64 = 715;
 const CLAY: u64 = 713;
@@ -222,6 +224,74 @@ impl System for Knock {
             Cause::new("knocked"),
         )]
     }
+}
+
+/// The wheat blighted before dawn on the first day, and all grown again at this tick; and Wilf, by
+/// the end of that first day, has given it up.
+struct Blight(u64);
+
+const BLIGHT_WRITES: &[FactType] = &[resources::schema::STOCK, GAVE_UP_ON];
+
+impl System for Blight {
+    fn id(&self) -> SystemId {
+        SystemId::new("test.blight")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        &[]
+    }
+    fn writes(&self) -> &'static [FactType] {
+        BLIGHT_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, _view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let stock = FactKey::new(e(WHEAT_FIELD), resources::schema::STOCK);
+        let (key, value) = match ctx.tick() {
+            1 => (stock, 0),
+            t if t == self.0 / 2 => {
+                let gave_up = FactKey::pair(e(FARMER), GAVE_UP_ON, e(WHEAT_FIELD));
+                (gave_up, t as i64)
+            }
+            t if t == self.0 => (stock, 100 * resources::schema::UNIT),
+            _ => return Vec::new(),
+        };
+        vec![Proposal::new(
+            self.id(),
+            key,
+            ctx.basis_tick(),
+            Change::Set(Value::Int(value)),
+            Cause::new("blight"),
+        )]
+    }
+}
+
+#[test]
+fn a_farmer_who_found_the_field_bare_goes_back_to_look() {
+    // Wilf goes to work, finds the field bare, and gives it up. He is sent back to the mill, where
+    // he sleeps and cannot see it, and only then does it grow again. Nobody tells him; but what he remembers
+    // of it grows old, and within the week there is wheat in the mill. (Amendment A-68)
+    const DAY: u64 = 144;
+    let mut pkg = solitary(well_fed(with_tick_seconds(600)));
+    pkg.post_rules = None;
+    pkg.roles.retain(|(who, _)| *who == FARMER);
+    pkg.home.retain(|(who, _)| *who != FARMER);
+    pkg.home.push((FARMER, MILL));
+    let minds = pkg.minds_rules.as_mut().expect("minds");
+    minds.cold_below_centi_c = 0; // and nothing else calls him home past it
+    let field = pkg.deposits.iter_mut().find(|d| d.id == WHEAT_FIELD);
+    let field = field.expect("the wheat");
+    field.per_day = 0;
+    let mut city = City::from(pkg);
+    city.attach(Box::new(Blight(2 * DAY)));
+    city.run(DAY);
+    assert_eq!(lying_in(&city, MILL, WHEAT), 0, "there was none to bring");
+    city.go(FARMER, MILL, 140);
+    city.run_until(DAY / 2, |c| c.room_of(FARMER) == MILL);
+    assert_eq!(city.room_of(FARMER), MILL);
+    city.release(FARMER);
+    city.run(6 * DAY);
+    assert!(lying_in(&city, MILL, WHEAT) > 0, "he went back");
 }
 
 #[test]

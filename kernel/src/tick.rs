@@ -103,7 +103,14 @@ pub enum TickError {
     /// owner and would share another system's randomness.
     DuplicateSystem(SystemId),
     /// Proposals against a fact could not be composed (Resolve stage — Vol. V Ch. 3 §3.1).
-    Resolve(ResolveError),
+    Resolve {
+        /// The fact they were about.
+        of: FactKey,
+        /// Why each was proposed, in the order they were weighed.
+        why: Vec<Cause>,
+        /// Why they could not be settled.
+        error: ResolveError,
+    },
     /// The resolved batch failed a domain coherence check (Validate stage — §3.1).
     Validate(ValidationError),
     /// The tick asked for is not the one after the committed tick (Vol. V Ch. 3: tick N reads
@@ -317,7 +324,7 @@ pub fn run_tick_metered<S: RealityStore>(
                 let current = store.read(*key).map(|f| f.value);
                 let resolved = owner
                     .compose(key.fact_type, current, &changes)
-                    .map_err(TickError::Resolve)?;
+                    .map_err(|error| clash(*key, &props, error))?;
                 owner
                     .validate(key.fact_type, &resolved)
                     .map_err(TickError::Validate)?;
@@ -344,9 +351,10 @@ pub fn run_tick_metered<S: RealityStore>(
                             set.remove(&v);
                         }
                         _ => {
-                            return Err(TickError::Resolve(ResolveError::new(
+                            let error = ResolveError::new(
                                 "cardinality-many fact accepts only Add/Remove changes",
-                            )))
+                            );
+                            return Err(clash(*key, &props, error));
                         }
                     }
                 }
@@ -454,6 +462,12 @@ fn owner_of<'a>(domains: &[&'a dyn Domain], fact_type: FactType) -> Option<&'a d
         }
     }
     None
+}
+
+/// The failure of `props`, all about `of`, to be settled: what clashed, and why each was proposed.
+fn clash(of: FactKey, props: &[Proposal], error: ResolveError) -> TickError {
+    let why = props.iter().map(|p| p.cause).collect();
+    TickError::Resolve { of, why, error }
 }
 
 /// Provenance attribution for a resolved fact. A single proposal keeps its own system and

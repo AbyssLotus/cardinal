@@ -186,7 +186,12 @@ impl Domain for MindsDomain {
         changes: &[Change],
     ) -> Result<Resolved, ResolveError> {
         // One mind, one decision at a time: a commitment is set or let go, never adjusted, and
-        // two at once is a conflict.
+        // two at once is a conflict. The same one come to twice over is one decision: whoever finds
+        // nobody there, and has also arrived, lets go of the goal once (Amendment A-68).
+        let changes = match changes {
+            [first, rest @ ..] if rest.iter().all(|c| c == first) => std::slice::from_ref(first),
+            _ => changes,
+        };
         match changes {
             [Change::Set(v) | Change::Create(v)] => Ok(Resolved::Write(*v)),
             [Change::Tombstone] => Ok(Resolved::Tombstone),

@@ -318,6 +318,13 @@ impl Think {
         (10_000 * half / (half + age)) as i64
     }
 
+    /// The last tick whose memories are, at `now_tick`, trusted no more than half (Amendment A-68).
+    fn tries_again(&self, now_tick: u64) -> u64 {
+        let half = self.rules.trust_half_age_seconds * 1000;
+        let then = self.clock.ms_at(now_tick).saturating_sub(half);
+        then / self.clock.tick_ms().max(1)
+    }
+
     pub(crate) fn think(
         &self,
         view: &dyn CommittedView,
@@ -331,7 +338,12 @@ impl Think {
             .map(|(thing, _)| thing)
             .filter(|t| self.lately_shut(view, me, *t, ctx.tick()))
             .collect();
-        let mind = Mind { view, me, shut };
+        let mind = Mind {
+            view,
+            me,
+            shut,
+            tries_again: self.tries_again(ctx.tick()),
+        };
         // The dead do not think (Amendment A-10).
         if mind.own_int(FELT_HEALTH) == Some(0) {
             return;
@@ -551,6 +563,7 @@ impl Think {
                 view: acts.view,
                 me: acts.me,
                 shut: BTreeSet::new(),
+                tries_again: 0,
             },
             &choice,
         );

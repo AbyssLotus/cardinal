@@ -2900,6 +2900,9 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
   nearly starved in every run with coin in hand.
 - **A stranger may come to belong.** A person of no town who takes up a post in one is of that town from then on,
   unless it cast them out. Perrin, a rider passing through, belonged nowhere, could hold no post, and starved.
+- **Giving up fades.** What one gave up on, one tries again once the memory of it is trusted no more than half, as
+  with any other memory. The farmer who gave up a field in a drought never went back to it, though it stood full
+  from August to November.
 - **Work looks again at what was bare.** A source last seen with nothing on it is worth another look once that
   memory is trusted less than half. Before, Wilf saw the field bare in a dry July, and the mill then went seventy
   days without wheat while two hundred sheaves stood.
