@@ -72,7 +72,7 @@ impl Think {
         }
         mind.carried()
             .into_iter()
-            .any(|t| mind.made_only_of(t, stuff))
+            .any(|t| t != thing && mind.made_only_of(t, stuff))
             || self.source_of(mind, here, stuff, None, None).is_some()
     }
 
@@ -122,7 +122,7 @@ impl Think {
         let carrying = mind
             .carried()
             .into_iter()
-            .any(|t| mind.made_only_of(t, stuff));
+            .any(|t| t != goal && mind.made_only_of(t, stuff));
         if !carrying {
             // As much as the damage calls for, a piece for every hundredth part it lacks, and as the
             // hands have room (Amendments A-48, A-55): not a journey for every lump.
@@ -161,7 +161,8 @@ impl Think {
             Self::settle(acts, "lost_it");
             return;
         };
-        if place != here {
+        let in_hand = place == mind.me;
+        if place != here && !in_hand {
             self.travel_toward(mind, acts, here, place, tick, speed);
             return;
         }
@@ -172,9 +173,13 @@ impl Think {
             .map_or(true, |s| tick >= s.provenance.tick + SETTLE_TICKS);
         let same = mind.own_entity(OBJECT) == Some(goal);
         let going = mind.own_entity(GOING_TO);
-        let beside = place == goal || (code == Some(STEP_FETCH) && same && going.is_none());
+        let beside =
+            in_hand || place == goal || (code == Some(STEP_FETCH) && same && going.is_none());
         let refused = mind.own_entity(REFUSED) == Some(goal);
-        if code == Some(STEP_MEND) && same && settled && refused && place != goal {
+        if code == Some(STEP_MEND) && same && settled && refused && in_hand {
+            Self::settle(acts, "will_not_be_mended");
+            acts.give_up_on(goal);
+        } else if code == Some(STEP_MEND) && same && settled && refused && place != goal {
             // Out of reach, it seems: walk up to it again.
             acts.set(STEP, Value::Int(STEP_FETCH), "to_mend");
             acts.set(OBJECT, Value::Entity(goal), "to_mend");

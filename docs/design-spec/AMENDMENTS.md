@@ -2898,6 +2898,8 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
   told every misheard rumour as if it had happened.
 - **Everyone in Ashford knows where its bread is sold.** Jory, who had only ever been told of one berry bush,
   nearly starved in every run with coin in hand.
+- **One can mend what one holds**, and not with itself. Nell, whose pick wore with the quarrying, used to set out
+  to mend it with itself, day and night, and the mill's stone wore away for want of granite.
 
 **In both towns** (`tests/reference/tests/fenwick.rs`): Wren comes down into the fens unhurt, bread bought at the
 mill is sold to the reed hall, and salt reaches Ashford. Sixty days pass with nobody directed and nobody dead.

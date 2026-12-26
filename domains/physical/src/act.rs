@@ -354,7 +354,9 @@ impl Act {
         target: EntityId,
     ) -> Option<Tool> {
         let damaged = view.read(FactKey::new(target, INTEGRITY)).is_some();
+        // What it stands in, what it holds (Amendment A-68), or what is by it.
         let near = container_of(view, body) == Some(target)
+            || container_of(view, target) == Some(body)
             || if view.read(FactKey::new(target, LEADS_TO)).is_some() {
                 self.reachable_face(view, body, target).is_some()
             } else {

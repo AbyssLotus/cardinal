@@ -25,6 +25,10 @@ const WHEAT: u64 = 717;
 const GRANITE: u64 = 703;
 const CLAY: u64 = 713;
 const BAKER: u64 = 2063;
+const QUARRIER: u64 = 2084;
+const HER_PICK: u64 = 3132;
+const FORGE_CABIN: u64 = 402;
+const IRON: u64 = 702;
 
 /// Ashford without minds at minute ticks, in steady weather.
 fn ashford() -> WorldPackage {
@@ -334,4 +338,29 @@ fn a_little_wear_is_let_be_and_more_is_mended_whole() {
     };
     assert_eq!(after(300), 300, "let be");
     assert_eq!(after(800), 0, "mended whole");
+}
+
+#[test]
+fn one_mends_the_pick_in_ones_own_hand() {
+    // Nell's pick wears with the quarrying. Before, she went on for ever setting out to mend it with
+    // itself, and quarried no more. Now she mends it with a bar of iron, and goes back to work.
+    let mut pkg = well_fed(with_tick_seconds(300));
+    pkg.minds.retain(|(w, _)| *w == QUARRIER);
+    // Nobody is at the forge, so there are bars there already; and she can pay for one.
+    let forge = pkg.stores.iter_mut().find(|(s, _)| *s == FORGE_CABIN);
+    forge.unwrap().1.push((IRON, 3));
+    pkg.purses.retain(|(w, _)| *w != QUARRIER);
+    pkg.purses.push((QUARRIER, 100));
+    let mut city = City::from(pkg);
+    let mut mended = false;
+    let mut worst = 10_000;
+    for _ in 0..4 * 24 * 12 {
+        let before = worn(&city, HER_PICK);
+        city.run(1);
+        let after = worn(&city, HER_PICK);
+        mended |= after < before;
+        worst = worst.min(10_000 - after);
+    }
+    assert!(worst < 10_000, "it wore");
+    assert!(mended, "and was mended");
 }
