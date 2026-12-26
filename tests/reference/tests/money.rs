@@ -186,6 +186,31 @@ fn what_is_brought_to_the_towns_store_is_paid_for() {
 }
 
 #[test]
+fn one_may_sell_and_buy_the_same_thing_at_once() {
+    // Finn puts his loaf back on the shelf as he takes another. Before, a world where the two were
+    // settled in one tick stopped dead.
+    for apart in -3..4_i64 {
+        let mut city = City::from(at_the_mill(&[FINN]));
+        let before: Vec<_> = city.store().entities_with(physical::schema::MADE_OF);
+        city.run(2);
+        city.buy(FINN, MILL, BREAD, 1).run(4);
+        let made = city.store().entities_with(physical::schema::MADE_OF);
+        let loaf = made.into_iter().find(|t| !before.contains(t)).unwrap();
+        let coin = city.coin(FINN) + city.coin(MILL);
+        let wait = apart.unsigned_abs();
+        if apart < 0 {
+            city.buy(FINN, MILL, BREAD, 1).run(wait);
+            city.drop_(FINN, loaf.raw()).run(6);
+        } else {
+            city.drop_(FINN, loaf.raw()).run(wait);
+            city.buy(FINN, MILL, BREAD, 1).run(6);
+        }
+        assert_eq!(city.held(MILL, BREAD), 11);
+        assert_eq!(city.coin(FINN) + city.coin(MILL), coin);
+    }
+}
+
+#[test]
 fn coin_can_be_given_to_anyone_but_no_more_than_one_has() {
     let mut city = City::from(at_the_mill(&[FINN]));
     city.pay(FINN, DAVE, 25).run(4);

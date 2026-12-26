@@ -280,6 +280,8 @@ impl System for Till {
                     .unwrap_or_else(|| view.entities_with(fact)),
             }
         };
+        // The last deal each made in each good: one may sell and buy of the same within a tick.
+        let mut deals: BTreeMap<FactKey, (Value, &'static str, Option<FactKey>)> = BTreeMap::new();
         // What was brought to someone else's store is paid for, as far as its owner can.
         for body in fresh(STORED) {
             for (good, f) in view.read_about(body, STORED) {
@@ -301,12 +303,7 @@ impl System for Till {
                 let paid = purses.pay(owner, body, due, "sold", from);
                 if paid > 0 {
                     let deal = Value::Vec3([store.raw() as i64, units, paid]);
-                    push(
-                        FactKey::pair(body, DEAL, good),
-                        Change::Set(deal),
-                        "sold",
-                        from,
-                    );
+                    deals.insert(FactKey::pair(body, DEAL, good), (deal, "sold", from));
                 }
             }
         }
@@ -351,8 +348,11 @@ impl System for Till {
             } else if due > 0 {
                 let deal = Value::Vec3([store.raw() as i64, units, -paid]);
                 let about = FactKey::pair(body, DEAL, good);
-                push(about, Change::Set(deal), "bought", Some(key));
+                deals.insert(about, (deal, "bought", Some(key)));
             }
+        }
+        for (about, (deal, why, from)) in deals {
+            push(about, Change::Set(deal), why, from);
         }
         // Coin put straight into someone's hand; and requests to pay that nothing came of.
         for payer in view.entities_with(ACT_PAY) {
