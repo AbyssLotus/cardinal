@@ -48,8 +48,12 @@ impl Notable {
         }
     }
 
-    /// The line for an event, if there is one.
+    /// The line for an event, if there is one. A deed is told when it is done, and not again when
+    /// the last who knew of it has forgotten it (Amendment A-68).
     pub fn line(&self, event: &Event) -> Option<&'static Line> {
+        if event.key.fact_type == TALE_KIND && event.change == Change::Retire {
+            return None;
+        }
         let fact = event.key.fact_type.name();
         self.lines
             .get(&(fact, event.cause))
@@ -280,7 +284,24 @@ impl Narrator {
 
 #[cfg(test)]
 mod tests {
-    use super::theirs;
+    use super::*;
+
+    #[test]
+    fn a_deed_forgotten_is_not_told_as_if_done_again() {
+        let notable = Notable::new(Weight::Telling, 288);
+        let of = |cause, change| Event {
+            id: 1,
+            tick: 1,
+            key: FactKey::new(EntityId::from_raw(1), TALE_KIND),
+            cause,
+            change,
+            value: None,
+            because: Vec::new(),
+        };
+        let done = of("witnessed", Change::Set(Value::Int(1)));
+        assert!(notable.line(&done).is_some());
+        assert!(notable.line(&of("forgotten", Change::Retire)).is_none());
+    }
 
     #[test]
     fn whose_a_thing_is_reads_as_one_would_say_it() {
