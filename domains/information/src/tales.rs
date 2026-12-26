@@ -49,6 +49,13 @@ pub const KILLED: i64 = 7;
 /// [`TALE_KIND`]: someone died; no one is known to have done it.
 pub const DIED: i64 = 8;
 
+/// [`TALE_KIND`]: reproached another (Amendment A-62).
+pub const REPROACHED: i64 = 9;
+/// [`TALE_KIND`]: told another they were sorry.
+pub const APOLOGISED: i64 = 10;
+/// [`TALE_KIND`]: thanked another.
+pub const THANKED: i64 = 11;
+
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
 
@@ -192,19 +199,34 @@ impl Witness {
         })
     }
 
-    /// Whom `mind` believes to have struck `dead` not long before they died.
+    /// Whether `mind` has a tale already of how `dead` died.
+    fn knows_dead(view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> bool {
+        view.holding(TALE_TO, Value::Entity(dead))
+            .into_iter()
+            .filter(|t| view.read(FactKey::pair(mind, TALE, *t)).is_some())
+            .any(|t| matches!(int(view, FactKey::new(t, TALE_KIND)), Some(KILLED | DIED)))
+    }
+
+    /// Whom `mind` believes to have struck `dead` last, not long before they died.
     fn blames(&self, view: &dyn CommittedView, mind: EntityId, dead: EntityId) -> Option<EntityId> {
-        let now = self.clock.ms_at(view.tick());
+        let died = view
+            .read(FactKey::new(dead, LIVING_HEALTH))?
+            .provenance
+            .tick;
+        let died = self.clock.ms_at(died);
         view.holding(TALE_TO, Value::Entity(dead))
             .into_iter()
             .filter(|t| int(view, FactKey::new(*t, TALE_KIND)) == Some(STRUCK))
             .filter(|t| view.read(FactKey::pair(mind, TALE, *t)).is_some())
-            .filter(|t| {
-                let when = int(view, FactKey::new(*t, TALE_WHEN)).unwrap_or(0).max(0) as u64;
-                now.saturating_sub(when) < self.rules.same_hours.max(0) as u64 * HOUR_MS
+            .filter_map(|t| {
+                let when = int(view, FactKey::new(t, TALE_WHEN))?.max(0) as u64;
+                Some((when, entity(view, FactKey::new(t, TALE_BY))?))
             })
-            .filter_map(|t| entity(view, FactKey::new(t, TALE_BY)))
-            .last()
+            .filter(|(when, _)| {
+                *when <= died && died - *when < self.rules.same_hours.max(0) as u64 * HOUR_MS
+            })
+            .max()
+            .map(|(_, by)| by)
     }
 }
 
@@ -261,6 +283,9 @@ impl System for Witness {
         if ctx.tick() % self.step.period_ticks.max(1) == 0 {
             for dead in view.holding(LIVING_HEALTH, Value::Int(0)) {
                 for mind in view.holding(IN_SIGHT, Value::Entity(dead)) {
+                    if Self::knows_dead(view, mind, dead) {
+                        continue;
+                    }
                     let by = self.blames(view, mind, dead);
                     let account = Account {
                         kind: if by.is_some() { KILLED } else { DIED },

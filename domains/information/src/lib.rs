@@ -113,6 +113,7 @@ impl Domain for InformationDomain {
             )),
             // Fondness grows with time in each other's sight (Amendment A-11).
             Box::new(systems::Fondness::new(
+                c.clock,
                 c.clock.step(c.affection_step_seconds.saturating_mul(1000)),
                 c.affection_per_hour,
                 c.affection_fade_per_day,

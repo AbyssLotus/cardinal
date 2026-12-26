@@ -36,6 +36,8 @@ pub struct WorldPackage {
     pub company_rules: Option<living::company::CompanyRules>,
     /// What minds say, and how often (Amendment A-61).
     pub speech_rules: Option<minds::SpeechRules>,
+    /// What is owed between people, and what is done about it (Amendment A-62).
+    pub regard_rules: Option<minds::RegardRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.

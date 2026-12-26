@@ -49,7 +49,8 @@ fn the_curious_courier_goes_to_see_the_house() {
 
 #[test]
 fn erin_keeps_the_bottle_in_her_bedroom_and_leaves_bobs_lamp() {
-    let mut city = ashford(|_| {});
+    // Dave, who likes glass as well as she does and has fewer scruples, is another story.
+    let mut city = ashford(|p| p.likes.retain(|l| l.0 != DAVE));
     city.run(12 * HOUR);
     assert_eq!(city.read(BOTTLE, OWNER), Some(Value::Entity(e(ERIN))));
     assert_eq!(

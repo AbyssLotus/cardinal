@@ -106,3 +106,4 @@ Kept at the end of each step.
   see others do.
 - **Step 5**: talk, rumour and company done (A-61). Sixty days pass with nobody directed and nobody starved.
   The long run also found that it never rained on the farm.
+  Amends, grievances, revenge and scruples done (A-62): people steal, are reproached, and make it up.

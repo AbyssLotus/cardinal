@@ -166,8 +166,40 @@ impl Think {
                 reach(acts);
             }
             Some(STEP_WORK) if same => {}
+            // Its own hands refuse: they are full. It puts down what it can best spare — not what it
+            // came for, and what is its own only if there is nothing else (Amendment A-62).
+            Some(STEP_TAKE | STEP_PICK)
+                if same && settled && mind.own_entity(REFUSED) == Some(mind.me) =>
+            {
+                let wanted = of.or_else(|| mind.belief_entity(BELIEF_YIELDS, thing));
+                let mut spare: Vec<EntityId> = mind
+                    .carried()
+                    .into_iter()
+                    .filter(|t| wanted.map_or(true, |m| !mind.made_only_of(*t, m)))
+                    .collect();
+                let mine = |t: &EntityId| mind.belief_entity(BELIEF_OWNER, *t) == Some(mind.me);
+                if spare.iter().any(|t| !mine(t)) {
+                    spare.retain(|t| !mine(t));
+                }
+                if spare.is_empty() {
+                    Self::settle(acts, "hands_full");
+                    acts.give_up_on(thing);
+                } else {
+                    for t in spare {
+                        acts.add(ACT_DROP, Value::Entity(t), "to_make_room");
+                    }
+                    reach(acts);
+                }
+            }
             Some(STEP_TAKE | STEP_PICK) if same && settled && refused => {
                 Self::settle(acts, "could_not_reach_it");
+                acts.give_up_on(thing);
+            }
+            // Bare, now one stands by it: what is not there is not waited for (Amendment A-62).
+            Some(STEP_TAKE | STEP_PICK)
+                if same && again && bears && of.is_none() && !mind.bears(thing) =>
+            {
+                Self::settle(acts, "bare");
                 acts.give_up_on(thing);
             }
             // Nothing came to hand yet, or more is wanted: again, once patient enough — once the

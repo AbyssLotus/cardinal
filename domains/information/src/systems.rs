@@ -904,7 +904,13 @@ impl PerEntity for Perception {
 }
 
 // Fondness reads who each mind is watching, both minds' temperaments, and what it already feels.
-const FONDNESS_READS: &[FactType] = &[IN_SIGHT, MIND_TEMPERAMENT, AFFECTION];
+const FONDNESS_READS: &[FactType] = &[
+    IN_SIGHT,
+    MIND_TEMPERAMENT,
+    AFFECTION,
+    crate::schema::FELT_ANGER,
+    crate::schema::FELT_GRATITUDE,
+];
 const FONDNESS_WRITES: &[FactType] = &[AFFECTION];
 
 /// How compatible two temperaments are, in hundredths of a percent: 100% less the mean
@@ -918,7 +924,11 @@ pub fn compatibility(a: [i64; 3], b: [i64; 3]) -> i64 {
 /// grows fonder of each other one it watches — at the world's rate times how compatible they are,
 /// never past their compatibility — and cooler toward those it has not seen, at the world's rate
 /// of fading. One-way: what Finn feels for Gwen is his alone.
+///
+/// Being thankful to someone warms one to them all the faster; being angry with them sours it, seen
+/// or not, faster than time together makes it grow (Amendment A-62).
 pub struct Fondness {
+    clock: kernel::time::SimClock,
     step: Step,
     per_hour: i64,
     fade_per_day: i64,
@@ -927,8 +937,14 @@ pub struct Fondness {
 impl Fondness {
     /// Grow fond at `per_hour` and fade at `fade_per_day` (hundredths of a percent), stepping as
     /// `step` says.
-    pub const fn new(step: Step, per_hour: i64, fade_per_day: i64) -> Self {
+    pub const fn new(
+        clock: kernel::time::SimClock,
+        step: Step,
+        per_hour: i64,
+        fade_per_day: i64,
+    ) -> Self {
         Self {
+            clock,
             step,
             per_hour,
             fade_per_day,
@@ -970,11 +986,26 @@ impl System for Fondness {
                 let key = FactKey::pair(mind, AFFECTION, other);
                 let held = int(view, key).unwrap_or(0);
                 let mut rng = ctx.rng(mind.raw() ^ other.raw().rotate_left(32));
-                let next = if watching.contains(&other) {
+                let feels = |fact| {
+                    view.read(FactKey::pair(mind, fact, other))
+                        .and_then(|f| kernel::level::Level::from_value(f.value))
+                        .map_or(0, |l| l.at(self.clock, view.tick(), 0, 10_000))
+                };
+                let angry = feels(crate::schema::FELT_ANGER);
+                let next = if angry > 0 {
+                    let loss = kernel::fixed::div_dither(
+                        4 * self.per_hour as i128 * angry as i128 * dt / 10_000,
+                        3_600_000,
+                        &mut rng,
+                    ) as i64;
+                    (held - loss).max(0)
+                } else if watching.contains(&other) {
                     // Fonder for the time together — never past how well they fit.
-                    let fit = compatibility(mine, theirs);
+                    let thankful = feels(crate::schema::FELT_GRATITUDE);
+                    let fit = compatibility(mine, theirs) + thankful / 4;
+                    let fit = fit.min(10_000);
                     let gain = kernel::fixed::div_dither(
-                        self.per_hour as i128 * fit as i128 * dt / 10_000,
+                        self.per_hour as i128 * (fit + thankful) as i128 * dt / 10_000,
                         3_600_000,
                         &mut rng,
                     ) as i64;
@@ -997,6 +1028,7 @@ impl System for Fondness {
                 let (change, why) = match next {
                     0 => (Change::Tombstone, "forgotten"),
                     n if n > held => (Change::Set(Value::Int(n)), "time_together"),
+                    n if angry > 0 => (Change::Set(Value::Int(n)), "soured"),
                     n => (Change::Set(Value::Int(n)), "time_apart"),
                 };
                 out.push(Proposal::new(

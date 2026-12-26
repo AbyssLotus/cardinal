@@ -48,6 +48,9 @@ impl Think {
                 Some(home) if mine(thing) => {
                     return Some((thing, Work::Deliver(thing), home, worth));
                 }
+                Some(home) if mind.others(thing) && self.scruple(mind).is_some() => {
+                    return Some((thing, Work::Deliver(thing), home, worth));
+                }
                 _ if unowned(thing) => return Some((thing, Work::Claim(thing), here, worth)),
                 _ => {}
             }
@@ -75,16 +78,21 @@ impl Think {
                 continue;
             };
             let wanted = (mine(thing) && home.is_some_and(|h| h != place)) || unowned(thing);
+            // What is someone else's, one with few enough scruples may want too (Amendment A-62).
+            let theirs = !wanted && mind.others(thing) && home != Some(place);
+            let scruple = if theirs { self.scruple(mind) } else { Some(0) };
+            let (true, Some(scruple)) = (wanted || theirs, scruple) else {
+                continue;
+            };
             if thing == mind.me
                 || place == mind.me
-                || !wanted
                 || knows_as_place(thing)
                 || mind.belief_entity(BELIEF_LEADS_TO, thing).is_some()
                 || mind.gave_up_on(thing)
             {
                 continue;
             }
-            let worth = mind.worth(thing);
+            let worth = mind.worth(thing) - scruple;
             if worth <= 0 {
                 continue;
             }

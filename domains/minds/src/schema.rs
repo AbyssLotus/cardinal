@@ -215,6 +215,13 @@ pub const REASON_SAFETY: i64 = 10;
 pub const REASON_COMPANY: i64 = 11;
 /// [`REASON`]: to look for food, or for someone who knows of any (Amendment A-61).
 pub const REASON_FORAGE: i64 = 12;
+/// [`REASON`]: to make amends to whom the goal is, about what it took from them if anything
+/// (Amendment A-62).
+pub const REASON_AMENDS: i64 = 13;
+/// [`REASON`]: to have it out with whom the goal is.
+pub const REASON_GRIEVANCE: i64 = 14;
+/// [`REASON`]: to strike whom the goal is, for what they did.
+pub const REASON_REVENGE: i64 = 15;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -249,6 +256,8 @@ pub const STEP_MEND: i64 = 11;
 pub const STEP_WORK: i64 = 12;
 /// Backing away from what burns one (Amendment A-57).
 pub const STEP_BACK_OFF: i64 = 13;
+/// [`STEP`]: strike someone (Amendment A-62).
+pub const STEP_STRIKE: i64 = 14;
 
 /// What a consuming goal is for: the substance a craving wants (an entity reference). Absent for
 /// hunger, which any food meets.
@@ -307,6 +316,16 @@ pub const TALE_KIND: FactType = FactType::new("info.tale.kind");
 pub const TALE_BY: FactType = FactType::new("info.tale.by");
 /// To whom, in a tale.
 pub const TALE_TO: FactType = FactType::new("info.tale.to");
+/// Information: with or to what thing (Amendment A-59).
+pub const TALE_OF: FactType = FactType::new("info.tale.of");
+/// [`TALE_KIND`]: took what is another's.
+pub const TALE_TOOK: i64 = 1;
+/// [`TALE_KIND`]: gave another something.
+pub const TALE_GAVE: i64 = 2;
+/// [`TALE_KIND`]: mended what is another's.
+pub const TALE_MENDED: i64 = 4;
+/// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7];
 /// [`TALE_KIND`]: killed.
 pub const TALE_KILLED: i64 = 7;
 /// [`TALE_KIND`]: died.
@@ -327,6 +346,12 @@ pub const SAY_TELL: i64 = 2;
 pub const SAY_WHERE: i64 = 3;
 /// [`ACT_SAY`]: is hungry, and asks where there is food.
 pub const SAY_HUNGRY: i64 = 4;
+/// [`ACT_SAY`]: reproaches them with a tale of what they did (Amendment A-62).
+pub const SAY_REPROACH: i64 = 5;
+/// [`ACT_SAY`]: is sorry for what a tale says one did to them.
+pub const SAY_SORRY: i64 = 6;
+/// [`ACT_SAY`]: thanks them for what a tale says they did.
+pub const SAY_THANKS: i64 = 7;
 /// Whom a mind has told a tale (Amendment A-61): a fact about the pair (mind, tale), a set.
 pub const TOLD: FactType = FactType::new("mind.told");
 /// Whom a mind last asked where there is food, and by its tick when (Amendment A-61).
@@ -392,6 +417,10 @@ pub const ACT_PICK_UP_TO: FactType = FactType::new("physical.act.pick_up_to");
 pub const ACT_WORK: FactType = FactType::new("physical.act.work");
 /// What to put down (Appendix A, Ruling 16).
 pub const ACT_DROP: FactType = FactType::new("physical.act.drop");
+/// Physical: what to put it into, or whose hands (Amendments A-50, A-59).
+pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
+/// Physical: strike this.
+pub const ACT_STRIKE: FactType = FactType::new("physical.act.strike");
 /// What recipe to make — **Economy's** intent (Appendix A, Ruling 17).
 pub const ACT_MAKE: FactType = FactType::new("economy.act.make");
 /// What to claim — **Economy's** intent (Appendix A, Ruling 18).

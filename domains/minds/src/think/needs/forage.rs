@@ -11,17 +11,18 @@ impl Think {
         let mind = w.mind;
         let r = &self.rules;
         let hunger = mind.own_level(FELT_HUNGER, self.clock, w.tick).unwrap_or(0);
-        let known = w
-            .options
-            .iter()
-            .any(|o| o.reason == REASON_HUNGER && o.score > 0);
-        if hunger <= r.hungry_above || known {
-            return;
-        }
         let points = w.weights.weigh(
             REASON_HUNGER,
             urgency(hunger, r.urgency_doubling, r.urgency_points),
         );
+        // A bush that may have grown again since, or a crumb, is not food one knows of.
+        let known = w
+            .options
+            .iter()
+            .any(|o| o.reason == REASON_HUNGER && 4 * o.score > points);
+        if hunger <= r.hungry_above || known {
+            return;
+        }
         // In company, one asks first, and waits a little for an answer.
         if let Some(gap) = r.speech.map(|s| s.gap_seconds.max(0) as u64) {
             let since = mind.own(ASKED).map(|f| {

@@ -10,6 +10,9 @@
 //!   the good one has done.
 //! - **Grief** for the dead one was fond of.
 //!
+//! What is owed between two people is settled first (Amendment A-62): good done to someone eases
+//! their anger before it earns their thanks, and one's own guilt before one is proud of it.
+//!
 //! Each is a level (Amendment A-20) that fades by the world's rules, and is gone when it is spent.
 
 use crate::schema::{
@@ -45,6 +48,12 @@ kernel::world_rules! {
         broke,
         /// Killing another.
         killed,
+        /// Reproaching another (Amendment A-62).
+        reproached,
+        /// Telling another one is sorry.
+        apologised,
+        /// Thanking another.
+        thanked,
     }
 }
 
@@ -59,6 +68,9 @@ impl Norms {
             5 => self.burned,
             6 => self.broke,
             7 => self.killed,
+            REPROACHED => self.reproached,
+            10 => self.apologised,
+            11 => self.thanked,
             _ => 0,
         }
     }
@@ -92,6 +104,9 @@ const HONOR: i64 = 12;
 const COMPASSION: i64 = 15;
 const VENGEANCE: i64 = 16;
 const ORDINARY: i64 = 50;
+
+/// Tale kinds from here on are words said to someone, and matter only to the two of them.
+const REPROACHED: i64 = 9;
 
 const READS: &[FactType] = &[
     AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, TALE, TALE_BY, TALE_KIND,
@@ -185,27 +200,56 @@ impl Feelings {
         let Some(by) = by else {
             return out;
         };
+        // Done to one, or by one: what is owed between the two is settled first (Amendment A-62).
+        // Good done to one by someone one is angry with eases the anger before it earns thanks; done
+        // by one to someone one has wronged, it eases the guilt before it is anything to be proud of;
+        // and wrong done back is so far quits.
+        let owed = |feeling, about, due: i64, out: &mut Vec<(FactKey, i64)>| {
+            let key = FactKey::pair(mind, feeling, about);
+            let settled = self.held(view, key).min(due);
+            if settled > 0 {
+                out.push((key, -settled));
+            }
+            due - settled.max(0)
+        };
         if by == mind {
             if worth < 0 {
                 // One's conscience: how much honour and other people's pain matter to one. What
                 // one thinks was coming to them weighs less.
                 let conscience = (dial(HONOR) + dial(COMPASSION)) / 2;
                 let deserved = self.held(view, FactKey::pair(mind, ANGER, to));
-                let guilt = -worth * conscience / ORDINARY * (FULL - deserved) / FULL;
-                out.push((FactKey::pair(mind, GUILT, to), sure(guilt)));
+                owed(ANGER, to, sure(-worth), &mut out);
+                if kind < REPROACHED {
+                    let guilt = -worth * conscience / ORDINARY * (FULL - deserved) / FULL;
+                    out.push((FactKey::pair(mind, GUILT, to), sure(guilt)));
+                }
             } else {
-                let pride = worth * dial(STATUS).max(dial(HONOR)) / ORDINARY;
-                out.push((FactKey::new(mind, PRIDE), sure(pride)));
+                let rest = owed(GUILT, to, sure(worth), &mut out);
+                let pride = rest * dial(STATUS).max(dial(HONOR)) / ORDINARY;
+                out.push((FactKey::new(mind, PRIDE), pride));
             }
             return out;
         }
-        // How near it comes to one: to oneself, wholly; else as fond as one is of whom it was done
-        // to, and at least as a stranger.
-        let near = if to == mind {
-            FULL
-        } else {
-            fond(to).max(self.rules.stranger_percent * 100)
-        };
+        if to == mind {
+            if worth < 0 {
+                let rest = owed(GUILT, by, sure(-worth), &mut out);
+                // One is slower to blame a friend.
+                let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
+                out.push((FactKey::pair(mind, ANGER, by), blamed));
+            } else {
+                // The vengeful are slow to be made it up to.
+                let due = sure(worth) * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY;
+                let rest = owed(ANGER, by, due, &mut out);
+                out.push((FactKey::pair(mind, GRATITUDE, by), rest));
+            }
+            return out;
+        }
+        if kind >= REPROACHED {
+            return out;
+        }
+        // How near it comes to one: as fond as one is of whom it was done to, and at least as a
+        // stranger.
+        let near = fond(to).max(self.rules.stranger_percent * 100);
         let felt = sure(worth.abs()) * near / FULL;
         if worth < 0 {
             // One is slower to blame a friend.
@@ -256,7 +300,7 @@ impl System for Feelings {
                     continue;
                 }
                 for (key, by) in self.stirs(view, mind, tale, sure - was) {
-                    if by > 0 {
+                    if by != 0 {
                         let from = FactKey::pair(mind, TALE, tale);
                         rises.entry(key).or_insert((0, from)).0 += by;
                     }
@@ -264,18 +308,19 @@ impl System for Feelings {
             }
         }
         for (key, (by, from)) in &rises {
-            let now = (self.held(view, *key) + by).min(FULL);
-            let level = Level::new(now, self.fade(key.fact_type), basis);
-            out.push(
-                Proposal::new(
-                    self.id(),
-                    *key,
-                    basis,
-                    Change::Set(level.to_value()),
-                    Cause::new("came_to_know"),
-                )
-                .because(*from),
-            );
+            let held = self.held(view, *key);
+            let now = (held + by).clamp(0, FULL);
+            if now == held {
+                continue;
+            }
+            let (change, why) = if now == 0 {
+                (Change::Tombstone, "made_up")
+            } else {
+                let level = Level::new(now, self.fade(key.fact_type), basis);
+                let why = if now > held { "came_to_know" } else { "eased" };
+                (Change::Set(level.to_value()), why)
+            };
+            out.push(Proposal::new(self.id(), *key, basis, change, Cause::new(why)).because(*from));
         }
         if ctx.tick() % self.hourly.period_ticks.max(1) == 0 {
             for feeling in WRITES {

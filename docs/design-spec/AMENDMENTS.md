@@ -2653,3 +2653,51 @@ death. Before, someone had by the third week.
 
 **Rationale.** People starved beside food because nobody told anyone anything. And a deed that only its
 witnesses know of is not yet news. `docs/audits/living-stories.md`, step 5.
+
+---
+
+## A-62 — What is owed (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*: words that are deeds; whom a death is laid on; fondness)
+- Vol. III Ch. 2 (feelings settle against each other)
+- Vol. V Ch. 9 §9.3 (*Amends and grievances*, *Scruples*, *Bare, and full*)
+
+**Change.**
+- **Words that are deeds.** Three more things to say, each about a tale: a reproach, that one is sorry, and
+  thanks. Everyone who hears one has a tale of it, as of any deed. It matters only to the two of them.
+- **Feelings settle against each other.** What is done between two people first settles what is owed between
+  them, and only the rest is felt anew.
+  - Good done to one by someone one is angry with eases the anger; the rest is gratitude. The vengeful
+    ease slowly.
+  - Good one does to someone one has wronged eases one's guilt; the rest is pride.
+  - Wrong one does to someone one is angry with is so far quits. A reproach is a small one.
+  - Wrong done to one by someone one feels guilty about eases the guilt; the rest is anger.
+- **Fondness** sours with anger, seen or not, and warms the faster with gratitude. Lovers can part over it.
+- **What minds do about it** (`[rules.regard]`):
+  - **Amends.** Guilty enough, one goes to whom one wronged. If one knows where what one took is, one brings
+    it back into their hands; else one says one is sorry.
+  - **Grievance.** Angry enough, one goes to have it out with them, by how plain-spoken one is.
+  - **Revenge.** The angrier, the more vengeful and the less honourable, the sooner one goes to strike them.
+    For most it takes a killing.
+- **Scruples.** What is another's was never taken by anyone. Now it costs a mind points, by its Honor and
+  Compassion: the desperate steal food, and those with few scruples what they like.
+- **Lying.** One with little honour may tell of its own wrong as the deed of someone it bears a grudge.
+- **Characters** (`[motives]`, `[style]`). Everyone in Ashford has their own. Before, all were alike.
+
+**Found along the way:**
+- **A town that beat a man to death over a lamp.** The first run ended so on the twenty-fifth day: every blow
+  angered someone fond of whoever was struck. Honour now holds people back from blows.
+- **Killing the dead.** Whoever struck a body last was blamed for the death. Now only a blow before it counts,
+  and one who knows of a death makes no new tale of it at each sight of the body.
+- **Waiting at a bare bush.** A bush that may have grown again was food one knew of, however faint the hope.
+  Kit stood by one for six days, and starved. A source found bare is now left for a few hours, and a faint hope
+  does not keep one from looking elsewhere.
+- **Full hands.** A mind whose hands were too full to pick anything tried for ever. It now puts down what it can
+  best spare.
+
+**In Ashford** (`tests/reference/tests/amends.rs`): Dave takes Bob's lamp on the first morning. Bob reproaches
+him, and he says he is sorry. Within two hours he has taken Erin's glass as well. By evening the woodcutter,
+who saw neither, has heard of both.
+
+**Rationale.** A feeling nobody acts on makes no story. `docs/audits/living-stories.md`, step 5.

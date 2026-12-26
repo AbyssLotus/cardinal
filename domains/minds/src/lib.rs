@@ -72,6 +72,22 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What minds make of what is owed between people (Amendment A-62). Without these, no one takes
+    /// what is another's, and no one does anything about what was done to them.
+    pub struct RegardRules in "rules.regard" {
+        /// What it costs an ordinary conscience to take what is another's, in points; twice that, to
+        /// strike someone.
+        scruple_points,
+        /// How guilty one must feel to go and make amends, in hundredths of a percent.
+        amends_above,
+        /// How angry one must be to go and have it out with someone.
+        confront_above,
+        /// How angry, for the ordinarily vengeful to think of striking them.
+        revenge_above,
+    }
+}
+
 /// Decision systems, plugged into the kernel as the owner of goals, commitments, routines, and
 /// traces (Appendix A, as amended by A-9).
 pub struct MindsDomain {
@@ -148,6 +164,12 @@ mod tests {
             day_seconds: 86_400,
             rules: MindRules {
                 safety: None,
+                regard: Some(RegardRules {
+                    scruple_points: 200,
+                    amends_above: 1_500,
+                    confront_above: 1_500,
+                    revenge_above: 6_000,
+                }),
                 speech: Some(SpeechRules {
                     gap_seconds: 300,
                     speak_above: 20,
@@ -235,6 +257,8 @@ mod tests {
             "physical.act.pick_of",
             "physical.act.work",
             "physical.act.drop",
+            "physical.act.drop_into",
+            "physical.act.strike",
             "economy.act.make",
             "economy.act.claim",
             "living.act.rest",

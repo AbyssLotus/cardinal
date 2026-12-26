@@ -53,9 +53,12 @@ impl Think {
                     } else {
                         10_000
                     };
-                if mind.gave_up_on(target) || mind.others(target) {
+                // What is someone else's costs a mind its scruples (Amendment A-62).
+                let theirs = mind.others(target);
+                let scruple = if theirs { self.scruple(mind) } else { Some(0) };
+                let (false, Some(scruple)) = (mind.gave_up_on(target), scruple) else {
                     continue;
-                }
+                };
                 let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, target) else {
                     continue;
                 };
@@ -69,7 +72,7 @@ impl Think {
                     .unwrap_or(1);
                 let worth = self.relief(hunger, fed_by(target), units) * doubt / 10_000;
                 let points = w.weights.weigh(REASON_HUNGER, worth);
-                let effort = r.hop_cost * hops;
+                let effort = r.hop_cost * hops + scruple;
                 w.options.push(Choice::new(
                     target,
                     REASON_HUNGER,

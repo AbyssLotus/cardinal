@@ -106,6 +106,16 @@ impl Speaker<'_> {
             _ => None,
         }
     }
+    /// Whom it is angriest with, if anyone.
+    fn grudge(&self) -> Option<EntityId> {
+        self.view
+            .read_about(self.me, FELT_ANGER)
+            .into_iter()
+            .map(|(who, f)| (self.level(Some(f)), std::cmp::Reverse(who)))
+            .max()
+            .filter(|(angry, _)| *angry > 0)
+            .map(|(_, who)| who.0)
+    }
     fn seconds_since(&self, tick: u64) -> i64 {
         let now = self.clock.ms_at(self.view.tick());
         (now.saturating_sub(self.clock.ms_at(tick)) / 1000) as i64
@@ -187,21 +197,71 @@ impl Speech {
             .is_some_and(|k| k == TALE_KILLED || k == TALE_DIED);
         // Whoever it was done to has the best right to hear it, and a death is everyone's news.
         let mut worth = self.rules.tale_points + moved / 10;
+        let mut laid_on = None;
         if whom == to || death {
             worth *= 2;
         }
         // What one did oneself one keeps quiet about if it was wrong, and is glad to mention if not.
         if by == Some(s.me) {
-            let wrong = s.about(FELT_GUILT, whom).is_some();
-            if wrong {
-                return None;
+            let kind = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+            if WRONGS.contains(&kind) {
+                // But one with little honour may lay it on whoever one bears a grudge (Amendment
+                // A-62).
+                let honour = s.dial(MOTIVE, MOTIVE_HONOR);
+                let other = s.grudge().filter(|g| *g != to && *g != whom)?;
+                if honour >= ORDINARY / 2 {
+                    return None;
+                }
+                laid_on = Some(other);
+                worth /= 2;
+            } else {
+                worth = worth * s.dial(MOTIVE, MOTIVE_STATUS) / 100;
             }
-            worth = worth * s.dial(MOTIVE, MOTIVE_STATUS) / 100;
         }
         Some(Saying {
             worth: worth * sure / FULL / (times + 1),
             to,
             kind: SAY_TELL,
+            of: Some(tale),
+            laid_on,
+        })
+    }
+
+    /// What `s` could say to `to` about what is owed between them (Amendment A-62): a reproach, that
+    /// it is sorry, or its thanks. Each once a tale.
+    fn settle(&self, s: &Speaker, tale: EntityId, to: EntityId) -> Option<Saying> {
+        let kind = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+        let (by, whom) = (s.of_tale(tale, TALE_BY)?, s.of_tale(tale, TALE_TO)?);
+        let told = s.view.read_all(FactKey::pair(s.me, TOLD, tale));
+        if told.iter().any(|f| f.value == Value::Entity(to)) {
+            return None;
+        }
+        let points = self.rules.tale_points;
+        let (kind, worth) = if by == to && WRONGS.contains(&kind) {
+            let near = if whom == s.me { FULL } else { s.fond(whom) };
+            let anger = s.feels(FELT_ANGER, to);
+            let worth = (points + anger / 10) * s.dial(STYLE, STYLE_CANDOUR) / ORDINARY;
+            (
+                SAY_REPROACH,
+                if anger > 0 { worth * near / FULL } else { 0 },
+            )
+        } else if by == s.me && whom == to && WRONGS.contains(&kind) {
+            // Owning up: the more it weighs on one, and the more honour matters to one.
+            let guilt = s.feels(FELT_GUILT, to) * s.dial(MOTIVE, MOTIVE_HONOR) / ORDINARY;
+            (SAY_SORRY, guilt / 10)
+        } else if by == to && whom == s.me && [TALE_GAVE, TALE_MENDED].contains(&kind) {
+            let glad = s.feels(FELT_GRATITUDE, to);
+            (
+                SAY_THANKS,
+                if glad > 0 { 2 * points + glad / 10 } else { 0 },
+            )
+        } else {
+            return None;
+        };
+        Some(Saying {
+            worth,
+            to,
+            kind,
             of: Some(tale),
             laid_on: None,
         })
@@ -249,6 +309,7 @@ impl Speech {
             for (tale, f) in s.view.read_about(s.me, TALE) {
                 let sure = f.value.as_vec3().map_or(0, |[sure, _, _]| sure);
                 said.extend(self.tell(s, tale, sure, to));
+                said.extend(self.settle(s, tale, to));
             }
         }
         // Nothing to say but that one is glad of the company.
@@ -339,7 +400,9 @@ impl PerEntity for Speech {
                 continue;
             };
             let because = match (saying.kind, saying.of) {
-                (SAY_TELL, Some(tale)) => FactKey::pair(me, TALE, tale),
+                (SAY_TELL | SAY_REPROACH | SAY_SORRY | SAY_THANKS, Some(tale)) => {
+                    FactKey::pair(me, TALE, tale)
+                }
                 (SAY_WHERE, _) => FactKey::pair(me, HEARD, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),
@@ -366,7 +429,8 @@ impl PerEntity for Speech {
             if saying.kind == SAY_HUNGRY {
                 push(FactKey::new(me, ASKED), Value::Entity(saying.to));
             }
-            if let (SAY_TELL, Some(tale)) = (saying.kind, saying.of) {
+            let tells = [SAY_TELL, SAY_REPROACH, SAY_SORRY, SAY_THANKS].contains(&saying.kind);
+            if let (true, Some(tale)) = (tells, saying.of) {
                 out.push(Proposal::new(
                     self.id(),
                     FactKey::pair(me, TOLD, tale),

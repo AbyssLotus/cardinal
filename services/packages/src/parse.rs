@@ -23,6 +23,7 @@ use living::feelings::FeelingRules;
 use living::feelings::Norms;
 use living::purpose::PurposeRules;
 use living::systems::BlowRules;
+use minds::RegardRules;
 use minds::SafetyRules;
 use minds::SpeechRules;
 use std::collections::BTreeMap;
@@ -58,6 +59,7 @@ const RULE_TABLES: &[&str] = &[
     MemoryRules::SECTION,
     SafetyRules::SECTION,
     PurposeRules::SECTION,
+    RegardRules::SECTION,
     SpeechRules::SECTION,
     CompanyRules::SECTION,
     TalkRules::SECTION,
@@ -1567,6 +1569,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let speech_rules = table(SpeechRules::SECTION)
         .map(SpeechRules::from_table)
         .transpose()?;
+    let regard_rules = table(RegardRules::SECTION)
+        .map(RegardRules::from_table)
+        .transpose()?;
     let purpose_rules = table(PurposeRules::SECTION)
         .map(PurposeRules::from_table)
         .transpose()?;
@@ -1583,6 +1588,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         memory_rules,
         safety_rules,
         purpose_rules,
+        regard_rules,
         speech_rules,
         company_rules,
         talk_rules,

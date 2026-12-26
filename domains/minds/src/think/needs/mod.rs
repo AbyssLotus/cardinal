@@ -11,6 +11,7 @@ mod curiosity;
 mod forage;
 mod hunger;
 mod longing;
+mod regard;
 mod routine;
 mod safety;
 mod upkeep;
@@ -89,6 +90,7 @@ impl Think {
         self.weigh_upkeep(w);
         self.weigh_safety(w);
         self.weigh_company(w);
+        self.weigh_regard(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of

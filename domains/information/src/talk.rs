@@ -6,7 +6,7 @@
 //! and does not always arrive as it set out.
 
 use crate::schema::*;
-use crate::tales::{facts_of, known, Account, SURE};
+use crate::tales::{facts_of, known, Account, APOLOGISED, REPROACHED, SURE, THANKED};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -37,6 +37,22 @@ pub const TELL: i64 = 2;
 pub const WHERE: i64 = 3;
 /// [`ACT_SAY`]: says one is hungry, and asks where there is food.
 pub const HUNGRY: i64 = 4;
+/// [`ACT_SAY`]: reproaches whom it is said to with a tale of what they did (Amendment A-62).
+pub const REPROACH: i64 = 5;
+/// [`ACT_SAY`]: is sorry for what a tale says one did to them.
+pub const SORRY: i64 = 6;
+/// [`ACT_SAY`]: thanks them for what a tale says they did.
+pub const THANKS: i64 = 7;
+
+/// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
+const fn deed_of(kind: i64) -> Option<i64> {
+    match kind {
+        REPROACH => Some(REPROACHED),
+        SORRY => Some(APOLOGISED),
+        THANKS => Some(THANKED),
+        _ => None,
+    }
+}
 
 const FULL: i64 = 10_000;
 /// Less sure of a tale than this, one does not believe it at all.
@@ -418,7 +434,40 @@ impl System for Hearing {
                     }
                 }
             }
-            if let (TELL, Some(tale)) = (kind, of) {
+            // Some words are deeds, and everyone who hears them has a tale of it.
+            if let (Some(done), Some(whom)) = (deed_of(kind), to) {
+                let account = Account {
+                    kind: done,
+                    by: Some(speaker),
+                    to: whom,
+                    of: None,
+                };
+                let old = known(view, self.clock, &account, 12 * 3_600_000);
+                let tale = old.unwrap_or_else(|| {
+                    let new = ctx.new_entity();
+                    for (fact, value) in facts_of(&account, self.clock.ms_at(view.tick())) {
+                        push(
+                            FactKey::new(new, fact),
+                            Change::Set(value),
+                            "said",
+                            Some(act),
+                        );
+                    }
+                    new
+                });
+                for &mind in near.iter().chain([&speaker]) {
+                    if view.read(FactKey::pair(mind, TALE, tale)).is_none() {
+                        let sure = Value::Vec3([SURE, mind.raw() as i64, 0]);
+                        push(
+                            FactKey::pair(mind, TALE, tale),
+                            Change::Set(sure),
+                            "heard_it",
+                            Some(act),
+                        );
+                    }
+                }
+            }
+            if let (TELL | REPROACH | SORRY, Some(tale)) = (kind, of) {
                 let from = FactKey::pair(speaker, TALE, tale);
                 let Some([sure, _, _]) = view.read(from).and_then(|f| f.value.as_vec3()) else {
                     continue; // one can only tell what one has

@@ -131,6 +131,8 @@ fn work_calls_the_industrious_and_not_the_idle() {
 fn jory_in_the_cold() -> (usize, u64) {
     let mut city = ashford(|p| {
         region_at(p, GALLERY_DEEP, 1_100);
+        // Nothing but the cold and the work pull at him: not the iron he likes.
+        p.likes.retain(|l| l.0 != JORY);
         if let Some(living) = p.living_rules.as_mut() {
             living.hunger_per_hour = 0;
         }

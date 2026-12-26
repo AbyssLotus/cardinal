@@ -78,6 +78,9 @@ pub const DEEDS: &[(i64, &str)] = &[
     (6, "{by} struck at {theirs}"),
     (7, "{by} killed {to}"),
     (8, "{to} was dead"),
+    (9, "{by} reproached {to}"),
+    (10, "{by} told {to} they were sorry"),
+    (11, "{by} thanked {to}"),
 ];
 
 /// Every sentence.
@@ -133,6 +136,32 @@ pub const LINES: &[Line] = &[
         "foraging",
         "{s} went looking for something to eat",
     )),
+    once(line(
+        Telling,
+        GOAL,
+        "giving_back",
+        "{s} set out to give {v} back what they took",
+    )),
+    once(line(
+        Telling,
+        GOAL,
+        "sorry",
+        "{s} set out to tell {v} they were sorry",
+    )),
+    once(line(
+        Telling,
+        GOAL,
+        "aggrieved",
+        "{s} went to have it out with {v}",
+    )),
+    line(Great, GOAL, "vengeful", "{s} went after {v}"),
+    line(
+        Telling,
+        "living.feeling.anger",
+        "made_up",
+        "{s} forgave {a}",
+    ),
+    line(Reason, "info.belief.tale", "heard_it", "{s} heard it"),
     line(Reason, "info.belief.tale", "saw_it", "{s} saw that {a}"),
     line(Great, HEALTH, "died_of_a_fall", "{s} was killed by a fall"),
     line(Great, HEALTH, "died_of_cold", "{s} froze to death"),

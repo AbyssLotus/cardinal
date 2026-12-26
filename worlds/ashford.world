@@ -208,6 +208,9 @@ mended = 1500
 burned = -7000
 broke = -3000
 killed = -10000
+reproached = -600
+apologised = 1800
+thanked = 600
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -237,6 +240,13 @@ tale_points = 60
 tell_times = 5
 ask_points = 300
 lonely_above = 3000                 # most of a day without a word, before one goes looking
+
+# What is owed between people (Amendment A-62).
+[rules.regard]
+scruple_points = 250                # an ordinary conscience would rather go without than steal, until desperate
+amends_above = 1000
+confront_above = 1000
+revenge_above = 8000                # and with ordinary honour and vengefulness, to strike them
 
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
@@ -1040,6 +1050,47 @@ part_below = 3000                   # both this cool: they part
 2083 = 2500, 3000, 6500 # Rowan: fond of quiet
 2084 = 4500, 7000, 4500 # Nell: proud
 
+[motives]
+# mind = what drives it more or less than most, 0 to 100, 50 being ordinary (Amendment A-51)
+2001 = kindness:65, order:60                                    # Alice
+2002 = industry:60, honor:65                                    # Bob
+2003 = industry:70, status:60                                   # Carol
+2004 = independence:70, honor:20, compassion:30                 # Dave: what he likes, he takes
+2005 = curiosity:65, compassion:60, honor:40                    # Erin
+2011 = curiosity:70, sociability:35                             # Pip
+2013 = romance:70, honor:60                                     # Finn
+2014 = compassion:70, romance:60                                # Gwen
+2015 = order:85, power:60, honor:60                             # Osric
+2016 = comfort:75, industry:20, sociability:75, honor:30        # Ned
+2030 = curiosity:75, independence:80, sociability:60            # Perrin
+2040 = comfort:60, vengeance:30                                 # Hal
+2041 = sociability:75, kindness:70                              # Ida
+2050 = power:85, honor:60, vengeance:70                         # Captain Quill
+2051 = sociability:75, vengeance:60                             # Tobb
+2052 = honor:80, order:75, caution:60                           # Hugh
+2060 = industry:70, honor:65, vengeance:35                      # Wilf
+2062 = acquisitiveness:75, order:65, vengeance:65               # Amos
+2063 = kindness:80, compassion:75, vengeance:25                 # Tilly
+2070 = vengeance:85, compassion:25, honor:40                    # Bram
+2080 = acquisitiveness:70, honor:30, compassion:40              # Jory
+2081 = caution:70, compassion:60                                # Kit
+2082 = vengeance:65, independence:65, status:60                 # Lena
+2083 = independence:75, kindness:60, sociability:35             # Rowan
+2084 = status:80, honor:70, vengeance:60                        # Nell
+
+[style]
+# mind = how it goes about things, 0 to 100, 50 being ordinary
+2003 = candour:75                                               # Carol: plain-spoken
+2004 = candour:15                                               # Dave
+2015 = foresight:75, candour:35                                 # Osric
+2016 = persistence:30, foresight:25                             # Ned
+2030 = boldness:75                                              # Perrin
+2050 = candour:80, boldness:80                                  # Quill
+2070 = candour:70, boldness:70, foresight:35                    # Bram
+2081 = candour:20, boldness:25                                  # Kit
+2082 = candour:85                                               # Lena
+2084 = persistence:70                                           # Nell
+
 [kin]
 # who is kin to whom, and how fond of each other they begin (Amendment A-61)
 2062 = 2063, 8000           # Amos the miller and Tilly the baker, his daughter
@@ -1272,9 +1323,13 @@ part_below = 3000                   # both this cool: they part
 
 [likes]
 2005 = 701:150          # Erin likes glass
+2004 = 701:180          # and Dave, more than he lets on
+2080 = 702:200          # Jory likes good iron, whoever's it is
 
 [home]
 2005 = 104              # Erin keeps her things in the bedroom
+2004 = 102              # Dave, in the cellar
+2080 = 400              # Jory, at the mine
 
 # ---- The city tier (Amendment A-23; Appendix A, Ruling 19) --------------------------------
 # People who are resident records, not organisms: they live by the Lanes' rhythm.

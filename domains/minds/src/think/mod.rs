@@ -23,8 +23,10 @@ use crate::schema::{
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
 use crate::schema::{
-    AFFECTION, ASKED, FELT_ANGER, FELT_LONELINESS, IN_EARSHOT, MOTIVE_SOCIABILITY, REASON_COMPANY,
-    REASON_FORAGE,
+    ACT_DROP_INTO, ACT_STRIKE, AFFECTION, ASKED, FELT_ANGER, FELT_GUILT, FELT_LONELINESS,
+    IN_EARSHOT, MOTIVE_SOCIABILITY, MOTIVE_VENGEANCE, REASON_AMENDS, REASON_COMPANY, REASON_FORAGE,
+    REASON_GRIEVANCE, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO,
+    TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -45,6 +47,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod acts;
 mod choice;
+mod dealings;
 mod mind;
 mod needs;
 mod plans;
@@ -71,6 +74,8 @@ pub struct MindRules {
     pub safety: Option<crate::SafetyRules>,
     /// What minds say (Amendment A-61), if anything.
     pub speech: Option<crate::SpeechRules>,
+    /// What minds do about what is owed between people (Amendment A-62), if anything.
+    pub regard: Option<crate::RegardRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -144,6 +149,13 @@ pub struct MindRules {
 const THINK_READS: &[FactType] = &[
     FELT_LONELINESS,
     FELT_ANGER,
+    FELT_GUILT,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TOLD,
     ASKED,
     IN_EARSHOT,
     AFFECTION,
@@ -216,6 +228,8 @@ const THINK_WRITES: &[FactType] = &[
     OBJECT,
     GAVE_UP_ON,
     ACT_DROP,
+    ACT_DROP_INTO,
+    ACT_STRIKE,
     ACT_MAKE,
     ABOUT,
     ACT_PICK,
@@ -479,6 +493,10 @@ impl Think {
             REASON_REPAIR => "mending",
             REASON_COMPANY => "lonely",
             REASON_FORAGE => "foraging",
+            REASON_AMENDS if choice.about.is_some() => "giving_back",
+            REASON_AMENDS => "sorry",
+            REASON_GRIEVANCE => "aggrieved",
+            REASON_REVENGE => "vengeful",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -540,6 +558,8 @@ impl Think {
             REASON_DOSE => FactKey::pair(me, FELT_NEED, choice.about.unwrap_or(target)),
             REASON_HUNGER | REASON_FORAGE => FactKey::new(me, FELT_HUNGER),
             REASON_COMPANY => FactKey::new(me, FELT_LONELINESS),
+            REASON_AMENDS => FactKey::pair(me, FELT_GUILT, target),
+            REASON_GRIEVANCE | REASON_REVENGE => FactKey::pair(me, FELT_ANGER, target),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -619,6 +639,12 @@ impl Think {
             self.want(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_REPAIR) {
             self.repair(mind, acts, here, goal, tick, speed);
+        } else if let (Some(REASON_AMENDS), Some(thing)) =
+            (mind.own_int(REASON), mind.own_entity(ABOUT))
+        {
+            self.bring(mind, acts, here, goal, thing, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_REVENGE) {
+            self.strike(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_SAFETY) {
             self.keep_safe(mind, acts, here, goal, tick, speed);
         } else {

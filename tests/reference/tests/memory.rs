@@ -145,14 +145,19 @@ fn what_is_ones_own_is_remembered() {
 
 #[test]
 fn a_city_left_to_itself_does_not_grow_without_end() {
-    let mut city = City::from(with_tick_seconds(300));
-    let day = 288;
-    city.run(2 * day);
+    // What people tell of each other is let go of in a day here, not weeks, so that it has levelled
+    // off by the first look.
+    let mut pkg = with_tick_seconds(600);
+    let tales = pkg.tale_rules.as_mut().expect("Ashford tells tales");
+    (tales.remember_days, tales.concern_days) = (1, 1);
+    let mut city = City::from(pkg);
+    let day = 144;
+    city.run(5 * day);
     let (facts, sizes) = (
         city.store().len(),
         city.store().entities_with(BODY_SIZE).len(),
     );
-    city.run(4 * day);
+    city.run(5 * day);
     let (later, later_sizes) = (
         city.store().len(),
         city.store().entities_with(BODY_SIZE).len(),
