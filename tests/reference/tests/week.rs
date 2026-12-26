@@ -31,7 +31,7 @@ fn ashford() -> City {
     let mut pkg = with_tick_seconds(600);
     pkg.physical_rules.temperature_variability_centi_c = 0;
     // With no one landing fish in the kitchen (Amendment A-65), Carol's apples are eaten.
-    pkg.jobs.retain(|j| j.id < 973);
+    pkg.jobs.retain(|j| !(973..980).contains(&j.id));
     City::from(pkg)
 }
 

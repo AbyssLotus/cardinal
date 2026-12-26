@@ -39,9 +39,9 @@
 use crate::index::{container_of, size_of};
 use crate::motion::{compass, depart, halt, is_moving, segment};
 use crate::schema::{
-    BODY_SIZE, CONTAINED_IN, ENCLOSED, FALL_HEIGHT, HAS_PORTAL, HEADING, LEADS_TO, MOBILE,
-    MOTION_END, MOTION_START, MOTION_TARGET, PLACE, PORTAL_FAR_SIDE, PORTAL_OPEN, POSITION, SOLID,
-    TERRAIN_SAMPLE, TERRAIN_SPACING, TRAVEL_BLOCKED, TRAVEL_CLEAR, TRAVEL_SPEED, TRAVEL_TO,
+    BODY_SIZE, CONTAINED_IN, ELEVATION, ENCLOSED, FALL_HEIGHT, HAS_PORTAL, HEADING, LEADS_TO,
+    MOBILE, MOTION_END, MOTION_START, MOTION_TARGET, PLACE, PORTAL_FAR_SIDE, PORTAL_OPEN, POSITION,
+    SOLID, TERRAIN_SAMPLE, TERRAIN_SPACING, TRAVEL_BLOCKED, TRAVEL_CLEAR, TRAVEL_SPEED, TRAVEL_TO,
 };
 use crate::shape::{body_box, BodyBox};
 use crate::space::{far_side, local_position, portal_destination, portals_in, rotate};
@@ -664,6 +664,11 @@ impl<'v> Planner<'v> {
     }
 }
 
+/// Whether `place` has a shape of its own to its ground.
+fn has_terrain(view: &dyn CommittedView, place: EntityId) -> bool {
+    terrain_extent(view, place).is_some()
+}
+
 /// The far corner of `frame`'s terrain grid (its last column and row, in centimetres), if it has
 /// terrain: a region with terrain and no declared size is the ground its terrain covers.
 fn terrain_extent(view: &dyn CommittedView, frame: EntityId) -> Option<[i64; 2]> {
@@ -888,6 +893,7 @@ impl System for Gravity {
 }
 
 const TRAVEL_READS: &[FactType] = &[
+    ELEVATION,
     crate::schema::WATER_LEVEL,
     crate::schema::FLOOD_DEPTH,
     crate::schema::ICE,
@@ -1232,7 +1238,14 @@ impl System for Travel {
                 }
                 _ => None,
             };
-            if let Some((into, position, why)) = crossing {
+            if let Some((into, mut position, why)) = crossing {
+                // Between one country and another the ground slopes, however far apart they lie
+                // (Amendment A-68): one walks down into the fens, and does not step off an edge.
+                let country = |place| view.read(FactKey::new(place, ELEVATION)).is_some();
+                let from = container_of(view, body);
+                if (country(into) || from.is_some_and(country)) && !has_terrain(view, into) {
+                    position[2] = 0;
+                }
                 changes.push((
                     FactKey::new(body, CONTAINED_IN),
                     Change::Set(Value::Entity(into)),

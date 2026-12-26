@@ -294,9 +294,9 @@ const BOSUN: u64 = 2051;
 fn nothing_made_fills_itself() {
     // Every store of what people make — bread, flour, smoked fish, a pie — is filled only by
     // what is brought to it (Amendment A-47). What renews is what grows: fruit, berries, wheat,
-    // timber, fish.
+    // timber, fish, and in Fenwick eels and barley (Amendment A-68).
     let pkg = reference::package();
-    let grows = [704, 708, 717, 700, 720];
+    let grows = [704, 708, 717, 700, 720, 721, 722];
     for d in &pkg.deposits {
         let renews = d.per_day > 0 || d.renewal == Some(4);
         assert!(

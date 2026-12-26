@@ -131,8 +131,15 @@ impl System for Posts {
         for who in asking {
             let ask = FactKey::new(who, ACT_TAKE_POST);
             push(ask, Change::Tombstone, "considered", None);
+            // One post in a day: what one has just been given, one tries first.
+            let day = 24 * self.step.period_ticks;
+            let just_given = view
+                .read(FactKey::new(who, ROLE))
+                .map(|f| f.provenance.tick)
+                .is_some_and(|since| since > 0 && ctx.basis_tick() < since + day);
             let Some(job) = entity(view, ask).filter(|j| {
                 lives(view, who)
+                    && !just_given
                     && view.read(FactKey::new(who, MEMBER)).is_some()
                     && view.read(FactKey::new(*j, JOB_TO)).is_some()
                     && !held.get(j).is_some_and(|h| lives(view, *h))

@@ -122,6 +122,8 @@ The claimed scope of authority. Jurisdictions overlap, and their overlaps are re
 
 *Amendment A-67.* A head's judgement holds over the town's own members, and no one else.
 
+*Amendment A-68.* There are two such towns, Ashford and Fenwick, each with its own head, members, purse and posts.
+
 ## Legitimacy
 
 Per-community acceptance of an institution's right to rule:

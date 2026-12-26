@@ -233,7 +233,8 @@ fn mending_is_worth_as_much_as_the_damage() {
 
 /// The minutes of the day `who` ate at, Ashford left to itself for one day at minute ticks.
 fn meals_of(who: &[u64]) -> Vec<Vec<u64>> {
-    let mut city = ashford(|_| {});
+    // Nobody takes up a post, which would keep them at it (Amendment A-65).
+    let mut city = ashford(|p| p.post_rules = None);
     let mut eaten: Vec<Vec<u64>> = vec![Vec::new(); who.len()];
     let mut seen = 0;
     for minute in 1..=24 * HOUR {

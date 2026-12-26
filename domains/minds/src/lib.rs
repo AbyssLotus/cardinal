@@ -98,6 +98,8 @@ kernel::world_rules! {
         poor_below,
         /// How restless one's own post must leave one before one looks at another.
         restless_above,
+        /// How many days one gives a new post before looking at another at all.
+        settle_days,
     }
 }
 
@@ -221,6 +223,7 @@ mod tests {
                     post_points: 60,
                     poor_below: 50,
                     restless_above: 6000,
+                    settle_days: 7,
                 }),
                 bidding: Some(BiddingRules {
                     bring_above: 1_500,

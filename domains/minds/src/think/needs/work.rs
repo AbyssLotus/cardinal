@@ -13,7 +13,7 @@ impl Think {
         // Work (Amendment A-18): the job the mind holds, in its hours, while there is something
         // to do for it — at the worth the world gives work, less the way to where it happens.
         if let Some(job) = mind.own_entity(WORK_ROLE) {
-            if let Some((_, place, _)) = self.work_next(mind, here, tick) {
+            if let Some((next, place, _)) = self.work_next(mind, here, tick) {
                 if let Some(hops) = w.hops_to(place) {
                     // Its worth grows with how restless one is for it (Amendment A-58), as
                     // hunger's does.
@@ -21,7 +21,14 @@ impl Think {
                         .own_level(crate::schema::FELT_RESTLESSNESS, self.clock, tick)
                         .unwrap_or(0);
                     let want = urgency(restless, r.urgency_doubling, r.urgency_points);
-                    let points = w.weights.weigh(REASON_WORK, r.work_value + want);
+                    // Standing by for what the work needs is worth half the doing of it, and does
+                    // nothing for restlessness: one goes for a bite, or a word with someone, and
+                    // comes back (Amendment A-68).
+                    let worth = match next {
+                        Work::Await(_) => r.work_value / 2,
+                        _ => r.work_value + want,
+                    };
+                    let points = w.weights.weigh(REASON_WORK, worth);
                     let at = (place != mind.me).then_some(place);
                     w.options
                         .push(Choice::new(job, REASON_WORK, points, r.hop_cost * hops, at));

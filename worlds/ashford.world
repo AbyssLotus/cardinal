@@ -16,10 +16,11 @@
 #   |       `-- Millside (14)          the farm, the wood, the mill (overlapping regions)
 #   |-- Highmoor (2)                   a colder climate 400 m up, on granite
 #   `-- Southfen (3)                   a warmer climate down in the fens
+#       `-- Fenwick (20)               the other town (A-68): eels, barley, peat, and salt
 #
 # Entity ids by range: 1-14 nesting; 100s Alice's house; 200s the Hill; 300s the manor;
 # 400s the mine; 500s the harbour; 600s Millside; 700s materials; 900s overlapping regions;
-# 1000s openings (portals); 2000s people, animals, and things that move.
+# 1000s openings (portals); 2000s people, animals, and things that move; 20 and 4000s Fenwick.
 #
 # Units: centimetres, centidegrees C, hundredths of a percent, compass degrees.
 
@@ -299,6 +300,7 @@ banish_days = 60
 post_points = 60
 poor_below = 50
 restless_above = 6000               # four days without anything to do at one's own
+settle_days = 7                     # a new post is given a week
 
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
@@ -371,6 +373,7 @@ part_below = 3000                   # both this cool: they part
 605 = 14                # the River Brack, running past the mill (Amendment A-39)
 307 = 300               # the manor's pond
 506 = 13                # the sea, at the harbour
+20 = 3                  # Fenwick, on Southfen (Amendment A-68)
 
 [containment]
 1 = 9
@@ -449,6 +452,16 @@ part_below = 3000                   # both this cool: they part
 512 = 13
 601 = 600               # the farmhouse
 604 = 14                # the mill
+# Fenwick (Amendment A-68)
+4001 = 20               # the reed hall
+4002 = 20               # the eel house
+4003 = 20               # the salt house
+# Fenwick (Amendment A-68)
+4021 = 20               # the eel mere
+4022 = 20               # the barley
+4023 = 20               # the peat bank
+4031 = 4001             # the hall's hearth
+4032 = 4003             # the salt pan
 
 [positions]
 # entity = x, y[, z] -- its base, in its container's frame
@@ -584,6 +597,23 @@ part_below = 3000                   # both this cool: they part
 2082 = 4000, 2000, 1500     # Lena, on the ridgeline
 2083 = 2800, 1000, 300      # a hiker below the cliff
 2084 = 1500, 3000, 500      # Nell, standing on the boulder
+# Fenwick (Amendment A-68)
+20 = 200000, 0, 0       # two kilometres of fen from Ashford's mill
+4001 = -1500, 0, 0
+4002 = 0, 1500, 0
+4003 = 1500, 0, 0
+4021 = 0, -3000, 0
+4022 = -4000, 1000, 0
+4023 = 4000, 1500, 0
+4031 = 200, -150, 0
+4032 = 200, -150, 0
+4101 = 100, 100, 0
+4102 = -100, 100, 0
+4103 = 0, -150, 0
+4104 = 100, 100, 0
+4105 = -100, 100, 0
+4106 = 100, 100, 0
+4107 = -100, 100, 0
 
 # The Hill's ground: 10 m between samples, 8 to a row (x = 0 .. 70 m), 6 rows (y = 0 .. 50 m).
 # A slope rising east to the cottage; a 15 m cliff along x = 40 m for the first 30 m north;
@@ -646,6 +676,13 @@ part_below = 3000                   # both this cool: they part
 1402 = 604, 14, 0, 400              # inside
 1403 = 600, 601, 0, 400             # the farmhouse door, outside
 1404 = 601, 600, 0, 400             # inside
+# Fenwick (Amendment A-68)
+4011 = 20, 4001, -1500, 300        # the reed hall's door, outside
+4012 = 4001, 20, 0, 300
+4013 = 20, 4002, 0, 1800        # the eel house's door, outside
+4014 = 4002, 20, 0, 300
+4015 = 20, 4003, 1500, 300        # the salt house's door, outside
+4016 = 4003, 20, 0, 300
 
 [portal_pairs]
 1401 = 1402
@@ -668,6 +705,9 @@ part_below = 3000                   # both this cool: they part
 1305 = 1355
 1306 = 1356
 1307 = 1357
+4011 = 4012
+4013 = 4014
+4015 = 4016
 
 [portal_danger]
 1102 = 0                # the manor's inside front door is pinned harmless
@@ -800,6 +840,28 @@ part_below = 3000                   # both this cool: they part
 2010 = 10, 20, 35       # the cat
 2012 = 12, 25, 40       # the raccoon
 2061 = 10, 30, 45       # the fox
+# Fenwick (Amendment A-68)
+4001 = 500, 300, 280     # the reed hall
+4002 = 500, 300, 280     # the eel house
+4003 = 500, 300, 280     # the salt house
+4021 = 1500, 1500, 20    # the mere
+4022 = 1500, 1500, 100   # the barley
+4023 = 600, 600, 60      # the peat bank
+4031 = 60, 60, 60        # the hearth
+4032 = 80, 60, 60        # the salt pan
+4011 = 45, 10, 205
+4012 = 45, 10, 205
+4013 = 45, 10, 205
+4014 = 45, 10, 205
+4015 = 45, 10, 205
+4016 = 45, 10, 205
+4101 = 24, 14, 170
+4102 = 24, 14, 170
+4103 = 24, 14, 170
+4104 = 24, 14, 170
+4105 = 24, 14, 170
+4106 = 24, 14, 170
+4107 = 24, 14, 170
 
 [facing]
 2001 = 90               # Alice faces east
@@ -884,6 +946,25 @@ part_below = 3000                   # both this cool: they part
 2082 = mobile
 2083 = mobile
 2084 = mobile
+# Fenwick (Amendment A-68)
+4001 = enclosed
+4002 = enclosed
+4003 = enclosed
+4031 = solid
+4032 = solid
+4011 = opaque
+4012 = opaque
+4013 = opaque
+4014 = opaque
+4015 = opaque
+4016 = opaque
+4101 = mobile
+4102 = mobile
+4103 = mobile
+4104 = mobile
+4105 = mobile
+4106 = mobile
+4107 = mobile
 
 [motion]
 # The cart is already rolling west out of the yard: 30 m in 30 s.
@@ -930,6 +1011,9 @@ part_below = 3000                   # both this cool: they part
 621 = 3000, kept        # the bread oven
 623 = 3000, kept        # the charcoal kiln
 624 = 3000, kept        # the forge
+# Fenwick (Amendment A-68)
+4031 = 3000, kept       # the hall's hearth
+4032 = 3000, kept       # the salt pan's peat fire
 
 # ---- Ground water (Amendment A-41): how wet each climate's ground is in late April ----------
 [ground_water]
@@ -973,6 +1057,14 @@ part_below = 3000                   # both this cool: they part
 2082 = 12, 3700
 2083 = 12, 3700
 2084 = 12, 3700
+# Fenwick (Amendment A-68)
+4101 = 4001, 3700
+4102 = 4001, 3700
+4103 = 4001, 3700
+4104 = 4002, 3700
+4105 = 4002, 3700
+4106 = 4003, 3700
+4107 = 4003, 3700
 
 # ---- Senses and starting knowledge -------------------------------------------------------
 [senses]
@@ -1005,6 +1097,14 @@ part_below = 3000                   # both this cool: they part
 2082 = 3000
 2083 = 3000
 2084 = 3000
+# Fenwick (Amendment A-68)
+4101 = 3000
+4102 = 3000
+4103 = 3000
+4104 = 3000
+4105 = 3000
+4106 = 3000
+4107 = 3000
 
 [strength]
 # organism = how strong, beyond the world's 40% (Amendment A-27)
@@ -1040,6 +1140,14 @@ part_below = 3000                   # both this cool: they part
 2082 = 12, 3114                                                        # Lena: the ridgeline's bush
 2083 = 12, 3115, 14, 603, 3122, 3133, 11, 100, 112                     # the hiker: the bush below the cliff; the wood, his axe, and Alice's woodpile (A-47)
 2084 = 12, 3116, 402, 3132, 14, 604, 1401, 1402                     # Nell: the bush by the boulder, her pick, the mill (A-47)
+# Fenwick (Amendment A-68)
+4101 = 4001, 4031, 957, 4011, 4012, 20     # Maud: who heads Fenwick, at the hearth
+4102 = 4001, 4022, 20, 4011, 4012     # Osk the barleyman: who grows its barley
+4103 = 4001, 20, 4011, 4012, 3, 1, 10, 14, 1401, 1402, 604, 3109     # Wren the carrier: who walks to Ashford for bread
+4104 = 4002, 4021, 20, 4013, 4014, 4001, 4011, 4012     # Edda the eeler: who sets the eel traps
+4105 = 4002, 4023, 20, 4013, 4014, 4015, 4016, 4003, 4001, 4011, 4012     # Tam: Edda's youngest, who cuts peat
+4106 = 4003, 4032, 958, 20, 4015, 4016, 4001, 4011, 4012     # Corin the salter: who boils the salt
+4107 = 4003, 20, 4015, 4016, 3, 1, 10, 11, 100, 1001, 1002, 103, 4001, 4011, 4012     # Jess: who carries the salt to Ashford
 
 # ---- Minds -------------------------------------------------------------------------------
 [minds]
@@ -1073,6 +1181,14 @@ part_below = 3000                   # both this cool: they part
 2082 = 140              # Lena
 2083 = 140              # the hiker
 2084 = 140              # Nell
+# Fenwick (Amendment A-68)
+4101 = 140              # Maud
+4102 = 140              # Osk the barleyman
+4103 = 140              # Wren the carrier
+4104 = 140              # Edda the eeler
+4105 = 140              # Tam
+4106 = 140              # Corin the salter
+4107 = 140              # Jess
 
 [temperament]
 # mind = three traits; how alike they are bounds how fond two minds can grow
@@ -1101,6 +1217,14 @@ part_below = 3000                   # both this cool: they part
 2082 = 6000, 5500, 7000 # Lena: sharp
 2083 = 2500, 3000, 6500 # Rowan: fond of quiet
 2084 = 4500, 7000, 4500 # Nell: proud
+# Fenwick (Amendment A-68)
+4101 = 5500, 5000, 4500 # Maud
+4102 = 4500, 3500, 3000 # Osk the barleyman
+4103 = 6500, 6500, 7000 # Wren the carrier
+4104 = 3500, 4500, 4500 # Edda the eeler
+4105 = 6000, 4000, 6500 # Tam
+4106 = 4000, 5500, 5000 # Corin the salter
+4107 = 6000, 6000, 5500 # Jess
 
 [motives]
 # mind = what drives it more or less than most, 0 to 100, 50 being ordinary (Amendment A-51)
@@ -1129,6 +1253,14 @@ part_below = 3000                   # both this cool: they part
 2082 = vengeance:65, independence:65, status:60                 # Lena
 2083 = independence:75, kindness:60, sociability:35             # Rowan
 2084 = status:80, honor:70, vengeance:60                        # Nell
+# Fenwick (Amendment A-68)
+4101 = honor:70, order:65, kindness:60, power:60
+4102 = industry:65, vengeance:40
+4103 = curiosity:75, sociability:70, acquisitiveness:60
+4104 = independence:70, honor:60
+4105 = curiosity:65, industry:40, honor:40
+4106 = acquisitiveness:70, order:60
+4107 = sociability:65, kindness:60
 
 [style]
 # mind = how it goes about things, 0 to 100, 50 being ordinary
@@ -1147,6 +1279,9 @@ part_below = 3000                   # both this cool: they part
 # who is kin to whom, and how fond of each other they begin (Amendment A-61)
 2062 = 2063, 8000           # Amos the miller and Tilly the baker, his daughter
 2040 = 2041, 8000       # Hal and Ida, brother and sister
+# Fenwick (Amendment A-68)
+4104 = 4105, 8000           # Edda and Tam, mother and son
+4101 = 4103, 6000           # Maud and Wren, who is her sister's child
 
 [need_kinds]
 # kind = what makes it arise, what meets it, and its rates (per hour) and harm (per hour, in full)
@@ -1184,6 +1319,12 @@ part_below = 3000                   # both this cool: they part
 718 = density:8960, hardness:3500, flammability:0, conductivity:9500, tool:70        # copper (Amendment A-43)
 719 = density:300, hardness:100, flammability:9000    # charcoal
 720 = density:1000, hardness:300, flammability:500, edible:10000, nutrition:3000   # fresh fish (Amendment A-47)
+# Fenwick (Amendment A-68)
+721 = density:1000, hardness:300, flammability:500, edible:10000, nutrition:3500   # an eel
+722 = density:120, hardness:200, flammability:8000    # barley, in the sheaf
+723 = density:700, hardness:200, flammability:6000    # peat
+724 = density:1200, hardness:400, flammability:0      # salt
+725 = density:400, hardness:400, flammability:3000, edible:10000, nutrition:4000  # a barley bannock
 
 [made_of]
 121 = 701               # the lamp: glass
@@ -1237,6 +1378,18 @@ part_below = 3000                   # both this cool: they part
 303 = 703
 304 = 703
 2 = 703                 # Highmoor's bedrock
+# Fenwick (Amendment A-68)
+4021 = 721
+4022 = 722
+4023 = 723
+4031 = 713
+4032 = 713
+4011 = 700
+4012 = 700
+4013 = 700
+4014 = 700
+4015 = 700
+4016 = 700
 
 # ---- Overlapping regions (Millside) --------------------------------------------------------
 [in_region]
@@ -1269,6 +1422,10 @@ part_below = 3000                   # both this cool: they part
 # Living stocks of fish (Amendment A-47): taken by hand, a net's worth at a time.
 3124 = made_of:720, size:15x5x5, per_day:30, cap:40, stock:20, rate:20, slots:3     # fish off the quay
 3125 = made_of:720, size:15x5x5, per_day:20, cap:30, stock:15, rate:20, slots:2     # fish in the Heron's nets
+# Fenwick (Amendment A-68)
+4021 = made_of:721, size:20x4x4, per_day:40, cap:60, stock:30, rate:20, slots:3     # eels in the mere
+4022 = made_of:722, size:10x10x10, per_day:25, cap:120, stock:60, grows:300/1800/2000, rate:60, slots:4    # barley: it bears more cold than wheat
+4023 = made_of:723, size:10x10x20, per_day:0, cap:20000, stock:20000, renewal:nonrenewable, rate:40, slots:4    # the peat bank
 
 # ---- Stores (Amendment A-50) ---------------------------------------------------------------
 # What is kept, by the unit: a unit set down in a store goes into what it holds, and comes out
@@ -1290,6 +1447,11 @@ part_below = 3000                   # both this cool: they part
 718 = 10x5x5            # a copper bar
 719 = 10x10x10          # a lump of charcoal
 720 = 15x5x5            # a fresh fish
+721 = 20x4x4            # an eel
+722 = 10x10x10          # a sheaf of barley
+723 = 10x10x20          # a turf of peat
+724 = 5x5x5             # a block of salt
+725 = 8x8x3             # a bannock
 
 [stores]
 # store = what it holds at the start, so many units of each material
@@ -1309,6 +1471,10 @@ part_below = 3000                   # both this cool: they part
 3108 = 709x4            # the farmhouse larder: what is left
 3109 = 709x4            # the miller's loaves (A-45)
 123 = 706x20            # the flour bin: twenty scoops
+# Fenwick (Amendment A-68)
+4001 = 725x8 709x4      # the reed hall: barley, bannocks, and Ashford's bread
+4002 = 721x8            # the eel house
+4003 = 723x6            # the salt house: peat and salt
 
 # ---- Making (Amendment A-17) ---------------------------------------------------------------
 [recipes]
@@ -1321,6 +1487,9 @@ part_below = 3000                   # both this cool: they part
 954 = needs:700x1, makes:719, size:10x10x10, at:623, takes:3600, heat:yes, count:2   # charcoal, two lumps from a log in the kiln
 955 = needs:715x2 719x1, makes:702, size:10x5x5, at:624, takes:3600, heat:yes        # an iron bar, at the forge
 956 = needs:716x2 719x1, makes:718, size:10x5x5, at:624, takes:3600, heat:yes        # a copper bar
+957 = needs:722x2, makes:725, size:8x8x3, at:4031, takes:1200, heat:yes   # a bannock, on the hall's hearth (Amendment A-68)
+958 = needs:723x2, makes:724, size:5x5x5, at:4032, takes:3600, heat:yes, count:3   # salt: peat burnt under the brine pan
+959 = needs:720x2 724x1, makes:710, size:10x4x4, at:122, takes:1800, count:3       # fish, salted and smoked over the kitchen hearth: it keeps
 
 # ---- Work (Amendment A-18) ------------------------------------------------------------------
 [jobs]
@@ -1343,6 +1512,15 @@ part_below = 3000                   # both this cool: they part
 # Two posts nobody holds at first (Amendment A-65), for whoever would rather earn than ask.
 973 = carry:720, from:3124, to:103, keep:4, hours:7-17      # fish off the quay, for the kitchen
 974 = carry:708, from:3110, to:604, keep:8, hours:7-17      # berries from the wood, for the mill's shelf
+975 = make:959, to:103, keep:12, hours:7-18                 # salting fish in the kitchen: nobody's, till someone takes it up
+# Fenwick, and the way between (Amendment A-68). Whoever carries buys at one end and sells at the other.
+980 = make:957, to:4001, keep:10, hours:6-18                # Fenwick's bannocks
+981 = carry:722, from:4022, to:4001, keep:12, hours:6-18     # its barley
+982 = carry:721, from:4021, to:4002, keep:12, hours:5-15     # its eels
+983 = carry:723, from:4023, to:4003, keep:10, hours:7-17     # peat for the salt pan
+984 = make:958, to:4003, keep:16, hours:7-17                # salt
+985 = carry:724, from:4003, to:103, keep:8, hours:7-17       # salt to Ashford, for the fish
+986 = carry:709, from:604, to:4001, keep:8, hours:7-17       # Ashford's bread to Fenwick
 
 [roles]
 2003 = 960              # Carol works the orchard
@@ -1358,6 +1536,14 @@ part_below = 3000                   # both this cool: they part
 2015 = 970              # the steward provisions the manor
 2014 = 971              # Gwen keeps the cellar stocked
 2051 = 972              # Tobb lands the catch
+# Fenwick (Amendment A-68)
+4101 = 980
+4102 = 981
+4103 = 986
+4104 = 982
+4105 = 983
+4106 = 984
+4107 = 985
 
 # ---- Wants (Amendment A-19) -----------------------------------------------------------------
 [owners]
@@ -1388,6 +1574,10 @@ part_below = 3000                   # both this cool: they part
 3107 = 500
 402 = 10                # the forge cabin and the woodpile are the town's
 112 = 10
+# Fenwick (Amendment A-68)
+4001 = 4001             # each house's store is its household's
+4002 = 4002
+4003 = 4003
 
 # ---- Money (Amendment A-64) ------------------------------------------------------------------
 # What a unit of a material is worth, in coin, where it is neither scarce nor plentiful.
@@ -1407,6 +1597,11 @@ part_below = 3000                   # both this cool: they part
 719 = 2                 # charcoal
 702 = 20                # an iron bar
 718 = 20                # a copper bar
+721 = 4                 # an eel
+722 = 1                 # a sheaf of barley
+723 = 1                 # a turf of peat
+724 = 6                 # a block of salt
+725 = 4                 # a bannock
 
 # Who lives together: what the household owns is theirs to use, and so is its purse.
 [households]
@@ -1415,10 +1610,15 @@ part_below = 3000                   # both this cool: they part
 402 = 2070, 2080, 2081                      # Bram, Jory and Kit, in the forge cabin
 500 = 2050, 2051                            # the Heron's captain and bosun
 604 = 2062, 2063                            # the miller and his daughter
+# Fenwick (Amendment A-68)
+4001 = 4101, 4102, 4103                    # the reed hall
+4002 = 4104, 4105                          # the eel house
+4003 = 4106, 4107                          # the salt house
 
 # The towns: who and which households belong to each, its head first.
 [towns]
 10 = 2015, 2001, 2002, 2003, 2004, 2005, 2011, 2013, 2014, 2016, 2050, 2051, 2052, 2060, 2062, 2063, 2070, 2080, 2081, 2082, 2083, 2084, 101, 305, 402, 500, 604
+20 = 4101, 4102, 4103, 4104, 4105, 4106, 4107, 2041, 4001, 4002, 4003     # Fenwick, which Maud heads; Ida comes in off the fen (A-68)
 
 # What each purse holds at the start. Coin is never made or lost: it only changes hands.
 [purses]
@@ -1453,6 +1653,17 @@ part_below = 3000                   # both this cool: they part
 2082 = 60
 2083 = 60
 2084 = 60
+20 = 300                # Fenwick's own
+4001 = 120
+4002 = 80
+4003 = 80
+4101 = 90
+4102 = 40
+4103 = 120
+4104 = 40
+4105 = 30
+4106 = 60
+4107 = 120
 
 [curiosity]
 2011 = 100              # the courier wonders what lies past the doors he sees
@@ -1686,6 +1897,44 @@ part_below = 3000                   # both this cool: they part
 3132 = Nell's pick
 3133 = Rowan's axe
 3134 = the miller's pick
+20 = Fenwick
+4001 = the reed hall
+4002 = the eel house
+4003 = the salt house
+4011 = the reed hall's door
+4012 = the reed hall's door
+4013 = the eel house's door
+4014 = the eel house's door
+4015 = the salt house's door
+4016 = the salt house's door
+4021 = the eel mere
+4022 = the barley
+4023 = the peat bank
+4031 = the hall's hearth
+4032 = the salt pan
+721 = eel
+722 = barley
+723 = peat
+724 = salt
+725 = bannock
+957 = a bannock
+958 = salt
+959 = salted fish
+975 = the salting of fish
+980 = the baking of bannocks
+981 = the barley harvest
+982 = the eel traps
+983 = the peat cutting
+984 = the salt boiling
+985 = the salt road
+986 = the bread road
+4101 = Maud
+4102 = Osk the barleyman
+4103 = Wren the carrier
+4104 = Edda the eeler
+4105 = Tam
+4106 = Corin the salter
+4107 = Jess
 
 [pieces]
 # material = what one piece of it is called, where "a" and its name will not do
@@ -1704,6 +1953,11 @@ part_below = 3000                   # both this cool: they part
 717 = a sheaf of wheat
 718 = a bar of copper
 719 = a lump of charcoal
+721 = an eel
+722 = a sheaf of barley
+723 = a turf of peat
+724 = a block of salt
+725 = a barley bannock
 
 [name_lists]
 # For those the world has not named: a first name each, and a family name for each home.

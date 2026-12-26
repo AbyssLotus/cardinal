@@ -93,6 +93,12 @@ pub const LINES: &[Line] = &[
     line(Reason, "physical.body.blow", "", "{s} was struck"),
     // What people do to one another (Amendment A-59).
     line(Telling, "info.tale.kind", "", "{s}"),
+    line(
+        Telling,
+        "info.tale.kind",
+        "misheard",
+        "word went round, wrongly, that {s}",
+    ),
     once(line(
         Telling,
         "living.feeling.anger",

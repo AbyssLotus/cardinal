@@ -22,8 +22,14 @@ impl Think {
             return;
         }
         let mine = mind.own_entity(WORK_ROLE);
-        if mine.is_some() && restless < r.restless_above {
-            return;
+        if mine.is_some() {
+            let since = mind.own(WORK_ROLE).map_or(0, |f| f.provenance.tick);
+            let held = self.clock.ms_at(w.tick) - self.clock.ms_at(since.min(w.tick));
+            // One held from the start has been held long enough.
+            let new = since > 0 && held < r.settle_days.max(0) as u64 * 86_400_000;
+            if restless < r.restless_above || new {
+                return;
+            }
         }
         let poor = mind.coin() < r.poor_below;
         let worth = r.post_points * if poor { 2 } else { 1 };

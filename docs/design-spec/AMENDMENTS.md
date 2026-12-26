@@ -2870,3 +2870,38 @@ but may still walk its streets and buy its bread.
 
 **Rationale.** Without it a wrong was answered only by whoever was wronged. This is also the first power one person
 has over others, and so the first that can be abused. `docs/audits/living-stories.md`, step 6.
+
+---
+
+## A-68 — Fenwick, the second town (2026-12)
+
+**Edits:**
+- `worlds/ashford.world`: Fenwick (20), on Southfen, two kilometres west of Ashford's mill
+- Vol. III Ch. 9 (*Institutions*, as built)
+- Vol. V Ch. 9 §9.3 (*Working*)
+
+**Change.**
+- **Fenwick is all world content.** Seven people in three houses, and Ida, who comes in off the fen. It has a
+  head, a purse and posts, by the same rules as Ashford's. It lives on eels and on bannocks of its own barley, and
+  cuts peat, which it burns to boil salt.
+- **Trade is a post like any other.** Two people carry between the towns: bread from Ashford's mill to the reed
+  hall, and salt to Alice's kitchen, where it keeps fish. A carrier buys at one end and sells at the other (A-64).
+  No rule knows that there are two towns.
+- **The ground slopes between one country and the next.** Whoever crossed from the Vale into Southfen, forty-five
+  metres lower, used to step off its edge and die.
+- **Standing by for what one's work needs** is worth half of doing it, and does nothing for restlessness, so
+  one goes to eat meanwhile.
+- **A new post is given a week** before one looks at another (`settle_days`), and nobody is given two in a day.
+- **Beasts have no part in people's dealings.** A raccoon may be angry at a blow. It feels no guilt or thanks,
+  and has nothing out with anyone.
+- **Only a wrong is misheard as someone else's doing**, and the log now says that such a tale is wrong. Before, it
+  told every misheard rumour as if it had happened.
+
+**In both towns** (`tests/reference/tests/fenwick.rs`): Wren comes down into the fens unhurt, bread bought at the
+mill is sold to the reed hall, and salt reaches Ashford. Sixty days pass with nobody directed and nobody dead.
+
+**Not yet:** nobody sows. Barley, like wheat, grows back by itself (`two-towns.md`, T3). Fenwick has no iron and
+nobody brings it any. The two heads have nothing to do with each other, and neither town can wrong the other.
+
+**Rationale.** Two places that each have what the other lacks give people a reason to travel, and news a way to
+go. `docs/audits/living-stories.md`, step 6.

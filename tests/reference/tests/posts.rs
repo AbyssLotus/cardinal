@@ -21,7 +21,7 @@ const HOUR: u64 = 60;
 fn without(dead: Option<u64>, minds: impl Fn(u64) -> bool) -> City {
     let mut pkg = with_tick_seconds(60);
     // Only the posts the dead leave.
-    pkg.jobs.retain(|j| j.id < 973);
+    pkg.jobs.retain(|j| !(973..980).contains(&j.id));
     pkg.minds.retain(|(who, _)| minds(*who));
     let Some(dead) = dead else {
         return City::from(pkg);

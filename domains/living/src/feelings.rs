@@ -17,7 +17,7 @@
 
 use crate::schema::{
     AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, TALE, TALE_BY, TALE_KIND,
-    TALE_TO,
+    TALE_TO, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -120,7 +120,18 @@ const REPROACHED: i64 = 9;
 const FINED: i64 = 13;
 
 const READS: &[FactType] = &[
-    AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, TALE, TALE_BY, TALE_KIND,
+    TEMPERAMENT,
+    AFFECTION,
+    ANGER,
+    GRATITUDE,
+    GRIEF,
+    GUILT,
+    HEALTH,
+    MOTIVE,
+    PRIDE,
+    TALE,
+    TALE_BY,
+    TALE_KIND,
     TALE_TO,
 ];
 const WRITES: &[FactType] = &[ANGER, GRATITUDE, GRIEF, GUILT, PRIDE];
@@ -305,7 +316,11 @@ impl System for Feelings {
             b => view.changed_since(TALE, b - 1),
         }
         .unwrap_or_else(|| view.entities_with(TALE));
+        // A beast minds what is done to it; the rest is for people, who are those with a
+        // temperament, where anyone has one (Amendment A-68).
+        let nobody_has_one = view.entities_with(TEMPERAMENT).is_empty();
         for mind in minds {
+            let person = nobody_has_one || view.read(FactKey::new(mind, TEMPERAMENT)).is_some();
             let alive = view
                 .read(FactKey::new(mind, HEALTH))
                 .and_then(|f| f.value.as_int())
@@ -321,7 +336,7 @@ impl System for Feelings {
                     continue;
                 }
                 for (key, by) in self.stirs(view, mind, tale, sure - was) {
-                    if by != 0 {
+                    if by != 0 && (person || key.fact_type == ANGER) {
                         let from = FactKey::pair(mind, TALE, tale);
                         rises.entry(key).or_insert((0, from)).0 += by;
                     }

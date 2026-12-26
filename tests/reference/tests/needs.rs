@@ -388,6 +388,8 @@ fn without_a_bedtime_erin_lies_down_when_tired_and_gets_up_rested() {
     let mut city = ashford(600, |p| {
         p.minds_rules.as_mut().unwrap().sleep_hours = (0, 0);
         p.living_rules.as_mut().unwrap().tire_per_hour = 600;
+        // And with no post to take up: work would keep her on her feet (Amendment A-65).
+        p.post_rules = None;
     });
     let rests = sleeps(&mut city, ERIN, 18 * HOUR);
     assert!(rests.len() >= 2, "{rests:?}");

@@ -6,7 +6,10 @@
 //! and does not always arrive as it set out.
 
 use crate::schema::*;
-use crate::tales::{facts_of, known, Account, APOLOGISED, REFUSED, REPROACHED, SURE, THANKED};
+use crate::tales::{
+    facts_of, known, Account, APOLOGISED, BROKE, BURNED, KILLED, REFUSED, REPROACHED, STRUCK, SURE,
+    THANKED, TOOK,
+};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -503,10 +506,11 @@ impl System for Hearing {
                         continue; // one knows what one did
                     }
                     let mut by = laid_on.or(as_is.by);
-                    // Now and then one hears what one was ready to: that it was whoever one already
-                    // has a grievance against.
+                    // Now and then one hears what one was ready to: that a wrong was done by whoever
+                    // one already has a grievance against.
                     let mut rng = ctx.rng(listener.raw() ^ tale.raw().rotate_left(17));
-                    if rng.below(100) < self.rules.garble_percent.max(0) as u64 {
+                    let wrong = [TOOK, STRUCK, BURNED, BROKE, KILLED].contains(&done);
+                    if wrong && rng.below(100) < self.rules.garble_percent.max(0) as u64 {
                         by = self
                             .grievance(view, listener)
                             .filter(|g| *g != whom && *g != speaker)

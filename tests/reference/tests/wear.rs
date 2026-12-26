@@ -316,6 +316,7 @@ fn a_little_wear_is_let_be_and_more_is_mended_whole() {
         let mut pkg = well_fed(with_tick_seconds(60));
         pkg.owners.push((MILLSTONE, MILLER));
         pkg.roles.retain(|(w, _)| *w != MILLER);
+        pkg.post_rules = None;
         lay(&mut pkg, 9_200, 30, GRANITE, [12, 10, 8], MILL, [-150, 200]);
         for c in &mut pkg.containment {
             if c.child_id == HAMMER {

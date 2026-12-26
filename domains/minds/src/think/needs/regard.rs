@@ -109,6 +109,9 @@ impl Think {
         let Some(r) = self.rules.regard else {
             return;
         };
+        if w.mind.own(TEMPERAMENT).is_none() {
+            return; // a beast has nothing out with anyone (Amendment A-68)
+        }
         let guilty = w.mind.view.read_about(w.mind.me, FELT_GUILT);
         let angry = w.mind.view.read_about(w.mind.me, FELT_ANGER);
         if guilty.is_empty() && angry.is_empty() {
