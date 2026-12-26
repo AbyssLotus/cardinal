@@ -1,0 +1,3 @@
+# Text is kept with Unix line endings on every machine. World packages and the tests that edit
+# them match text by line, and a Windows checkout that turned "\n" into "\r\n" failed three of them.
+* text=auto eol=lf
