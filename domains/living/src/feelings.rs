@@ -54,6 +54,8 @@ kernel::world_rules! {
         apologised,
         /// Thanking another.
         thanked,
+        /// Refusing what another asked (Amendment A-63).
+        refused,
     }
 }
 
@@ -71,6 +73,7 @@ impl Norms {
             REPROACHED => self.reproached,
             10 => self.apologised,
             11 => self.thanked,
+            12 => self.refused,
             _ => 0,
         }
     }

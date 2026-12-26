@@ -55,7 +55,11 @@ impl Think {
                     };
                 // What is someone else's costs a mind its scruples (Amendment A-62).
                 let theirs = mind.others(target);
-                let scruple = if theirs { self.scruple(mind) } else { Some(0) };
+                let scruple = if theirs {
+                    self.theft(mind, target)
+                } else {
+                    Some(0)
+                };
                 let (false, Some(scruple)) = (mind.gave_up_on(target), scruple) else {
                     continue;
                 };

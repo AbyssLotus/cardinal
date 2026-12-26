@@ -38,6 +38,8 @@ pub struct WorldPackage {
     pub speech_rules: Option<minds::SpeechRules>,
     /// What is owed between people, and what is done about it (Amendment A-62).
     pub regard_rules: Option<minds::RegardRules>,
+    /// What people ask of each other, and will do for each other (Amendment A-63).
+    pub bidding_rules: Option<minds::BiddingRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.

@@ -908,6 +908,7 @@ const FONDNESS_READS: &[FactType] = &[
     IN_SIGHT,
     MIND_TEMPERAMENT,
     AFFECTION,
+    LIVING_HEALTH,
     crate::schema::FELT_ANGER,
     crate::schema::FELT_GRATITUDE,
 ];
@@ -976,7 +977,13 @@ impl System for Fondness {
             let Some(mine) = temperament(mind) else {
                 continue;
             };
-            let watching = entities(view, FactKey::new(mind, IN_SIGHT));
+            // The dead are no company (Amendment A-63).
+            let lives = |e: &EntityId| int(view, FactKey::new(*e, LIVING_HEALTH)) != Some(0);
+            let mut watching = entities(view, FactKey::new(mind, IN_SIGHT));
+            watching.retain(lives);
+            if !lives(&mind) {
+                watching.clear();
+            }
             let mut others: BTreeSet<EntityId> = watching.clone();
             others.extend(view.read_about(mind, AFFECTION).into_iter().map(|(o, _)| o));
             for other in others.into_iter().filter(|o| *o != mind) {

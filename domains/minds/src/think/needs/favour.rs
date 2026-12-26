@@ -1,0 +1,93 @@
+//! Favours: what others ask of one, and food for whoever is hungry (Amendment A-63).
+
+use crate::schema::*;
+use crate::think::*;
+use crate::BiddingRules;
+
+impl Think {
+    /// Offer what this need asks for.
+    pub(crate) fn weigh_favours(&self, w: &mut Weighing) {
+        let Some(r) = self.rules.bidding else {
+            return;
+        };
+        self.weigh_kindness(w, r);
+        let mind = w.mind;
+        // One's word weighs with one as honour does.
+        let word = mind.dial(MOTIVE, MOTIVE_HONOR);
+        for (asker, duty) in mind.view.read_about(mind.me, DUTY) {
+            let Some([kind, of, agreed]) = duty.value.as_vec3() else {
+                continue;
+            };
+            let age = self.clock.ms_at(w.tick) - self.clock.ms_at(duty.provenance.tick.min(w.tick));
+            let lapsed = age > r.lasts_seconds.max(0) as u64 * 1000;
+            if agreed <= 0 || lapsed || mind.shut.contains(&asker) || mind.knows_dead(asker) {
+                continue;
+            }
+            // How much one thinks of whoever asked was reckoned when one agreed.
+            let points = r.duty_points * agreed / 10_000 * word / ORDINARY;
+            let of = (of > 0).then(|| EntityId::from_raw(of as u64));
+            match (kind, of) {
+                (SAY_BRING, Some(what)) if !mind.gave_up_on(what) => {
+                    self.offer(w, asker, REASON_ERRAND, points, Some(what));
+                }
+                (SAY_STRIKE, Some(whom)) if !mind.knows_dead(whom) => {
+                    self.offer(w, whom, REASON_BIDDING, points, Some(asker));
+                }
+                (SAY_FOLLOW, _) if mind.belief_entity(BELIEF_PLACE_OF, asker) == Some(w.here) => {
+                    w.stay += points;
+                }
+                (SAY_FOLLOW, _) => self.offer(w, asker, REASON_FOLLOW, points, None),
+                _ => {}
+            }
+        }
+    }
+
+    /// To whoever said they were hungry, something to eat, if one has it or knows where it is and is
+    /// not hungry oneself.
+    fn weigh_kindness(&self, w: &mut Weighing, r: BiddingRules) {
+        let mind = w.mind;
+        let hunger = mind.own_level(FELT_HUNGER, self.clock, w.tick).unwrap_or(0);
+        if hunger > self.rules.hungry_above {
+            return;
+        }
+        let hungry: Vec<EntityId> = mind
+            .view
+            .read_about(mind.me, HEARD)
+            .into_iter()
+            .filter(|(_, f)| f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY))
+            .filter(|(_, f)| {
+                let then = self.clock.ms_at(f.provenance.tick.min(w.tick));
+                self.clock.ms_at(w.tick) - then < self.rules.retry_seconds * 1000
+            })
+            .map(|(who, _)| who)
+            .filter(|who| !mind.shut.contains(who) && !mind.gave_up_on(*who))
+            .collect();
+        if hungry.is_empty() {
+            return;
+        }
+        let carried = mind.carried();
+        let food = mind
+            .view
+            .read_about(mind.me, BELIEF_NUTRITION)
+            .into_iter()
+            .filter(|(_, f)| f.value.as_int().is_some_and(|n| n > 0))
+            .filter_map(|(m, _)| {
+                if carried.iter().any(|t| mind.made_only_of(*t, m)) {
+                    return Some((0, m));
+                }
+                let (_, place) = self.source_of(mind, w.here, m, None, None)?;
+                Some((w.hops_to(place)?, m))
+            })
+            .min();
+        let Some((hops, food)) = food else {
+            return;
+        };
+        let kind = mind.dial(MOTIVE, MOTIVE_KINDNESS) + mind.dial(MOTIVE, MOTIVE_COMPASSION);
+        for who in hungry {
+            let near = 5_000 + mind.fondness(who) - 2 * mind.feels(FELT_ANGER, who, self.clock);
+            let points = r.kind_points * kind / (2 * ORDINARY) * near / 10_000;
+            let points = points - self.rules.hop_cost * hops;
+            self.offer(w, who, REASON_KINDNESS, points, Some(food));
+        }
+    }
+}

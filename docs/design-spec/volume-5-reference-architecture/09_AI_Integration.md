@@ -112,9 +112,15 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Amends and grievances** *(Amendment A-62)*. Guilty enough, a mind goes to whom it wronged: with what it took, if it knows where that is, else to say it is sorry. Angry enough, it goes to have it out with whoever wronged it. The angrier and more vengeful it is, and the less honour holds it back, the sooner it goes to strike them instead.
 
-**Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like.
+**Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
 
 **Bare, and full** *(Amendment A-62)*. A source found bare is left for a while. Hands too full to take what is wanted put down what they can best spare.
+
+**Doing what one is asked** *(Amendment A-63)*. Whether a mind does what it is asked goes by what it thinks of whoever asked: how kind it is to anyone, how fond of them and grateful to them, less its anger. What it agrees to is a duty for some hours, weighed against its other needs.
+
+**Asking** *(Amendment A-63)*. A mind whose work waits for something asks someone to bring it. Set on revenge, it may ask a close friend's help.
+
+**Kindness** *(Amendment A-63)*. Told that someone is hungry, a mind that is not may bring them something to eat.
 
 **Sleep** *(Amendments A-18, A-40)*. In the world's sleeping hours, a mind with nothing better to do lies down once it is at all tired. Lying down, its eyes are shut, and it learns nothing new by sight. Until the hours end, only what presses gets it up: the cold, hunger, a longing or craving, a routine, or its work. A want or curiosity does not, even one it already knows of, and first light does not. Once the hours are over, it gets up when rested, or for anything worth more than staying put.
 

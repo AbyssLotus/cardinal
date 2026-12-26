@@ -2701,3 +2701,40 @@ him, and he says he is sorry. Within two hours he has taken Erin's glass as well
 who saw neither, has heard of both.
 
 **Rationale.** A feeling nobody acts on makes no story. `docs/audits/living-stories.md`, step 5.
+
+---
+
+## A-63 — Asking, orders and kindness (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*: what is asked; the dead)
+- Vol. V Ch. 9 §9.3 (*Doing what one is asked*, *Asking*, *Kindness*, *Scruples*)
+
+**Change.**
+- **More to say.** Ask someone to bring one something (a thing, or some of a material); to come along; to
+  strike someone; or to stop. They answer that they will, or will not. A refusal is a deed, and a small wrong.
+  Asked for a thing, one is told where it is.
+- **Whether they will** (`[rules.bidding]`) goes by what they think of whoever asked: how kind they are to
+  anyone, how fond and how grateful, less twice their anger. An errand asks little; going along asks more, and
+  more still of the independent; coming to blows for another asks devotion, and little conscience.
+- **A duty** (`mind.duty`). What one agreed to holds for some hours, and weighs with one by what one thinks of
+  whoever asked and by one's Honor. It is a need like any other: hunger or fire can come first. This is loyalty,
+  and it is not a number of its own: it is fondness and gratitude, and goes when they go.
+- **Asking** (minds). One whose work waits for something asks whoever is by to bring it. One set on revenge asks
+  a close friend's help. Nothing is asked for twice in four hours.
+- **Kindness.** Told that someone is hungry, one brings them food, if one knows of any and is not hungry oneself.
+- **A player** asks with the same intent, and is answered in the same way. No one need obey them.
+- **Once known for a thief.** Each time one remembers taking what is someone's, taking from them again costs as
+  much more.
+
+**Found along the way:**
+- **Love for the dead.** Bodies lie where they fall, and people grew fonder of one they passed each day, until
+  one "fell in love". The dead are no company now, and their own feelings fade.
+- **A death found twice.** After twenty days a death was forgotten, and the body found anew. A death is now
+  remembered as long as what is done to oneself.
+
+**In Ashford** (`tests/reference/tests/bidding.rs`): Bob, at the oven and out of apples, asks Alice, and she
+fetches them. Amos and Tilly, at the mill, ask each other on the first morning.
+
+**Rationale.** A story needs people who act for each other, and a player put into one needs to be able to ask.
+`docs/audits/living-stories.md`, step 5.

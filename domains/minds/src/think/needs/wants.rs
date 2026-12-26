@@ -80,7 +80,11 @@ impl Think {
             let wanted = (mine(thing) && home.is_some_and(|h| h != place)) || unowned(thing);
             // What is someone else's, one with few enough scruples may want too (Amendment A-62).
             let theirs = !wanted && mind.others(thing) && home != Some(place);
-            let scruple = if theirs { self.scruple(mind) } else { Some(0) };
+            let scruple = if theirs {
+                self.theft(mind, thing)
+            } else {
+                Some(0)
+            };
             let (true, Some(scruple)) = (wanted || theirs, scruple) else {
                 continue;
             };

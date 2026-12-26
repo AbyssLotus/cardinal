@@ -62,6 +62,19 @@ impl Acts<'_> {
             self.push(PARTS, Change::Add(*v), why);
         }
     }
+    /// Let go of what `fact` holds about `about`.
+    pub(crate) fn clear_about(&mut self, fact: FactType, about: EntityId, why: &'static str) {
+        let key = FactKey::pair(self.me, fact, about);
+        let tick = self.ctx.basis_tick();
+        let id = SystemId::new("minds.think");
+        self.out.push(Proposal::new(
+            id,
+            key,
+            tick,
+            Change::Tombstone,
+            Cause::new(why),
+        ));
+    }
     /// Give up trying to get `thing`, for now (Amendment A-18).
     pub(crate) fn give_up_on(&mut self, thing: EntityId) {
         self.out.push(

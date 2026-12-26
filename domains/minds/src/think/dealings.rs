@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// How many of something one brings to someone at once, as the hands have room.
+const HANDFUL: i64 = 3;
+
 impl Think {
     /// Walk up to `who`, who is here: whether one is beside them now.
     fn beside(
@@ -46,8 +49,8 @@ impl Think {
         false
     }
 
-    /// Bring `who` this `thing`: get it, if one does not have it; go to them; and put it into their
-    /// hands.
+    /// Bring `who` `what`: a thing, or something made of a material (Amendment A-63). Get it, if one
+    /// does not have it; go to them; and put it into their hands.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn bring(
         &self,
@@ -55,17 +58,28 @@ impl Think {
         acts: &mut Acts,
         here: EntityId,
         who: EntityId,
-        thing: EntityId,
+        what: EntityId,
         tick: u64,
         speed: i64,
     ) {
-        let code = mind.own_int(STEP);
-        let handing = code == Some(STEP_DROP) && mind.own_entity(OBJECT) == Some(who);
-        if !mind.carried().contains(&thing) {
-            if handing {
-                Self::settle(acts, "given");
+        let handing = mind.own_int(STEP) == Some(STEP_DROP) && mind.own_entity(OBJECT) == Some(who);
+        let has: Vec<EntityId> = mind
+            .carried()
+            .into_iter()
+            .filter(|t| *t == what || mind.made_only_of(*t, what))
+            .collect();
+        if has.is_empty() && handing {
+            self.done_for(mind, acts, who, "given");
+            return;
+        }
+        if has.is_empty() {
+            if mind.belief_entity(BELIEF_PLACE_OF, what).is_some() {
+                self.get(mind, acts, here, what, tick, speed, FEEL_TICKS, 1, None);
+            } else if let Some((work, place)) = self.source_of(mind, here, what, None, None) {
+                self.carry_out(mind, acts, here, work, place, tick, speed, HANDFUL);
             } else {
-                self.get(mind, acts, here, thing, tick, speed, FEEL_TICKS, 1, None);
+                Self::settle(acts, "knows_of_none");
+                acts.give_up_on(what);
             }
             return;
         }
@@ -81,9 +95,27 @@ impl Think {
         if self.beside(mind, acts, here, who, tick, speed) {
             acts.set(STEP, Value::Int(STEP_DROP), "giving");
             acts.set(OBJECT, Value::Entity(who), "giving");
-            acts.add(ACT_DROP, Value::Entity(thing), "giving");
+            for thing in has {
+                acts.add(ACT_DROP, Value::Entity(thing), "giving");
+            }
             acts.set(ACT_DROP_INTO, Value::Entity(who), "giving");
         }
+    }
+
+    /// What one meant to do for or to `who` is done: so is the duty, if it was one, and a kindness is
+    /// not done again at once.
+    fn done_for(&self, mind: &Mind, acts: &mut Acts, who: EntityId, why: &'static str) {
+        match mind.own_int(REASON) {
+            Some(REASON_ERRAND) => acts.clear_about(DUTY, who, "done"),
+            Some(REASON_BIDDING) => {
+                if let Some(asker) = mind.own_entity(ABOUT) {
+                    acts.clear_about(DUTY, asker, "done");
+                }
+            }
+            Some(REASON_KINDNESS) => acts.give_up_on(who),
+            _ => {}
+        }
+        Self::settle(acts, why);
     }
 
     /// Strike `who`, once.
@@ -97,7 +129,7 @@ impl Think {
         speed: i64,
     ) {
         if mind.own_int(STEP) == Some(STEP_STRIKE) {
-            Self::settle(acts, "struck");
+            self.done_for(mind, acts, who, "struck");
         } else if self.beside(mind, acts, here, who, tick, speed) {
             acts.set(STEP, Value::Int(STEP_STRIKE), "striking");
             acts.set(OBJECT, Value::Entity(who), "striking");

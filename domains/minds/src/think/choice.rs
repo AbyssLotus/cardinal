@@ -105,8 +105,8 @@ pub(crate) enum Work {
     Dig(EntityId),
     /// Take this material from this store (Amendment A-50).
     Take(EntityId, EntityId),
-    /// Wait at the workplace for what the making needs to be brought (Amendment A-52).
-    Await,
+    /// Wait at the workplace for this, which the making needs, to be brought (Amendment A-52).
+    Await(EntityId),
 }
 
 /// What a mind has to work something with (Amendment A-45).
@@ -159,6 +159,14 @@ pub(crate) fn in_window(t: i64, from: i64, to: i64) -> bool {
 pub(crate) const fn presses(reason: i64) -> bool {
     !matches!(
         reason,
-        REASON_WANT | REASON_CURIOSITY | REASON_REPAIR | REASON_COMPANY
+        REASON_WANT
+            | REASON_CURIOSITY
+            | REASON_REPAIR
+            | REASON_COMPANY
+            | REASON_AMENDS
+            | REASON_GRIEVANCE
+            | REASON_ERRAND
+            | REASON_FOLLOW
+            | REASON_KINDNESS
     )
 }

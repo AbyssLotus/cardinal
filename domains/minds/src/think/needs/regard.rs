@@ -66,6 +66,14 @@ impl Mind<'_> {
             .map_or(0, |l| l.at(clock, self.view.tick(), 0, 10_000))
     }
 
+    /// How fond the mind is of someone.
+    pub(crate) fn fondness(&self, who: EntityId) -> i64 {
+        self.view
+            .read(FactKey::pair(self.me, AFFECTION, who))
+            .and_then(|f| f.value.as_int())
+            .unwrap_or(0)
+    }
+
     /// How much one's conscience weighs with one, in percent of the ordinary.
     pub(crate) fn conscience(&self) -> i64 {
         (self.dial(MOTIVE, MOTIVE_HONOR) + self.dial(MOTIVE, MOTIVE_COMPASSION)) * 100
@@ -74,11 +82,23 @@ impl Mind<'_> {
 }
 
 impl Think {
-    /// What it costs a mind to take what it believes is another's, or to hurt someone (Amendment
-    /// A-62); `None` where the world has no such rules, and no one ever does.
+    /// What it costs a mind to hurt someone (Amendment A-62); `None` where the world has no such
+    /// rules, and no one ever does.
     pub(crate) fn scruple(&self, mind: &Mind) -> Option<i64> {
         let r = self.rules.regard?;
         Some(r.scruple_points * mind.conscience() / 100)
+    }
+
+    /// What it costs a mind to take `thing`, which it believes is another's: the more, for each time
+    /// it remembers having taken what was theirs before. One is known for it by then.
+    pub(crate) fn theft(&self, mind: &Mind, thing: EntityId) -> Option<i64> {
+        let owner = mind.belief_entity(BELIEF_OWNER, thing);
+        let before = mind
+            .wrongs()
+            .into_iter()
+            .filter(|t| t.kind == TALE_TOOK && t.by == Some(mind.me) && t.to == owner)
+            .count() as i64;
+        Some(self.scruple(mind)? * (1 + before))
     }
 
     /// Offer what this need asks for.

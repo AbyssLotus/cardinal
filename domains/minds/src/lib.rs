@@ -88,6 +88,26 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What minds make of being asked things (Amendment A-63). Without these, no one asks, and no one
+    /// does what they are asked.
+    pub struct BiddingRules in "rules.bidding" {
+        /// How much one must think of someone to bring them what they ask for, in hundredths of a
+        /// percent.
+        bring_above,
+        /// How much, to go along with them.
+        follow_above,
+        /// How much, to strike someone for them, for one of ordinary conscience.
+        strike_above,
+        /// What it is worth to do what one agreed to, for someone one thinks the world of.
+        duty_points,
+        /// How long what one agreed to holds, in seconds.
+        lasts_seconds,
+        /// What it is worth to bring a hungry friend something to eat.
+        kind_points,
+    }
+}
+
 /// Decision systems, plugged into the kernel as the owner of goals, commitments, routines, and
 /// traces (Appendix A, as amended by A-9).
 pub struct MindsDomain {
@@ -127,7 +147,12 @@ impl Domain for MindsDomain {
         // What minds say (Amendment A-61).
         if let Some(rules) = c.rules.speech {
             let hungry = c.rules.hungry_above;
-            systems.push(Box::new(speech::Speech::new(c.clock, rules, hungry)));
+            systems.push(Box::new(speech::Speech::new(
+                c.clock,
+                rules,
+                c.rules.bidding,
+                hungry,
+            )));
         }
         if let Some(residents) = c.residents {
             systems.push(Box::new(seam::Seam::new(c.day_seconds as i64, residents)));
@@ -164,6 +189,14 @@ mod tests {
             day_seconds: 86_400,
             rules: MindRules {
                 safety: None,
+                bidding: Some(BiddingRules {
+                    bring_above: 1_500,
+                    follow_above: 3_000,
+                    strike_above: 7_000,
+                    duty_points: 600,
+                    lasts_seconds: 21_600,
+                    kind_points: 300,
+                }),
                 regard: Some(RegardRules {
                     scruple_points: 200,
                     amends_above: 1_500,

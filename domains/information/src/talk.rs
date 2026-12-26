@@ -6,7 +6,7 @@
 //! and does not always arrive as it set out.
 
 use crate::schema::*;
-use crate::tales::{facts_of, known, Account, APOLOGISED, REPROACHED, SURE, THANKED};
+use crate::tales::{facts_of, known, Account, APOLOGISED, REFUSED, REPROACHED, SURE, THANKED};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -43,6 +43,18 @@ pub const REPROACH: i64 = 5;
 pub const SORRY: i64 = 6;
 /// [`ACT_SAY`]: thanks them for what a tale says they did.
 pub const THANKS: i64 = 7;
+/// [`ACT_SAY`]: asks them to bring one something, a thing or some of a material (Amendment A-63).
+pub const BRING: i64 = 8;
+/// [`ACT_SAY`]: asks them to come along.
+pub const FOLLOW: i64 = 9;
+/// [`ACT_SAY`]: asks them to strike someone.
+pub const STRIKE: i64 = 10;
+/// [`ACT_SAY`]: asks nothing more of them.
+pub const STOP: i64 = 11;
+/// [`ACT_SAY`]: will not do what they asked.
+pub const REFUSE: i64 = 12;
+/// [`ACT_SAY`]: will do what they asked.
+pub const AGREE: i64 = 13;
 
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
@@ -50,6 +62,7 @@ const fn deed_of(kind: i64) -> Option<i64> {
         REPROACH => Some(REPROACHED),
         SORRY => Some(APOLOGISED),
         THANKS => Some(THANKED),
+        REFUSE => Some(REFUSED),
         _ => None,
     }
 }
@@ -541,7 +554,8 @@ impl System for Hearing {
                     }
                 }
             }
-            if let (WHERE, Some(thing)) = (kind, of) {
+            // Asked to fetch a thing, one is told where it is.
+            if let (WHERE | BRING, Some(thing)) = (kind, of) {
                 for (fact, about, said) in Self::tells_of(view, speaker, thing) {
                     for &listener in &near {
                         let key = FactKey::pair(listener, fact, about);

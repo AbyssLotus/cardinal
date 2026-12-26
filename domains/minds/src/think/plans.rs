@@ -494,11 +494,11 @@ impl Think {
                     }
                 }
             }
-            Work::Deliver(_) | Work::Make(_) | Work::Await if place != here => {
+            Work::Deliver(_) | Work::Make(_) | Work::Await(_) if place != here => {
                 self.travel_toward(mind, acts, here, place, tick, speed);
             }
             // At the workplace, with nothing yet to make it with: wait, and watch the store.
-            Work::Await => {}
+            Work::Await(_) => {}
             // The whole load at once (Amendment A-48): everything carried made of what this is
             // made of, and held on the same terms.
             Work::Deliver(thing) => {

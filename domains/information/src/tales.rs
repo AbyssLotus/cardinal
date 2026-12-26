@@ -55,6 +55,8 @@ pub const REPROACHED: i64 = 9;
 pub const APOLOGISED: i64 = 10;
 /// [`TALE_KIND`]: thanked another.
 pub const THANKED: i64 = 11;
+/// [`TALE_KIND`]: refused what another asked (Amendment A-63).
+pub const REFUSED: i64 = 12;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -281,7 +283,14 @@ impl System for Witness {
         }
         // The dead, as they are found.
         if ctx.tick() % self.step.period_ticks.max(1) == 0 {
+            let now = self.clock.ms_at(view.tick());
             for dead in view.holding(LIVING_HEALTH, Value::Int(0)) {
+                // A body long dead is no news to anyone who comes by it (Amendment A-63).
+                let died = view.read(FactKey::new(dead, LIVING_HEALTH));
+                let died = died.map_or(0, |f| self.clock.ms_at(f.provenance.tick));
+                if now - died > self.rules.remember_days.max(0) as u64 * 24 * HOUR_MS {
+                    continue;
+                }
                 for mind in view.holding(IN_SIGHT, Value::Entity(dead)) {
                     if Self::knows_dead(view, mind, dead) {
                         continue;
@@ -405,7 +414,9 @@ impl System for Oblivion {
                 let concerns = [TALE_BY, TALE_TO]
                     .iter()
                     .any(|fact| entity(view, FactKey::new(tale, *fact)) == Some(mind));
-                let days = if concerns {
+                // A death is remembered as what was done to oneself is (Amendment A-63).
+                let kind = int(view, FactKey::new(tale, TALE_KIND));
+                let days = if concerns || matches!(kind, Some(KILLED | DIED)) {
                     self.rules.concern_days
                 } else {
                     self.rules.remember_days

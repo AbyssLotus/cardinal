@@ -81,6 +81,7 @@ pub const DEEDS: &[(i64, &str)] = &[
     (9, "{by} reproached {to}"),
     (10, "{by} told {to} they were sorry"),
     (11, "{by} thanked {to}"),
+    (12, "{by} refused {to}"),
 ];
 
 /// Every sentence.
@@ -155,6 +156,43 @@ pub const LINES: &[Line] = &[
         "{s} went to have it out with {v}",
     )),
     line(Great, GOAL, "vengeful", "{s} went after {v}"),
+    line(
+        Everyday,
+        "mind.asked_for",
+        "speaks",
+        "{s} asked {v} for {a}",
+    ),
+    once(line(
+        Telling,
+        "mind.duty",
+        "agreed",
+        "{s} agreed to do as {a} asked",
+    )),
+    line(
+        Telling,
+        "mind.duty",
+        "refused",
+        "{s} would not do as {a} asked",
+    ),
+    once(line(
+        Telling,
+        GOAL,
+        "errand",
+        "{s} set out to bring {v} what they asked for",
+    )),
+    once(line(Telling, GOAL, "following", "{s} went along with {v}")),
+    line(
+        Great,
+        GOAL,
+        "bidden",
+        "{s} went after {v}, as they were asked",
+    ),
+    once(line(
+        Telling,
+        GOAL,
+        "kindness",
+        "{s} set out to bring {v} something to eat",
+    )),
     line(
         Telling,
         "living.feeling.anger",

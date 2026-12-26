@@ -6,7 +6,7 @@
 //! player could use.
 
 use crate::schema::*;
-use crate::SpeechRules;
+use crate::{BiddingRules, SpeechRules};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -14,6 +14,7 @@ use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::SimClock;
 use kernel::value::Value;
+use std::collections::BTreeSet;
 
 const FULL: i64 = 10_000;
 
@@ -44,18 +45,28 @@ const READS: &[FactType] = &[
     GOAL,
     REASON,
     TOLD,
+    DUTY,
+    LACKS,
+    GOAL,
+    ASKED_FOR,
     MOTIVE,
     STYLE,
 ];
-const WRITES: &[FactType] = &[ACT_SAY, ACT_SAY_TO, ACT_SAY_OF, ACT_SAY_AS, TOLD, ASKED];
+const WRITES: &[FactType] = &[
+    ACT_SAY, ACT_SAY_TO, ACT_SAY_OF, ACT_SAY_AS, TOLD, ASKED, ASKED_FOR, DUTY,
+];
 
 /// Every mind with company, speaking when it has something to say.
 pub struct Speech {
     clock: SimClock,
     every: u64,
     rules: SpeechRules,
+    bidding: Option<BiddingRules>,
     hungry_above: i64,
 }
+
+/// How long before one asks for the same thing again, in seconds: four hours.
+const ASK_AGAIN: i64 = 4 * 3600;
 
 /// Something to say: how much it is worth saying, to whom, and what.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -156,7 +167,12 @@ impl Speaker<'_> {
 
 impl Speech {
     /// Speaking by `rules`, on `clock`; hungry past `hungry_above`.
-    pub fn new(clock: SimClock, rules: SpeechRules, hungry_above: i64) -> Self {
+    pub fn new(
+        clock: SimClock,
+        rules: SpeechRules,
+        bidding: Option<BiddingRules>,
+        hungry_above: i64,
+    ) -> Self {
         let every = clock
             .step(rules.gap_seconds.max(1) as u64 * 1000)
             .period_ticks
@@ -165,6 +181,7 @@ impl Speech {
             clock,
             every,
             rules,
+            bidding,
             hungry_above,
         }
     }
@@ -197,6 +214,11 @@ impl Speech {
             .is_some_and(|k| k == TALE_KILLED || k == TALE_DIED);
         // Whoever it was done to has the best right to hear it, and a death is everyone's news.
         let mut worth = self.rules.tale_points + moved / 10;
+        // What was only said is less of a tale than what was done.
+        let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()? > TALE_DIED;
+        if words {
+            worth /= 3;
+        }
         let mut laid_on = None;
         if whom == to || death {
             worth *= 2;
@@ -267,6 +289,70 @@ impl Speech {
         })
     }
 
+    /// How much `s` thinks of `of`, for what they may ask of it (Amendment A-63): how kind it is to
+    /// anyone, how fond of them, and how grateful to them; less twice its anger with them.
+    fn standing(s: &Speaker, of: EntityId) -> i64 {
+        let kind = s.dial(MOTIVE, MOTIVE_KINDNESS) * 20;
+        let warm = s.fond(of) + s.feels(FELT_GRATITUDE, of);
+        (kind + warm - 2 * s.feels(FELT_ANGER, of)).clamp(0, FULL)
+    }
+
+    /// What `to` asked of `s` and has had no answer to: `[what is asked, of what]`.
+    fn unanswered(&self, s: &Speaker, to: EntityId) -> Option<[i64; 2]> {
+        let heard = s.about(HEARD, to)?;
+        let [kind, of, _] = heard.value.as_vec3()?;
+        let fresh = s.seconds_since(heard.provenance.tick) <= 2 * self.rules.gap_seconds;
+        let answered = s
+            .about(DUTY, to)
+            .is_some_and(|d| d.provenance.tick >= heard.provenance.tick);
+        ([SAY_BRING, SAY_FOLLOW, SAY_STRIKE, SAY_STOP].contains(&kind) && fresh && !answered)
+            .then_some([kind, of])
+    }
+
+    /// Whether `s` will do what `to` asks, and what it says to that: with how much it thinks of them,
+    /// or nought if it will not.
+    fn answer(&self, s: &Speaker, to: EntityId, kind: i64) -> Option<i64> {
+        let r = self.bidding?;
+        let standing = Self::standing(s, to);
+        let conscience = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(MOTIVE, MOTIVE_COMPASSION);
+        // The independent like being told less.
+        let own_way = s.dial(MOTIVE, MOTIVE_INDEPENDENCE);
+        let asks = match kind {
+            SAY_BRING => r.bring_above,
+            SAY_FOLLOW => r.follow_above * own_way / ORDINARY,
+            _ => r.strike_above * conscience / (2 * ORDINARY),
+        };
+        Some(if standing >= asks { standing } else { 0 })
+    }
+
+    /// What `s` could ask of `to` (Amendment A-63): what its work waits for; or, set on revenge, and
+    /// among friends, their help. Not what it asked anyone for lately.
+    fn ask(&self, s: &Speaker, to: EntityId) -> Option<Saying> {
+        self.bidding?;
+        let one = |fact| match s.own(fact).map(|f| f.value) {
+            Some(Value::Entity(e)) => Some(e),
+            _ => None,
+        };
+        let reason = s.own(REASON).and_then(|f| f.value.as_int());
+        let (kind, of) = if let (Some(REASON_WORK), Some(material)) = (reason, one(LACKS)) {
+            (SAY_BRING, material)
+        } else if reason == Some(REASON_REVENGE) && s.fond(to) > FULL / 2 {
+            (SAY_STRIKE, one(GOAL).filter(|g| *g != to)?)
+        } else {
+            return None;
+        };
+        let lately = s
+            .about(ASKED_FOR, of)
+            .is_some_and(|f| s.seconds_since(f.provenance.tick) < ASK_AGAIN);
+        (!lately).then_some(Saying {
+            worth: self.rules.ask_points + Self::standing(s, to) / 100,
+            to,
+            kind,
+            of: Some(of),
+            laid_on: None,
+        })
+    }
+
     /// What `s` would best say now, if anything.
     fn choose(&self, s: &Speaker, near: &[EntityId]) -> Option<Saying> {
         let mut said: Vec<Saying> = Vec::new();
@@ -296,6 +382,16 @@ impl Speech {
             }
         }
         for &to in near {
+            // Asked something, one answers first.
+            if let Some([kind, _]) = self
+                .unanswered(s, to)
+                .filter(|[k, _]| *k != SAY_STOP && self.bidding.is_some())
+            {
+                let yes = self.answer(s, to, kind)? > 0;
+                let kind = if yes { SAY_AGREE } else { SAY_REFUSE };
+                return Some(say(FULL, to, kind, None));
+            }
+            said.extend(self.ask(s, to));
             let angry = s.feels(FELT_ANGER, to);
             let asked = s.about(HEARD, to).filter(|f| {
                 f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY)
@@ -350,9 +446,24 @@ impl System for Speech {
 impl PerEntity for Speech {
     fn subjects(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<EntityId> {
         let yes = Some(Value::Bool(true));
+        // Whoever has just been spoken to answers without waiting for their turn (Amendment A-63).
+        let asked: BTreeSet<EntityId> = match (self.bidding, ctx.basis_tick()) {
+            (None, _) | (_, 0) => BTreeSet::new(),
+            (_, basis) => view
+                .changed_since(HEARD, basis - 1)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|me| {
+                    view.read_about(*me, HEARD).iter().any(|(_, f)| {
+                        let kind = f.value.as_vec3().map_or(0, |[kind, _, _]| kind);
+                        f.provenance.tick == basis && (SAY_BRING..=SAY_STOP).contains(&kind)
+                    })
+                })
+                .collect(),
+        };
         view.entities_with(IN_EARSHOT)
             .into_iter()
-            .filter(|me| (ctx.tick() + me.raw()) % self.every == 0)
+            .filter(|me| (ctx.tick() + me.raw()) % self.every == 0 || asked.contains(me))
             .filter(|me| view.read(FactKey::new(*me, WALK_SPEED)).is_some())
             .filter(|me| view.read(FactKey::new(*me, DIRECTED)).map(|f| f.value) != yes)
             .filter(|me| view.read(FactKey::new(*me, RESTING)).map(|f| f.value) != yes)
@@ -396,6 +507,21 @@ impl PerEntity for Speech {
                 me,
                 clock: self.clock,
             };
+            // Told to stop, one is asked nothing more.
+            for (to, _) in view.read_about(me, DUTY) {
+                if self
+                    .unanswered(&speaker, to)
+                    .is_some_and(|[k, _]| k == SAY_STOP)
+                {
+                    out.push(Proposal::new(
+                        self.id(),
+                        FactKey::pair(me, DUTY, to),
+                        ctx.basis_tick(),
+                        Change::Tombstone,
+                        Cause::new("let_off"),
+                    ));
+                }
+            }
             let Some(saying) = self.choose(&speaker, &near) else {
                 continue;
             };
@@ -403,7 +529,9 @@ impl PerEntity for Speech {
                 (SAY_TELL | SAY_REPROACH | SAY_SORRY | SAY_THANKS, Some(tale)) => {
                     FactKey::pair(me, TALE, tale)
                 }
-                (SAY_WHERE, _) => FactKey::pair(me, HEARD, saying.to),
+                (SAY_WHERE | SAY_AGREE | SAY_REFUSE, _) => FactKey::pair(me, HEARD, saying.to),
+                (SAY_BRING, Some(what)) => FactKey::pair(me, BELIEF_PLACE_OF, what),
+                (SAY_STRIKE, Some(whom)) => FactKey::pair(me, FELT_ANGER, whom),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),
             };
@@ -426,8 +554,28 @@ impl PerEntity for Speech {
                     push(FactKey::new(me, fact), Value::Entity(whom));
                 }
             }
+            if let (SAY_BRING | SAY_STRIKE, Some(what)) = (saying.kind, saying.of) {
+                push(FactKey::pair(me, ASKED_FOR, what), Value::Entity(saying.to));
+            }
             if saying.kind == SAY_HUNGRY {
                 push(FactKey::new(me, ASKED), Value::Entity(saying.to));
+            }
+            // What one agrees to is a duty; what one refused, one remembers having answered.
+            if let (SAY_AGREE | SAY_REFUSE, Some([kind, of])) =
+                (saying.kind, self.unanswered(&speaker, saying.to))
+            {
+                let much = self.answer(&speaker, saying.to, kind).unwrap_or(0);
+                let why = if much > 0 { "agreed" } else { "refused" };
+                out.push(
+                    Proposal::new(
+                        self.id(),
+                        FactKey::pair(me, DUTY, saying.to),
+                        ctx.basis_tick(),
+                        Change::Set(Value::Vec3([kind, of, much])),
+                        Cause::new(why),
+                    )
+                    .because(because),
+                );
             }
             let tells = [SAY_TELL, SAY_REPROACH, SAY_SORRY, SAY_THANKS].contains(&saying.kind);
             if let (true, Some(tale)) = (tells, saying.of) {

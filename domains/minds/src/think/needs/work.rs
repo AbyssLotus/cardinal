@@ -140,7 +140,9 @@ impl Think {
             if short > 0 {
                 return Some(
                     self.source_of(mind, here, material, None, None)
-                        .map_or((Work::Await, at, 1), |(work, place)| (work, place, short)),
+                        .map_or((Work::Await(material), at, 1), |(work, place)| {
+                            (work, place, short)
+                        }),
                 );
             }
         }
@@ -155,6 +157,16 @@ impl Think {
             Self::settle(acts, "work_done");
             return;
         };
+        // What it waits for, it may ask whoever is by to bring (Amendment A-63).
+        let lacks = match next {
+            Work::Await(material) => Some(material),
+            _ => None,
+        };
+        match (lacks, mind.own_entity(LACKS)) {
+            (Some(now), was) if was != Some(now) => acts.set(LACKS, Value::Entity(now), "waiting"),
+            (None, Some(_)) => acts.clear(LACKS, "waiting_no_more"),
+            _ => {}
+        }
         self.carry_out(mind, acts, here, next, place, tick, speed, want);
     }
 }

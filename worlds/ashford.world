@@ -211,6 +211,7 @@ killed = -10000
 reproached = -600
 apologised = 1800
 thanked = 600
+refused = -400
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -247,6 +248,15 @@ scruple_points = 250                # an ordinary conscience would rather go wit
 amends_above = 1000
 confront_above = 1000
 revenge_above = 8000                # and with ordinary honour and vengefulness, to strike them
+
+# Asking things of each other (Amendment A-63).
+[rules.bidding]
+bring_above = 1500                  # a stranger does so much only for the kind
+follow_above = 3000                 # a friend goes along
+strike_above = 8000                 # hardly anyone comes to blows for another
+duty_points = 600
+lasts_seconds = 21600               # six hours
+kind_points = 300
 
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it

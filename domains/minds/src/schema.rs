@@ -164,6 +164,9 @@ pub const STYLES: &[(&str, i64)] = &[
 pub const OWNED: &[FactType] = &[
     TOLD,
     ASKED,
+    ASKED_FOR,
+    DUTY,
+    LACKS,
     MOTIVE,
     STYLE,
     PARTS,
@@ -222,6 +225,14 @@ pub const REASON_AMENDS: i64 = 13;
 pub const REASON_GRIEVANCE: i64 = 14;
 /// [`REASON`]: to strike whom the goal is, for what they did.
 pub const REASON_REVENGE: i64 = 15;
+/// [`REASON`]: to bring whom the goal is what they asked for (Amendment A-63).
+pub const REASON_ERRAND: i64 = 16;
+/// [`REASON`]: to go along with whom the goal is, who asked it.
+pub const REASON_FOLLOW: i64 = 17;
+/// [`REASON`]: to strike whom the goal is, because another asked it.
+pub const REASON_BIDDING: i64 = 18;
+/// [`REASON`]: to bring whom the goal is something to eat.
+pub const REASON_KINDNESS: i64 = 19;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -352,10 +363,29 @@ pub const SAY_REPROACH: i64 = 5;
 pub const SAY_SORRY: i64 = 6;
 /// [`ACT_SAY`]: thanks them for what a tale says they did.
 pub const SAY_THANKS: i64 = 7;
+/// [`ACT_SAY`]: asks them to bring one something (Amendment A-63).
+pub const SAY_BRING: i64 = 8;
+/// [`ACT_SAY`]: asks them to come along.
+pub const SAY_FOLLOW: i64 = 9;
+/// [`ACT_SAY`]: asks them to strike someone.
+pub const SAY_STRIKE: i64 = 10;
+/// [`ACT_SAY`]: asks nothing more of them.
+pub const SAY_STOP: i64 = 11;
+/// [`ACT_SAY`]: will not do what they asked.
+pub const SAY_REFUSE: i64 = 12;
+/// [`ACT_SAY`]: will do what they asked.
+pub const SAY_AGREE: i64 = 13;
 /// Whom a mind has told a tale (Amendment A-61): a fact about the pair (mind, tale), a set.
 pub const TOLD: FactType = FactType::new("mind.told");
 /// Whom a mind last asked where there is food, and by its tick when (Amendment A-61).
 pub const ASKED: FactType = FactType::new("mind.asked");
+/// Whom the mind last asked for something, by what it asked for (Amendment A-63).
+pub const ASKED_FOR: FactType = FactType::new("mind.asked_for");
+/// What another asked of the mind, by who asked (Amendment A-63): `[what is asked, of what, how much
+/// it thinks of them]`, the last nought if it refused.
+pub const DUTY: FactType = FactType::new("mind.duty");
+/// The material the mind's work waits for (Amendment A-63).
+pub const LACKS: FactType = FactType::new("mind.lacks");
 /// How restless the mind feels for want of its craft (Amendment A-58): a level.
 pub const FELT_RESTLESSNESS: FactType = FactType::new("info.self.restlessness");
 /// How hot a fire feels on the mind's body (Amendment A-57).
