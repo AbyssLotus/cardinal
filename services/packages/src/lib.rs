@@ -15,6 +15,7 @@
 
 pub mod loader;
 pub mod model;
+pub mod names;
 pub mod parse;
 pub mod validate;
 pub mod version;
@@ -27,6 +28,7 @@ pub use model::{
     ClockRules, InformationRules, LivingRules, Manifest, MindsRules, NeedKindSpec, PhysicalRules,
     RecipeSpec, RegionSpec, SocietyRules, WorldPackage,
 };
+pub use names::Names;
 pub use parse::{parse_world, ParseError};
 pub use validate::{validate, Layer, Problem};
 pub use version::{EngineReq, Version, VersionParseError};

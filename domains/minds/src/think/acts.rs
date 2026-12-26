@@ -8,17 +8,23 @@ pub(crate) struct Acts<'a> {
     pub(crate) me: EntityId,
     pub(crate) out: &'a mut Vec<Proposal>,
     pub(crate) view: &'a dyn CommittedView,
+    /// What this mind does now follows from (Amendment A-55): its goal, or what gave it a new one.
+    pub(crate) from: [Option<FactKey>; 2],
 }
 
 impl Acts<'_> {
     pub(crate) fn push(&mut self, fact: FactType, change: Change, why: &'static str) {
-        self.out.push(Proposal::new(
-            SystemId::new("minds.think"),
-            FactKey::new(self.me, fact),
-            self.ctx.basis_tick(),
-            change,
-            Cause::new(why),
-        ));
+        self.out.push(
+            Proposal::new(
+                SystemId::new("minds.think"),
+                FactKey::new(self.me, fact),
+                self.ctx.basis_tick(),
+                change,
+                Cause::new(why),
+            )
+            .because_of(self.from[0])
+            .because_of(self.from[1]),
+        );
     }
     pub(crate) fn set(&mut self, fact: FactType, value: Value, why: &'static str) {
         self.push(fact, Change::Set(value), why);
@@ -51,12 +57,15 @@ impl Acts<'_> {
     }
     /// Give up trying to get `thing`, for now (Amendment A-18).
     pub(crate) fn give_up_on(&mut self, thing: EntityId) {
-        self.out.push(Proposal::new(
-            SystemId::new("minds.think"),
-            FactKey::pair(self.me, GAVE_UP_ON, thing),
-            self.ctx.basis_tick(),
-            Change::Set(Value::Int(self.ctx.tick() as i64)),
-            Cause::new("could_not_reach_it"),
-        ));
+        self.out.push(
+            Proposal::new(
+                SystemId::new("minds.think"),
+                FactKey::pair(self.me, GAVE_UP_ON, thing),
+                self.ctx.basis_tick(),
+                Change::Set(Value::Int(self.ctx.tick() as i64)),
+                Cause::new("could_not_reach_it"),
+            )
+            .because_of(self.from[0]),
+        );
     }
 }

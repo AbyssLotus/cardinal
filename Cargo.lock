@@ -6,6 +6,7 @@ version = 3
 name = "cli"
 version = "0.0.0"
 dependencies = [
+ "narrator",
  "observe",
  "packages",
 ]
@@ -81,7 +82,9 @@ dependencies = [
 name = "narrator"
 version = "0.0.0"
 dependencies = [
+ "kernel",
  "observe",
+ "packages",
 ]
 
 [[package]]
@@ -128,6 +131,8 @@ dependencies = [
  "kernel",
  "living",
  "minds",
+ "narrator",
+ "observe",
  "packages",
  "physical",
  "resources",

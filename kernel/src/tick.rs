@@ -8,7 +8,7 @@
 //! (Vol. V Ch. 9 §9.5.2), so a full tick runs with the narrator disabled.
 
 use crate::domain::{Domain, ResolveError, Resolved, ValidationError};
-use crate::events::ChronicleEntry;
+use crate::events::{ChronicleEntry, EventRef};
 use crate::fact::{Cardinality, Cause, Fact, FactKey, FactType, Provenance, SystemId};
 use crate::proposal::{Change, Proposal};
 use crate::shard;
@@ -370,7 +370,7 @@ pub fn run_tick_metered<S: RealityStore>(
 
     // 4a. Each retired entity's facts end, under the owner's authority as any write is: a fact
     //     the owner keeps for its own systems is retired only by one of them.
-    let mut retirements: Vec<(FactKey, Cause)> = Vec::new();
+    let mut retirements: Vec<(FactKey, Proposal)> = Vec::new();
     for (&(entity, d), p) in &retired {
         let owner = domains[d];
         let mut keys: Vec<FactKey> = store
@@ -388,8 +388,36 @@ pub fn run_tick_metered<S: RealityStore>(
                 });
             }
             batch.resolutions.push(Resolution::Clear { key });
-            retirements.push((key, p.cause));
+            retirements.push((key, *p));
         }
+    }
+
+    // 4b. What each change came to, and the events it rested on (Amendment A-55): a fact named as a
+    //     reason was committed by the tick its provenance says.
+    let event = |key: Option<FactKey>| {
+        let key = key?;
+        let tick = store.read(key)?.provenance.tick;
+        Some(EventRef { tick, key })
+    };
+    let mut entries: Vec<ChronicleEntry> = Vec::with_capacity(resolved);
+    for (group, resolution) in grouped.values().zip(&batch.resolutions) {
+        for p in group {
+            let value = match (resolution, p.change) {
+                (Resolution::One { fact, .. }, _) => Some(fact.value),
+                (Resolution::Many { .. }, Change::Add(v) | Change::Remove(v)) => Some(v),
+                _ => None,
+            };
+            entries.push(ChronicleEntry::new(tick, p, value, p.because.map(&event)));
+        }
+    }
+    for (key, p) in retirements {
+        let ended = Proposal { target: key, ..p };
+        entries.push(ChronicleEntry::new(
+            tick,
+            &ended,
+            None,
+            p.because.map(&event),
+        ));
     }
 
     // 5. COMMIT — the single mutation path; reality becomes N (Vol. V Ch. 2 §2.1). Nothing
@@ -401,14 +429,7 @@ pub fn run_tick_metered<S: RealityStore>(
     //    (Vol. V Ch. 6 §6.1). One entry per proposal, not per resolved fact, so every cause
     //    behind a composed value is recorded and a removal leaves a trace: a Tombstone or
     //    Remove change is chronicled exactly like a write (Vol. I, Law 17, traces on death).
-    for group in grouped.values() {
-        for p in group {
-            chronicle.push(ChronicleEntry::new(tick, p.target, p.cause));
-        }
-    }
-    for (key, cause) in retirements {
-        chronicle.push(ChronicleEntry::new(tick, key, cause));
-    }
+    chronicle.append(&mut entries);
 
     // 7. OBSERVE — read-only notification hook; nothing on the critical path here yet
     //    (Vol. V Ch. 3 §3.1; Vol. V Ch. 9 §9.5.2). The meters are its first reading.

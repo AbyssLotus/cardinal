@@ -46,6 +46,8 @@ pub struct Proposal {
     pub change: Change,
     /// The event this proposal asserts it participates in.
     pub cause: Cause,
+    /// The committed facts it rests on, if it names any (Amendment A-55).
+    pub because: [Option<FactKey>; 2],
 }
 
 impl Proposal {
@@ -63,6 +65,28 @@ impl Proposal {
             basis_tick,
             change,
             cause,
+            because: [None, None],
+        }
+    }
+
+    /// Rest this proposal on the committed fact at `key` (Amendment A-55): it was made because of
+    /// what that fact says. A fact's provenance names the tick that wrote it, so naming the fact
+    /// names the event, and the chronicle can be walked from any change back to what led to it. Two
+    /// at most; more are let go.
+    pub const fn because(mut self, key: FactKey) -> Self {
+        if self.because[0].is_none() {
+            self.because[0] = Some(key);
+        } else if self.because[1].is_none() {
+            self.because[1] = Some(key);
+        }
+        self
+    }
+
+    /// [`Proposal::because`], if there is something to rest on.
+    pub const fn because_of(self, key: Option<FactKey>) -> Self {
+        match key {
+            Some(key) => self.because(key),
+            None => self,
         }
     }
 }

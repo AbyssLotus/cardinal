@@ -37,6 +37,7 @@ use kernel::rng::Rng;
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::time::Step;
 use kernel::value::Value;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 
 /// How fire behaves, all world rules (Vol. IV Ch. 2 §2.2).
@@ -267,14 +268,13 @@ impl System for Fire {
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
         let r = &self.rules;
         let mut out = Vec::new();
+        // What the change being made follows from (Amendment A-55).
+        let from: Cell<Option<FactKey>> = Cell::new(None);
         let mut push = |key: FactKey, change: Change, why: &'static str| {
-            out.push(Proposal::new(
-                self.id(),
-                key,
-                ctx.basis_tick(),
-                change,
-                Cause::new(why),
-            ));
+            out.push(
+                Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(why))
+                    .because_of(from.get()),
+            );
         };
         let burning: Vec<(EntityId, i64)> = view
             .entities_with(BURNING)
@@ -288,6 +288,7 @@ impl System for Fire {
             if is_true(view, b, KEPT_FIRE) {
                 continue;
             }
+            from.set(Some(FactKey::new(b, BURNING)));
             let whole = int(view, FactKey::new(b, INTEGRITY)).unwrap_or(PERCENT_FULL);
             if whole <= 0 || is_true(view, b, BROKEN) {
                 push(FactKey::new(b, BURNING), Change::Tombstone, "burnt_out");
@@ -338,6 +339,8 @@ impl System for Fire {
         // 2. The heat each fire gives, to what it reaches.
         let mut heat: BTreeMap<EntityId, i64> = BTreeMap::new();
         let mut felt: BTreeMap<EntityId, i64> = BTreeMap::new();
+        // The fire that gives each thing most of it.
+        let mut hottest: BTreeMap<EntityId, (i64, EntityId)> = BTreeMap::new();
         for &(b, i) in &burning {
             if i <= 0 {
                 continue;
@@ -366,6 +369,10 @@ impl System for Fire {
                 if !(holds(c) || crate::sight::line_of_heat(view, b, c)) {
                     continue;
                 }
+                let most = hottest.entry(c).or_insert((given, b));
+                if given > most.0 {
+                    *most = (given, b);
+                }
                 if is_true(view, c, MOBILE) {
                     *felt.entry(c).or_insert(0) += given;
                 } else if can_catch(view, c) {
@@ -381,6 +388,7 @@ impl System for Fire {
                     let nearest = (hw - x.abs()).min(hd - y.abs()).min(h - z - tall);
                     let from_edge = (nearest - half(view, b)).max(0);
                     if from_edge <= reach {
+                        hottest.entry(walls).or_insert((0, b));
                         *heat.entry(walls).or_insert(0) += i * (reach - from_edge) / reach.max(1);
                     }
                 }
@@ -389,7 +397,9 @@ impl System for Fire {
 
         // 3. What is given heat enough for its flammability catches; what is wet is dried by
         //    the heat first, ten times as fast as by full sun (Amendment A-38).
+        let lit_by = |c: &EntityId| hottest.get(c).map(|(_, b)| FactKey::new(*b, BURNING));
         for (c, h) in heat {
+            from.set(lit_by(&c));
             let wet = int(view, FactKey::new(c, WETNESS)).unwrap_or(0);
             if wet > 0 {
                 let mut rng = ctx.rng(c.raw() ^ 0xd7e);
@@ -413,6 +423,8 @@ impl System for Fire {
                 );
             }
         }
+
+        from.set(None);
 
         // 5. The air of places (Amendments A-32, A-37). A walled place is warmed by what burns in
         //    it. Smoke rises from what burns, unless it is a kept fire — a hearth, with its
@@ -521,6 +533,7 @@ impl System for Fire {
 
         // 4. The heat bodies are taking, reported where it changed.
         for (c, h) in &felt {
+            from.set(lit_by(c));
             let h = (*h).min(PERCENT_FULL);
             if int(view, FactKey::new(*c, HEAT_EXPOSURE)) != Some(h) {
                 push(
@@ -530,6 +543,7 @@ impl System for Fire {
                 );
             }
         }
+        from.set(None);
         for c in view.entities_with(HEAT_EXPOSURE) {
             if !felt.contains_key(&c) {
                 push(FactKey::new(c, HEAT_EXPOSURE), Change::Tombstone, "cooled");

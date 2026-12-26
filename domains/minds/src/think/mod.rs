@@ -278,7 +278,13 @@ impl Think {
         };
         let tick = ctx.tick();
         let (mut options, stay) = self.options(&mind, here, tick);
-        let mut acts = Acts { ctx, me, out, view };
+        let mut acts = Acts {
+            ctx,
+            me,
+            out,
+            view,
+            from: [Some(FactKey::new(me, GOAL)), None],
+        };
         let speed = mind.own_int(WALK_SPEED).unwrap_or(0);
 
         // Tired, a mind lets its routines and its work wait; the cold still moves it. Already up
@@ -363,6 +369,7 @@ impl Think {
                 self.adopt(&mut acts, best, speed);
             } else if sleepy {
                 let why = if tired { "tired" } else { "bedtime" };
+                acts.from = [Some(FactKey::new(me, FELT_FATIGUE)), None];
                 acts.set(REST, Value::Bool(true), why);
                 acts.set(RESTING, Value::Bool(true), why);
             }
@@ -419,6 +426,13 @@ impl Think {
             REASON_REPAIR => "mending",
             _ => "longing",
         };
+        acts.from = Self::behind(
+            &Mind {
+                view: acts.view,
+                me: acts.me,
+            },
+            &choice,
+        );
         acts.set(GOAL, Value::Entity(choice.target), why);
         acts.set(REASON, Value::Int(choice.reason), why);
         acts.set(SCORE, Value::Int(choice.score), why);
@@ -439,6 +453,33 @@ impl Think {
             return;
         }
         Self::go(acts, choice.target, speed, why);
+    }
+
+    /// What a choice follows from (Amendment A-55): what is felt, or believed, that the need is
+    /// about, and where the mind believes the thing is.
+    fn behind(mind: &Mind, choice: &Choice) -> [Option<FactKey>; 2] {
+        let me = mind.me;
+        let target = choice.target;
+        let felt = match choice.reason {
+            REASON_WARMTH => FactKey::new(me, FELT_BODY_HEAT),
+            REASON_ROUTINE => FactKey::pair(me, ROUTINE, target),
+            // Whoever it longs for that it believes is there.
+            REASON_NEED => mind
+                .view
+                .read_about(me, FELT_NEED)
+                .into_iter()
+                .filter(|(o, _)| mind.belief_entity(BELIEF_PLACE_OF, *o) == Some(target))
+                .max_by_key(|(_, f)| f.value.as_int())
+                .map_or(FactKey::new(me, GOAL), |(o, _)| {
+                    FactKey::pair(me, FELT_NEED, o)
+                }),
+            REASON_DOSE => FactKey::pair(me, FELT_NEED, choice.about.unwrap_or(target)),
+            REASON_HUNGER => FactKey::new(me, FELT_HUNGER),
+            REASON_WORK => FactKey::new(me, WORK_ROLE),
+            REASON_REPAIR => FactKey::pair(me, BELIEF_INTEGRITY, target),
+            _ => FactKey::pair(me, BELIEF_OWNER, target),
+        };
+        [Some(felt), Some(FactKey::pair(me, BELIEF_PLACE_OF, target))]
     }
 
     /// Travel toward `target`.

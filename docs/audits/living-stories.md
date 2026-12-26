@@ -92,3 +92,11 @@ easy to change:
 Kept at the end of each step.
 
 - **Steps 1 and 2**: done. A year of Ashford at five-minute ticks takes about six minutes.
+- **Step 3**: done. `cardinal tell worlds/ashford.world --days 20 --tick 300 --why` tells what happens and
+  why. What the first month's log showed:
+  - *People starve amid plenty.* Fish lie uneaten on the quay and apples on the tree while people
+    who know one berry bush die beside it. Nobody tells anyone anything (step 5), and nobody trades
+    (step 6).
+  - *One death takes others with it.* The baker, worn out from mending the oven, lay down beside it and
+    burned; then there was no bread, and the miller and the farmer starved. Nobody keeps away from
+    what hurts them (step 4), and nobody takes up a dead neighbour's work (step 6).

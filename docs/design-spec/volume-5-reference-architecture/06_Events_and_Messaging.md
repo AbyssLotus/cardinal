@@ -51,6 +51,8 @@ The event half of the reality store (Ch. 2's warm/cold tiers), with its own cont
 
 - **Append-only, always.** Events are immutable; correction is a new event referencing the old (Vol. II Ch. 5).
 - **Causally linked.** The `causes` field makes the chronicle a DAG; chain queries (ancestry, descendants, cross-domain traces) are first-class store operations.
+
+  *As built (Amendment A-55).* A proposal names up to two committed facts it rests on. A fact's provenance names the tick that wrote it, so a fact named is an event named, and each chronicle entry holds the events it followed from, the value the fact came to, and the system that asked. The Observe service's `History` reads the chronicle as it is written. It keeps what its reader finds worth keeping, together with the events that led to it, and lets the rest go, so a year can be remembered.
 - **Indexed for the historian.** By tick range, type, participant, and region — because Volume III made grievances, reputation, lore, and legitimacy *query* this store in production, not just in postmortems.
 - **Compactable, never amputable.** Era summarization with retained referents (Vol. IV Ch. 6): a millennium-old event may be summarized, but anything still *referenced* — by a standing grievance, a lore entry, a save's migration record — remains resolvable forever.
 

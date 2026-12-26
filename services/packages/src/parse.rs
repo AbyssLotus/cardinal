@@ -290,6 +290,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut travel: Vec<TravelSpec> = Vec::new();
     let mut places: Vec<(u64, Option<u64>)> = Vec::new();
     let mut tables: BTreeMap<&'static str, Table> = BTreeMap::new();
+    let mut names: BTreeMap<u64, String> = BTreeMap::new();
+    let mut pieces: BTreeMap<u64, String> = BTreeMap::new();
+    let mut name_lists: [Vec<String>; 2] = Default::default();
 
     for (i, raw) in text.lines().enumerate() {
         let line_no = i + 1;
@@ -584,6 +587,31 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                     ))
                 }
             },
+            // What things are called (Amendment A-56): `id = name`.
+            "names" => {
+                let id: u64 = parse_num(key, line_no)?;
+                if names.insert(id, value.to_string()).is_some() {
+                    return Err(ParseError::at(line_no, format!("{id} is named twice")));
+                }
+            }
+            // What one piece of a material is called: `material = a loaf of bread`.
+            "pieces" => {
+                pieces.insert(parse_num(key, line_no)?, value.to_string());
+            }
+            // Names for the residents no one named: `given` and `family`, each a list of words.
+            "name_lists" => {
+                let list = match key {
+                    "given" => &mut name_lists[0],
+                    "family" => &mut name_lists[1],
+                    other => {
+                        return Err(ParseError::at(
+                            line_no,
+                            format!("no list of {other:?} names"),
+                        ))
+                    }
+                };
+                list.extend(value.split_whitespace().map(str::to_string));
+            }
             "temperament" => {
                 let mind: u64 = parse_num(key, line_no)?;
                 temperament.push((mind, parse_ints::<3>(value, line_no, "a, b, c")?));
@@ -1500,6 +1528,13 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         living_rules,
         information_rules,
         memory_rules,
+        names: crate::names::Names::new(
+            names,
+            pieces,
+            &name_lists[0],
+            &name_lists[1],
+            &residents.iter().map(|r| (r.id, r.home)).collect::<Vec<_>>(),
+        ),
         minds_rules,
         society_rules,
         resources_rules,

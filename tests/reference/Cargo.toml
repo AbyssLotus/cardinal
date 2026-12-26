@@ -23,3 +23,5 @@ minds.workspace = true
 society.workspace = true
 resources.workspace = true
 economy.workspace = true
+observe.workspace = true
+narrator.workspace = true

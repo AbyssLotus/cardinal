@@ -172,6 +172,7 @@ pub mod systems {
     use kernel::proposal::{Change, Proposal};
     use kernel::system::{Cadence, CommittedView, System, TickContext};
     use kernel::value::Value;
+    use std::cell::Cell;
     use std::collections::{BTreeMap, BTreeSet};
 
     const DEPOSIT_READS: &[FactType] = &[
@@ -304,14 +305,13 @@ pub mod systems {
         }
         fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
             let mut out = Vec::new();
+            // What the change being made follows from (Amendment A-55).
+            let from: Cell<Option<FactKey>> = Cell::new(None);
             let mut push = |key: FactKey, change: Change, why: &'static str| {
-                out.push(Proposal::new(
-                    self.id(),
-                    key,
-                    ctx.basis_tick(),
-                    change,
-                    Cause::new(why),
-                ));
+                out.push(
+                    Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(why))
+                        .because_of(from.get()),
+                );
             };
             // The picks not yet judged, by deposit, pickers in ascending id.
             let mut picks: BTreeMap<EntityId, Vec<EntityId>> = BTreeMap::new();
@@ -346,6 +346,7 @@ pub mod systems {
             }
             let regrowing = ctx.tick() % self.regrow_ticks.max(1) == 0;
             for deposit in view.entities_with(STOCK) {
+                from.set(None);
                 let before = int(view, FactKey::new(deposit, STOCK)).unwrap_or(0);
                 let mut stock = before;
                 let loose_before = int(view, FactKey::new(deposit, LOOSE));
@@ -367,6 +368,7 @@ pub mod systems {
                 // Taken: a unit a go, from the pile, as the hands have room. A deposit with no
                 // rate is worked by no one, and nothing lies loose at it (Amendment A-50).
                 for picker in picks.remove(&deposit).unwrap_or_default() {
+                    from.set(Some(FactKey::new(picker, PICKED)));
                     let goes = int(view, FactKey::new(picker, PICK_GOES))
                         .unwrap_or(1)
                         .max(0);
@@ -466,6 +468,7 @@ pub mod systems {
                     );
                 }
                 for picker in picks.remove(&store).unwrap_or_default() {
+                    from.set(Some(FactKey::new(picker, PICKED)));
                     let asked = match view.read(FactKey::new(picker, PICK_OF)).map(|f| f.value) {
                         Some(Value::Entity(m)) => Some(m),
                         _ => held.iter().find(|(_, n)| **n >= UNIT).map(|(m, _)| *m),

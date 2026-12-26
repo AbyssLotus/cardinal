@@ -11,4 +11,6 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
+kernel.workspace = true
+packages.workspace = true
 observe.workspace = true

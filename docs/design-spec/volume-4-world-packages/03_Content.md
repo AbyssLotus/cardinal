@@ -79,6 +79,8 @@ Every reference resolves by id, across packs, at validation. A dangling referenc
 
 Packs compose. The mechanisms are three, and deliberately few:
 
+**Names** *(Amendment A-56)*. A world names its people, places, materials, and things by id, says what one piece of a material is called where "a" and its name will not do, and gives lists of first and family names for residents it does not name one by one. Names are for whoever reads the world. Nothing that happens can depend on them.
+
 ## Dependency
 
 A pack declares the packs it builds on, with versions:

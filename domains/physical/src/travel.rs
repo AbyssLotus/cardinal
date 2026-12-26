@@ -1184,13 +1184,10 @@ impl System for Travel {
                 }
             }
             for (key, change, cause) in changes {
-                out.push(Proposal::new(
-                    self.id(),
-                    key,
-                    ctx.basis_tick(),
-                    change,
-                    Cause::new(cause),
-                ));
+                out.push(
+                    Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(cause))
+                        .because(FactKey::new(body, TRAVEL_TO)),
+                );
             }
         }
         out

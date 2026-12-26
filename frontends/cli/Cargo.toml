@@ -19,3 +19,4 @@ workspace = true
 [dependencies]
 packages.workspace = true
 observe.workspace = true
+narrator.workspace = true

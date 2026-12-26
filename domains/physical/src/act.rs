@@ -34,6 +34,7 @@ use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 
 /// How far in front of a fixture a thing arriving at it is set down, beyond both their edges, cm.
@@ -810,14 +811,20 @@ impl System for Act {
     }
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
         let mut out = Vec::new();
+        // What is being carried out: an intent, or a blow landed. Everything done for it follows from
+        // it (Amendment A-55).
+        let from: Cell<Option<FactKey>> = Cell::new(None);
         let mut push = |e: EntityId, fact: FactType, change: Change, cause: &'static str| {
-            out.push(Proposal::new(
-                self.id(),
-                FactKey::new(e, fact),
-                ctx.basis_tick(),
-                change,
-                Cause::new(cause),
-            ));
+            out.push(
+                Proposal::new(
+                    self.id(),
+                    FactKey::new(e, fact),
+                    ctx.basis_tick(),
+                    change,
+                    Cause::new(cause),
+                )
+                .because_of(from.get()),
+            );
         };
         // Every body with any intent, in ascending id: the lower id acts first on a shared door.
         let mut actors: Vec<EntityId> = Vec::new();
@@ -849,6 +856,7 @@ impl System for Act {
 
         // What breaks (Amendment A-27), before anything is done with what it held.
         for broken in Self::breaking(view, ctx.basis_tick()) {
+            from.set(Some(FactKey::new(broken, INTEGRITY)));
             push(broken, BROKEN, Change::Set(Value::Bool(true)), "broke");
             // What it was, to be again if mended whole (Amendment A-31).
             push(
@@ -970,6 +978,7 @@ impl System for Act {
         // What was broken and is mended whole is what it was again (Amendment A-31): standing as
         // tall, as solid, as opaque, and walled, as it was — and a walled place's doors with it.
         for whole in Self::mended_whole(view, ctx.basis_tick()) {
+            from.set(Some(FactKey::new(whole, INTEGRITY)));
             let mut restore = |thing: EntityId| {
                 let Some([height, flags, _]) = view
                     .read(FactKey::new(thing, WHOLE_SHAPE))
@@ -1011,6 +1020,7 @@ impl System for Act {
         // or, asked to arrive at a fixture — a hearth — set down just in front of it, in its
         // place, where one can walk up to it (Amendment A-18).
         for thing in view.entities_with(ACT_ARRIVE) {
+            from.set(Some(FactKey::new(thing, ACT_ARRIVE)));
             let Some(at) = entity_at(view, thing, ACT_ARRIVE) else {
                 continue;
             };
@@ -1040,6 +1050,7 @@ impl System for Act {
             }
         }
         for thing in view.entities_with(ACT_LEAVE) {
+            from.set(Some(FactKey::new(thing, ACT_LEAVE)));
             push(thing, ACT_LEAVE, Change::Tombstone, "considered");
             if handled.insert(thing) && container_of(view, thing).is_some() {
                 push(thing, CONTAINED_IN, Change::Tombstone, "used_up");
@@ -1059,6 +1070,7 @@ impl System for Act {
                 let Some(door) = entity_at(view, body, fact) else {
                     continue;
                 };
+                from.set(Some(FactKey::new(body, fact)));
                 push(body, fact, Change::Tombstone, "considered");
                 // A broken door stands open: there is nothing left to shut (Amendment A-27).
                 if is_true(view, door, BROKEN) {
@@ -1104,6 +1116,7 @@ impl System for Act {
             if let Some(Value::Int(bearing)) =
                 view.read(FactKey::new(body, ACT_FACE)).map(|f| f.value)
             {
+                from.set(Some(FactKey::new(body, ACT_FACE)));
                 push(body, ACT_FACE, Change::Tombstone, "considered");
                 if is_true(view, body, MOBILE) {
                     push(
@@ -1119,6 +1132,7 @@ impl System for Act {
             }
             // Handling things (Amendment A-12).
             if let Some(thing) = entity_at(view, body, ACT_TAKE) {
+                from.set(Some(FactKey::new(body, ACT_TAKE)));
                 push(body, ACT_TAKE, Change::Tombstone, "considered");
                 if self.cannot_take(view, body, thing).is_some() || !handled.insert(thing) {
                     refused = Some(thing);
@@ -1142,6 +1156,7 @@ impl System for Act {
             // body stands in a store room or asked to put it into a store thing within its reach:
             // each unit leaves the world and is delivered to the store (Amendment A-50). Asked
             // into what is no store, or out of reach, nothing is put down.
+            from.set(Some(FactKey::new(body, ACT_DROP)));
             let into = entity_at(view, body, crate::schema::ACT_DROP_INTO);
             if into.is_some() {
                 push(
@@ -1199,6 +1214,7 @@ impl System for Act {
                 }
             }
             if let Some(thing) = entity_at(view, body, ACT_CONSUME) {
+                from.set(Some(FactKey::new(body, ACT_CONSUME)));
                 push(body, ACT_CONSUME, Change::Tombstone, "considered");
                 let held = container_of(view, thing) == Some(body);
                 if held && crate::materials::is_edible(view, thing) && handled.insert(thing) {
@@ -1231,6 +1247,7 @@ impl System for Act {
             // what the mender holds or has within reach. With less than a go needs, it restores
             // what that much allows; with none, it is refused.
             if let Some(target) = entity_at(view, body, ACT_MEND) {
+                from.set(Some(FactKey::new(body, ACT_MEND)));
                 push(body, ACT_MEND, Change::Tombstone, "considered");
                 let mut mended = false;
                 if let Some(tool) = self.mend_tool(view, body, target) {
@@ -1307,6 +1324,7 @@ impl System for Act {
             // Setting fire (Amendment A-28): with a flame to hand, to a thing in hand or in reach
             // that can burn.
             if let Some(target) = entity_at(view, body, ACT_IGNITE) {
+                from.set(Some(FactKey::new(body, ACT_IGNITE)));
                 push(body, ACT_IGNITE, Change::Tombstone, "considered");
                 let in_hand = container_of(view, target) == Some(body);
                 let near = in_hand || self.within_reach(view, body, target);
@@ -1327,6 +1345,7 @@ impl System for Act {
             }
             // Striking (Amendment A-27): every blow landed on one thing this tick adds up.
             if let Some(target) = entity_at(view, body, ACT_STRIKE) {
+                from.set(Some(FactKey::new(body, ACT_STRIKE)));
                 push(body, ACT_STRIKE, Change::Tombstone, "considered");
                 match self.blow(view, body, target) {
                     Some(damage) => {
@@ -1340,6 +1359,7 @@ impl System for Act {
             // ground to dig and no pit in reach not dug bare — with a hand or a tool fit for the
             // ground. The pit it opens is a node, worked like any.
             if is_true(view, body, crate::schema::ACT_DIG) {
+                from.set(Some(FactKey::new(body, crate::schema::ACT_DIG)));
                 push(
                     body,
                     crate::schema::ACT_DIG,
@@ -1393,6 +1413,7 @@ impl System for Act {
             // node and its tool's quality are written when they change, for Resources to count,
             // and the tool wears by the goes the tick holds (A-46, A-48). Out of reach, or with
             // nothing fit, it is refused and stops; with no work asked, it stops.
+            from.set(Some(FactKey::new(body, crate::schema::ACT_WORK)));
             let asked = entity_at(view, body, crate::schema::ACT_WORK);
             let was = entity_at(view, body, crate::schema::WORKING_AT);
             let judged = asked.and_then(|node| {

@@ -28,6 +28,8 @@ pub struct WorldPackage {
     pub society_rules: Option<SocietyRules>,
     /// Tunable rules for deposits, present only if Resources is selected (Amendment A-15).
     pub resources_rules: Option<ResourcesRules>,
+    /// What the world calls its people, places, and things (Amendment A-56).
+    pub names: crate::names::Names,
     /// The regions the world begins with.
     pub regions: Vec<RegionSpec>,
     /// The organisms the world begins with (living domain), each placed in a region.

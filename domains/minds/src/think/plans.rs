@@ -445,6 +445,15 @@ impl Think {
             Work::Dig(ground) if ground != here => {
                 self.travel_toward(mind, acts, here, ground, tick, speed);
             }
+            // Refused: this ground cannot be dug. Look elsewhere (Amendment A-55).
+            Work::Dig(ground)
+                if code == Some(STEP_DIG)
+                    && settled
+                    && mind.own_entity(REFUSED) == Some(ground) =>
+            {
+                Self::settle(acts, "could_not_dig_it");
+                acts.give_up_on(ground);
+            }
             Work::Dig(ground) => {
                 let need = mind
                     .belief_entity(BELIEF_GROUND, ground)

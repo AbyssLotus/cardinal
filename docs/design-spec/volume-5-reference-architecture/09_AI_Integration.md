@@ -50,6 +50,8 @@ Hallucination cannot corrupt the world, but it can corrupt the *account* of it �
 
 The current engine's hardest-won pattern, canonized: **the narrator must fail closed to a deterministic renderer.** Missing package, missing credentials, timeout, refusal, malformed output — any failure drops the session to the plain template narrator, permanently for that session, without a simulation hiccup. The simulation loop *never* awaits a model on its critical path; narration is asynchronous to the tick, and a world must run headless forever (every soak of Chapter 8 does exactly that). LLM output is never a dependency of state computation — Volume I's rule, now with a failure-mode specification.
 
+*As built (Amendment A-56).* The plain renderer is a table of sentences, one for each kind of event: a fact, and the cause it changed for. The names in them are the world's own (`[names]`, `[pieces]`, `[name_lists]`), which no system reads and no fact holds.
+
 ---
 
 # 9.2 The Interpreter

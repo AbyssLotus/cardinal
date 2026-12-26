@@ -1,0 +1,287 @@
+//! The sentences (Amendment A-56): for each kind of event — a fact, and the cause it changed for —
+//! what to say of it, and how much it weighs.
+//!
+//! In a sentence, `{s}` is whom or what the fact is of; `{a}` the second of a pair; `{v}` whom or
+//! what it came to name; `{m}` a length in metres. No one's sex is a fact of the world, so
+//! no sentence says it.
+
+/// How much an event weighs in the telling.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Weight {
+    /// Said only to explain something else.
+    Reason,
+    /// Everyday: getting up, eating, going to work.
+    Everyday,
+    /// Worth telling.
+    Telling,
+    /// What a town remembers: a death, a love, a fire.
+    Great,
+}
+
+/// What to say of one kind of event.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Line {
+    /// The fact that changes.
+    pub fact: &'static str,
+    /// The cause it changes for; empty for any not listed.
+    pub cause: &'static str,
+    /// The sentence.
+    pub say: &'static str,
+    /// Its weight.
+    pub weight: Weight,
+    /// Something that goes on: told when it begins, and not again until a day has gone by without
+    /// it.
+    pub once: bool,
+    /// Held both ways: told of one of the two.
+    pub mutual: bool,
+}
+
+const fn line(weight: Weight, fact: &'static str, cause: &'static str, say: &'static str) -> Line {
+    Line {
+        fact,
+        cause,
+        say,
+        weight,
+        once: false,
+        mutual: false,
+    }
+}
+
+const fn once(line: Line) -> Line {
+    Line { once: true, ..line }
+}
+
+const fn mutual(line: Line) -> Line {
+    Line {
+        mutual: true,
+        ..line
+    }
+}
+
+use Weight::{Everyday, Great, Reason, Telling};
+
+const HEALTH: &str = "living.vital.health";
+const PLACE: &str = "physical.space.contained_in";
+const GOAL: &str = "mind.goal";
+const INTEGRITY: &str = "physical.body.integrity";
+const BURNING: &str = "physical.fire.burning";
+const BROKEN: &str = "physical.body.broken";
+
+/// Every sentence.
+pub const LINES: &[Line] = &[
+    // Bodies.
+    line(Great, HEALTH, "died_of_burns", "{s} died in the fire"),
+    line(Great, HEALTH, "died_of_a_fall", "{s} was killed by a fall"),
+    line(Great, HEALTH, "died_of_cold", "{s} froze to death"),
+    line(Great, HEALTH, "died_of_hunger", "{s} starved to death"),
+    line(Great, HEALTH, "died_of_need", "{s} died of want"),
+    once(line(Telling, HEALTH, "burns", "{s} was burned")),
+    once(line(Telling, HEALTH, "fall", "{s} was hurt in a fall")),
+    once(line(Telling, HEALTH, "cold", "{s} was so cold it did harm")),
+    once(line(Telling, HEALTH, "starving", "{s} was starving")),
+    once(line(Telling, HEALTH, "need", "{s} was ill with want")),
+    line(Telling, "physical.body.fall_height", "", "{s} fell {m}"),
+    line(
+        Reason,
+        "physical.body.impact",
+        "",
+        "falling walls struck {s}",
+    ),
+    once(line(
+        Reason,
+        "physical.body.heat_exposure",
+        "heat",
+        "{s} stood too near a fire",
+    )),
+    line(
+        Reason,
+        "living.vital.hunger",
+        "ate",
+        "{s} had last eaten then",
+    ),
+    line(
+        Reason,
+        "living.vital.hunger",
+        "",
+        "{s} had not eaten since the beginning",
+    ),
+    line(Everyday, "physical.body.consumed", "", "{s} ate {v}"),
+    line(
+        Great,
+        "living.dependence",
+        "free_of_it",
+        "{s} was free of {a}",
+    ),
+    line(Telling, "living.dependence", "dosed", "{s} took {a}"),
+    line(
+        Telling,
+        "living.need.kind",
+        "arose",
+        "{s} began to feel {v} for {a}",
+    ),
+    line(Everyday, "mind.resting", "tired", "{s} lay down, worn out"),
+    line(Everyday, "mind.resting", "bedtime", "{s} went to sleep"),
+    line(Everyday, "mind.resting", "rested", "{s} got up"),
+    // One another.
+    mutual(line(
+        Great,
+        "society.bond",
+        "fell_in_love",
+        "{s} and {a} fell in love",
+    )),
+    mutual(line(Great, "society.bond", "parted", "{s} and {a} parted")),
+    line(
+        Reason,
+        "info.affection",
+        "time_together",
+        "{s} had grown fond of {a}",
+    ),
+    line(
+        Reason,
+        "info.affection",
+        "time_apart",
+        "{s} had cooled toward {a}",
+    ),
+    // Fire, and what breaks.
+    line(Great, BURNING, "caught_fire", "{s} caught fire"),
+    line(Great, BURNING, "set_alight", "{s} was set alight"),
+    line(
+        Telling,
+        BURNING,
+        "burnt_out",
+        "the fire in {s} burnt itself out",
+    ),
+    line(
+        Telling,
+        BURNING,
+        "rained_out",
+        "the rain put out the fire in {s}",
+    ),
+    line(Great, BROKEN, "broke", "{s} broke"),
+    line(Telling, BROKEN, "mended", "{s} was made whole again"),
+    once(line(Telling, INTEGRITY, "struck", "{s} was struck")),
+    once(line(Reason, INTEGRITY, "wind", "the wind tore at {s}")),
+    once(line(Telling, INTEGRITY, "mended", "{s} was mended")),
+    once(line(Reason, INTEGRITY, "worn", "{s} was wearing out")),
+    once(line(
+        Reason,
+        INTEGRITY,
+        "worn_in_use",
+        "{s} was wearing with use",
+    )),
+    once(line(Reason, INTEGRITY, "burning", "{s} was burning away")),
+    // Things, and whose they are.
+    line(
+        Telling,
+        "physical.body.picked",
+        "dug",
+        "{s} broke ground, and opened {v}",
+    ),
+    line(Telling, "economy.owner", "claimed", "{v} claimed {s}"),
+    line(
+        Everyday,
+        "economy.making",
+        "making",
+        "{s} set about making {v}",
+    ),
+    line(Everyday, "economy.made", "made", "{s} made {v}"),
+    line(Everyday, PLACE, "taken", "{v} took {s}"),
+    line(Everyday, PLACE, "dropped", "{s} was put down in {v}"),
+    line(Everyday, PLACE, "entered", "{s} went into {v}"),
+    line(Everyday, PLACE, "left", "{s} went out into {v}"),
+    line(Reason, PLACE, "consumed", "{s} was eaten"),
+    line(Reason, PLACE, "arrived", "{s} came to {v}"),
+    line(Reason, PLACE, "used_in_mending", "{s} was used in mending"),
+    line(Telling, PLACE, "spilled", "{s} spilled out into {v}"),
+    line(
+        Great,
+        "resources.collapsed",
+        "",
+        "{s} was taken too low ever to come back",
+    ),
+    // What people set out to do.
+    line(Everyday, GOAL, "cold", "{s} set out for {v}, to get warm"),
+    line(
+        Everyday,
+        GOAL,
+        "hungry",
+        "{s} was hungry and thought of {v}",
+    ),
+    line(Everyday, GOAL, "craving", "{s} craved {v}"),
+    line(Everyday, GOAL, "work", "{s} set to work"),
+    line(
+        Everyday,
+        GOAL,
+        "routine",
+        "{s} set out for {v}, as at that hour every day",
+    ),
+    line(
+        Everyday,
+        GOAL,
+        "longing",
+        "{s} set out for {v}, missing someone there",
+    ),
+    line(Everyday, GOAL, "curious", "{s} wondered what was in {v}"),
+    line(Telling, GOAL, "wanting", "{s} wanted {v}"),
+    line(Everyday, GOAL, "mending", "{s} set about mending {v}"),
+    once(line(Reason, "mind.gave_up_on", "", "{s} gave up on {a}")),
+    // The world around them.
+    once(line(
+        Telling,
+        "physical.environment.storm",
+        "storm",
+        "a storm rose over {s}",
+    )),
+    once(line(
+        Telling,
+        "physical.water.flood_depth",
+        "",
+        "{s} flooded",
+    )),
+];
+
+/// Facts whose changes explain nothing anyone would tell: where a walker is each step, how warm the
+/// air is, what is in sight.
+pub const IGNORED: &[&str] = &[
+    "info.belief.held",
+    "info.belief.loose",
+    "info.belief.made_of",
+    "info.belief.stock",
+    "info.belief.warmth_of",
+    "info.belief.yields",
+    "info.in_sight",
+    "info.self.blocked",
+    "mind.goal.about",
+    "mind.goal.parts",
+    "mind.goal.reason",
+    "mind.goal.score",
+    "mind.step",
+    "mind.step.object",
+    "mind.step.via",
+    "physical.body.heading",
+    "physical.body.size",
+    "physical.body.wetness",
+    "physical.environment.cloud",
+    "physical.environment.fog",
+    "physical.environment.ground_water",
+    "physical.environment.humidity",
+    "physical.environment.humidity_anomaly",
+    "physical.environment.humidity_normal",
+    "physical.environment.illumination",
+    "physical.environment.pressure",
+    "physical.environment.pressure_anomaly",
+    "physical.environment.temperature",
+    "physical.environment.temperature_anomaly",
+    "physical.environment.wind_speed",
+    "physical.environment.wind_toward",
+    "physical.motion.end",
+    "physical.motion.start",
+    "physical.motion.target",
+    "physical.sense.in_view",
+    "physical.sense.seen_whole",
+    "physical.space.portal_danger",
+    "physical.space.position",
+    "physical.travel.speed",
+    "physical.water.level",
+    "resources.loose",
+];

@@ -45,6 +45,7 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::PHYS_ENCLOSED,
     crate::schema::PHYS_PLACE,
     crate::schema::PHYS_GROUND,
+    crate::schema::PHYS_PAVED,
     crate::schema::PHYS_INTEGRITY,
     ECON_OWNER,
     OWNER,
@@ -200,6 +201,47 @@ fn air_around(view: &dyn CommittedView, entity: EntityId) -> Option<i64> {
         .find_map(|place| int(view, FactKey::new(place, PHYS_TEMPERATURE)))
 }
 
+// What a mind feels of itself, and what of itself that is.
+const FELT_OF: &[(FactType, FactType)] = &[
+    (FELT_HEALTH, LIVING_HEALTH),
+    (FELT_HUNGER, LIVING_HUNGER),
+    (FELT_FATIGUE, LIVING_FATIGUE),
+    (FELT_BODY_HEAT, LIVING_BODY_HEAT),
+    (WORK_ROLE, SOC_ROLE),
+    (GOING_TO, PHYS_TRAVEL_TO),
+    (BLOCKED, PHYS_TRAVEL_BLOCKED),
+    (REFUSED, PHYS_ACT_REFUSED),
+];
+// What a mind believes of a thing, and what of the thing that is.
+const BELIEVED_OF: &[(FactType, FactType)] = &[
+    (PLACE_OF, PHYS_CONTAINED_IN),
+    (WARMTH_OF, PHYS_TEMPERATURE),
+    (STOCK, RES_STOCK),
+    (crate::schema::LOOSE, crate::schema::RES_LOOSE),
+    (crate::schema::INTEGRITY, crate::schema::PHYS_INTEGRITY),
+    (crate::schema::WALLED, crate::schema::PHYS_ENCLOSED),
+    (OWNER, ECON_OWNER),
+    (OPEN, PHYS_PORTAL_OPEN),
+];
+
+/// The fact a belief is about (Amendment A-55): a mind comes to believe a thing is somewhere because
+/// it is, and feels hungry because its body is. What it believes follows from what came to be so.
+fn about_fact(belief: FactKey) -> Option<FactKey> {
+    let of = |table: &[(FactType, FactType)]| {
+        table
+            .iter()
+            .find(|(mine, _)| *mine == belief.fact_type)
+            .map(|(_, theirs)| *theirs)
+    };
+    match belief.about {
+        None => of(FELT_OF).map(|fact| FactKey::new(belief.entity, fact)),
+        Some(object) if belief.fact_type == FELT_NEED => {
+            Some(FactKey::pair(belief.entity, LIVING_NEED, object))
+        }
+        Some(thing) => of(BELIEVED_OF).map(|fact| FactKey::new(thing, fact)),
+    }
+}
+
 impl Perception {
     fn propose(
         &self,
@@ -215,6 +257,7 @@ impl Perception {
             change,
             Cause::new(why),
         )
+        .because_of(about_fact(key))
     }
 
     /// Write `now` at `key` if it differs from what is held (removing it when `now` is `None`).
@@ -392,9 +435,13 @@ impl Perception {
                 == Some(Value::Bool(true));
             let key = FactKey::pair(mind, crate::schema::WALLED, place);
             self.mirror(view, ctx, out, key, Some(Value::Bool(walled)), "felt");
+            // Under a floor or a pavement there is no ground to know of.
+            let paved = value(view, FactKey::new(place, crate::schema::PHYS_PAVED))
+                == Some(Value::Bool(true));
             let ground = ancestry(view, place, PHYS_CONTAINED_IN)
                 .into_iter()
-                .find_map(|p| value(view, FactKey::new(p, crate::schema::PHYS_GROUND)));
+                .find_map(|p| value(view, FactKey::new(p, crate::schema::PHYS_GROUND)))
+                .filter(|_| !walled && !paved);
             let key = FactKey::pair(mind, crate::schema::GROUND, place);
             self.mirror(view, ctx, out, key, ground, "felt");
         }

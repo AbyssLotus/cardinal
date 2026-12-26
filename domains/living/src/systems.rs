@@ -401,6 +401,7 @@ impl System for Health {
             );
             // A fall not yet judged: metres beyond the safe drop.
             let mut fall = 0;
+            let mut struck: Option<FactType> = None;
             if let Some(f) = view.read(FactKey::new(organism, FALL_HEIGHT)) {
                 let judged = int(view, FactKey::new(organism, FALL_JUDGED)).unwrap_or(0);
                 if f.provenance.tick as i64 > judged {
@@ -422,7 +423,11 @@ impl System for Health {
                     int(view, FactKey::new(organism, crate::schema::IMPACT_JUDGED)).unwrap_or(0);
                 if f.provenance.tick as i64 > judged {
                     let beyond = (f.value.as_int().unwrap_or(0) - r.safe_fall_cm).max(0);
-                    fall += beyond * r.fall_harm_per_metre / 100;
+                    let blow = beyond * r.fall_harm_per_metre / 100;
+                    if blow > fall {
+                        struck = Some(crate::schema::IMPACT);
+                    }
+                    fall += blow;
                     out.push(Proposal::new(
                         self.id(),
                         FactKey::new(organism, crate::schema::IMPACT_JUDGED),
@@ -434,6 +439,7 @@ impl System for Health {
             }
             // Needs felt strongly enough to hurt, as their kinds declare (Amendment A-11).
             let mut aching = 0;
+            let mut ached: Option<(i64, EntityId)> = None;
             for (object, level) in view.read_about(organism, NEED) {
                 let Some(kernel::value::Value::Entity(kind)) = view
                     .read(FactKey::pair(organism, NEED_KIND, object))
@@ -443,7 +449,11 @@ impl System for Health {
                 };
                 let harm = int(view, FactKey::new(kind, KIND_HARM)).unwrap_or(0);
                 let felt = level.value.as_int().unwrap_or(0);
-                aching += over(harm * felt / FULL, self.step.dt_ms, &mut rng);
+                let ache = over(harm * felt / FULL, self.step.dt_ms, &mut rng);
+                if ache > ached.map_or(0, |(a, _)| a) {
+                    ached = Some((ache, object));
+                }
+                aching += ache;
             }
             // Starving (Amendment A-16).
             let hungry = view
@@ -463,14 +473,14 @@ impl System for Health {
                 &mut rng,
             );
             // Smoke, breathed where it stands (Amendment A-32): counted with the fire's harm.
-            let smoke = view
+            let place = view
                 .read(FactKey::new(organism, CONTAINED_IN))
                 .and_then(|f| match f.value {
-                    kernel::value::Value::Entity(place) => {
-                        int(view, FactKey::new(place, crate::schema::SMOKE))
-                    }
+                    kernel::value::Value::Entity(place) => Some(place),
                     _ => None,
-                })
+                });
+            let smoke = place
+                .and_then(|p| int(view, FactKey::new(p, crate::schema::SMOKE)))
                 .unwrap_or(0);
             burns += over(
                 r.smoke_harm_per_hour * smoke / FULL,
@@ -501,22 +511,47 @@ impl System for Health {
                 (_, w) if w == starving => "starving",
                 _ => "need",
             };
-            out.push(Proposal::new(
-                self.id(),
-                FactKey::new(organism, HEALTH),
-                ctx.basis_tick(),
-                Change::Set(kernel::value::Value::Int(next)),
-                Cause::new(why),
-            ));
+            // What it follows from (Amendment A-55): the fire or the smoke, the fall or the blow, the
+            // cold, the hunger, or the need.
+            let from = if worst == 0 {
+                None
+            } else if worst == burns {
+                Some(if heat > 0 {
+                    FactKey::new(organism, crate::schema::HEAT_EXPOSURE)
+                } else {
+                    FactKey::new(place.unwrap_or(organism), crate::schema::SMOKE)
+                })
+            } else if worst == fall {
+                Some(FactKey::new(organism, struck.unwrap_or(FALL_HEIGHT)))
+            } else if worst == cold {
+                Some(FactKey::new(organism, BODY_HEAT))
+            } else if worst == starving {
+                Some(FactKey::new(organism, HUNGER))
+            } else {
+                ached.map(|(_, object)| FactKey::pair(organism, NEED, object))
+            };
+            out.push(
+                Proposal::new(
+                    self.id(),
+                    FactKey::new(organism, HEALTH),
+                    ctx.basis_tick(),
+                    Change::Set(kernel::value::Value::Int(next)),
+                    Cause::new(why),
+                )
+                .because_of(from),
+            );
             if next == 0 {
                 for fact in [SIGHT_RANGE, TRAVEL_TO] {
-                    out.push(Proposal::new(
-                        self.id(),
-                        FactKey::new(organism, fact),
-                        ctx.basis_tick(),
-                        Change::Tombstone,
-                        Cause::new(why),
-                    ));
+                    out.push(
+                        Proposal::new(
+                            self.id(),
+                            FactKey::new(organism, fact),
+                            ctx.basis_tick(),
+                            Change::Tombstone,
+                            Cause::new(why),
+                        )
+                        .because_of(from),
+                    );
                 }
             }
         }
@@ -606,6 +641,7 @@ impl System for Needs {
     }
     fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
         use kernel::value::Value;
+        use std::cell::Cell;
         use std::collections::BTreeMap;
         let of_kind = |kind: EntityId, fact| int(view, FactKey::new(kind, fact)).unwrap_or(0);
         let kinds = view.entities_with(KIND_ARISES);
@@ -635,14 +671,13 @@ impl System for Needs {
                 }
                 continue;
             }
+            // What the change being made follows from (Amendment A-55).
+            let from: Cell<Option<FactKey>> = Cell::new(None);
             let mut push = |key: FactKey, change, why| {
-                out.push(Proposal::new(
-                    self.id(),
-                    key,
-                    ctx.basis_tick(),
-                    change,
-                    Cause::new(why),
-                ));
+                out.push(
+                    Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(why))
+                        .because_of(from.get()),
+                );
             };
             let mut rng = ctx.rng(organism.raw());
 
@@ -653,6 +688,7 @@ impl System for Needs {
             if let Some(c) = view.read(FactKey::new(organism, CONSUMED)) {
                 let judged = int(view, FactKey::new(organism, DOSE_JUDGED)).unwrap_or(0);
                 if let (Value::Entity(thing), true) = (c.value, c.provenance.tick as i64 > judged) {
+                    from.set(Some(FactKey::new(organism, CONSUMED)));
                     for m in view.read_all(FactKey::new(thing, MADE_OF)) {
                         let Value::Entity(m) = m.value else { continue };
                         dosed.insert(m, int(view, FactKey::new(m, MATERIAL_POTENCY)).unwrap_or(0));
@@ -740,6 +776,7 @@ impl System for Needs {
             }
 
             // What the organism's needs should be about, and of what kind.
+            let dose = from.replace(None);
             let mut wanted: BTreeMap<EntityId, EntityId> = BTreeMap::new();
             if let Some(kind) = from_bond {
                 for (other, _) in view.read_about(organism, SOCIETY_BOND) {
@@ -760,6 +797,11 @@ impl System for Needs {
                 .map(|(o, f)| (o, f.value.as_int().unwrap_or(0)))
                 .collect();
             for (object, kind) in &wanted {
+                from.set(Some(if from_bond == Some(*kind) {
+                    FactKey::pair(organism, SOCIETY_BOND, *object)
+                } else {
+                    FactKey::pair(organism, DEPENDENCE, *object)
+                }));
                 if !held.iter().any(|(o, _)| o == object) {
                     let key = FactKey::pair(organism, NEED, *object);
                     push(key, Change::Set(Value::Int(0)), "arose");
@@ -779,6 +821,7 @@ impl System for Needs {
                 })
                 .collect();
             for (object, level) in held {
+                from.set(None);
                 let Some(kind) = wanted.get(&object).copied() else {
                     push(
                         FactKey::pair(organism, NEED, object),
@@ -789,6 +832,11 @@ impl System for Needs {
                     push(key, Change::Tombstone, "origin_gone");
                     continue;
                 };
+                from.set(if of_kind(kind, KIND_MET_BY) == MET_BY_PRESENCE {
+                    Some(FactKey::pair(organism, SOCIETY_BOND, object))
+                } else {
+                    dose.or(Some(FactKey::pair(organism, DEPENDENCE, object)))
+                });
                 let (next, why) = if of_kind(kind, KIND_MET_BY) == MET_BY_PRESENCE {
                     let together = in_view.contains(&object)
                         || (here.is_some()

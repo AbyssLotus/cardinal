@@ -247,13 +247,18 @@ pub mod systems {
             let mut out = Vec::new();
             let mut both_ways = |a: EntityId, b: EntityId, change: Change, why: &'static str| {
                 for (x, y) in [(a, b), (b, a)] {
-                    out.push(Proposal::new(
-                        self.id(),
-                        FactKey::pair(x, BOND, y),
-                        ctx.basis_tick(),
-                        change,
-                        Cause::new(why),
-                    ));
+                    // Because of what each has come to feel (Amendment A-55).
+                    out.push(
+                        Proposal::new(
+                            self.id(),
+                            FactKey::pair(x, BOND, y),
+                            ctx.basis_tick(),
+                            change,
+                            Cause::new(why),
+                        )
+                        .because(FactKey::pair(x, AFFECTION, y))
+                        .because(FactKey::pair(y, AFFECTION, x)),
+                    );
                 }
             };
             for (a, b) in pairs {

@@ -275,6 +275,8 @@ pub const PHYS_ENCLOSED: FactType = FactType::new("physical.space.enclosed");
 pub const PHYS_PLACE: FactType = FactType::new("physical.space.place");
 /// What a place's ground is made of — **Physical Reality's** (A-42).
 pub const PHYS_GROUND: FactType = FactType::new("physical.space.ground");
+/// Whether a place is paved over, so its ground cannot be dug — **Physical Reality's**.
+pub const PHYS_PAVED: FactType = FactType::new("physical.space.paved");
 /// How whole a thing is — **Physical Reality's** (A-27).
 pub const PHYS_INTEGRITY: FactType = FactType::new("physical.body.integrity");
 

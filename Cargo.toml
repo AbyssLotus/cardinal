@@ -76,6 +76,7 @@ persistence  = { path = "services/persistence" }
 packages     = { path = "services/packages" }
 observe      = { path = "services/observe" }
 replay       = { path = "services/replay" }
+narrator     = { path = "frontends/narrator" }
 
 # Lints inherited by every crate (`[lints] workspace = true`). These encode the repo's
 # documentation and safety standards as build gates, not review notes.

@@ -324,6 +324,11 @@ impl City {
         }
     }
 
+    /// The domains it runs.
+    pub fn domains(&self) -> &[Box<dyn kernel::domain::Domain>] {
+        self.world.domains()
+    }
+
     /// The committed reality, for the engine's queries.
     pub fn store(&self) -> &MemoryStore {
         self.world.store()

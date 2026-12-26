@@ -2370,8 +2370,6 @@ them urgently want warmth after a while"; and "agents are starving themselves an
 ## A-53 — Many hands: one system on many cores (2026-12)
 
 **Edits:**
-- Vol. V Ch. 3 §3.1 (evaluation: a system may treat its subjects apart)
-- Vol. V Ch. 4 (Door 5, thread scheduling: how it stays shut)
 - Vol. V Ch. 5 §5.1 (parallel evaluation, as built)
 
 **Change.**
@@ -2405,7 +2403,6 @@ same state by the same events.
 - Vol. III Ch. 1 (*Handling things*: a thing used up leaves nothing behind)
 - Vol. II Ch. 4 (*The Layer as Built*: forgetting)
 - Vol. IV Ch. 2 §2.2 (rules declared as tables)
-- Appendix A (Ruling 16: what a body last consumed)
 
 **Change.**
 - **Gone** (`physical.body.gone`). A thing eaten, spent in making or mending, worn out, or put into a
@@ -2439,3 +2436,65 @@ left. Finn, a day in the cellar, forgets a lamp he saw, not the way out; had it 
 have. After two days Ashford no longer grows: about 5,200 facts on day 2 and on day 12.
 
 **Rationale.** `docs/audits/living-stories.md`, step 2.
+
+---
+
+## A-55 — Every event knows what it came of (2026-12)
+
+**Edits:**
+- Vol. V Ch. 3 §3.1 (*Proposals*: because)
+- Vol. V Ch. 6 §6.1 (*The Chronicle Store*: causally linked, as built)
+
+**Change.**
+- **Because.** A proposal may name up to two committed facts it rests on. The kernel turns each into
+  the event that wrote it: the fact, and the tick its provenance gives.
+- **Chronicle entries** say what the fact came to, which system asked, what for, and the events it
+  followed from. For a value several systems add to, what the fact came to is the sum.
+- **What follows from what:**
+  - an act, and all that comes of it, from the intent; an intent from the goal;
+  - a goal from what is felt or believed, and from where the thing is believed to be;
+  - a belief from the fact it is about; a feeling from the state of the body;
+  - harm and death from the worst of what did it: the fire, the fall, the cold, the hunger;
+  - a meal from what was eaten, a bond from what each came to feel, a longing from the bond;
+  - what catches fire from the fire that gave it most heat, and what breaks from the last blow;
+  - what is picked, made, or claimed from the asking.
+- **History** (Observe). It remembers the last event of each fact, since anything new follows from one
+  of those; it keeps for good what its reader finds worth keeping, with up to 24 links of what led to
+  it; and it lets the rest go as events gather.
+
+**Found along the way**, by reading the first log:
+- **The baker who dug the floor.** A mind took the ground under a walled place for ground it could
+  dig, and dug at the mill's floor for clay to mend the oven with until everyone who lived on
+  the bread had starved. Under a floor or a pavement there is no ground to know of; and ground that
+  refuses to be dug is given up on, as anything else that refuses is.
+- **One lump at a time.** A mender fetched one piece of what it was mending with on each journey. It
+  now fetches as much as the damage calls for and the hands hold.
+
+**In Ashford** (`tests/reference/tests/history.rs`): Bob's hunger eases because he ate the apple he
+meant to eat, and Hal's death on a winter moor is walked back to the cold in his body.
+
+**Rationale.** `docs/audits/living-stories.md`, step 3.
+
+---
+
+## A-56 — Telling: names, sentences, and the command line (2026-12)
+
+**Edits:**
+- Vol. IV Ch. 3 (*Names*)
+- Vol. V Ch. 8 §8.2 (*The Causal Debugger*, as built)
+- Vol. V Ch. 9 §9.1 (*Degradation Is a Contract*: the plain renderer, as built)
+
+**Change.**
+- **Names** (`[names]`, `[pieces]`, `[name_lists]`). What the world calls its people, places, materials,
+  and things. They are kept beside the world, not in it: no fact holds one and no system reads one.
+- **Sentences** (Narrator). A table: for each fact and cause, what to say, and how much it weighs — a
+  reason, an everyday thing, one worth telling, one a town remembers. What goes on, such as an illness,
+  is told once, until a day has passed without it. What two hold between them is told of one.
+- **The command line.** `cardinal tell` runs a world with no one playing and tells what happens;
+  `cardinal why` explains one event. The CLI is built on the narrator, one frontend on another.
+
+**In Ashford**: everyone has a name. Left alone for a month, the city tells of Ned's craving and how
+he comes free of it, of Finn and Gwen, and of people starving a street away from fish no one had told
+them about: the first list of what the coming steps have to put right.
+
+**Rationale.** `docs/audits/living-stories.md`, step 3.

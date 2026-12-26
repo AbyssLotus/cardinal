@@ -124,15 +124,30 @@ impl Think {
             .into_iter()
             .any(|t| mind.made_only_of(t, stuff));
         if !carrying {
+            // As much as the damage calls for, a piece for every hundredth part it lacks, and as the
+            // hands have room (Amendments A-48, A-55): not a journey for every lump.
+            let lacking = mind
+                .belief_int(BELIEF_INTEGRITY, goal)
+                .map_or(0, |w| 10_000 - w);
+            let want = (lacking / 100).max(1);
             match self.source_of(mind, here, stuff, None, None) {
                 Some((Work::Get(piece), place)) => {
-                    self.carry_out(mind, acts, here, Work::Get(piece), place, tick, speed, 1);
+                    self.carry_out(mind, acts, here, Work::Get(piece), place, tick, speed, want);
                 }
                 Some((Work::Dig(ground), place)) => {
-                    self.carry_out(mind, acts, here, Work::Dig(ground), place, tick, speed, 1);
+                    self.carry_out(
+                        mind,
+                        acts,
+                        here,
+                        Work::Dig(ground),
+                        place,
+                        tick,
+                        speed,
+                        want,
+                    );
                 }
                 Some((take @ Work::Take(..), place)) => {
-                    self.carry_out(mind, acts, here, take, place, tick, speed, 1);
+                    self.carry_out(mind, acts, here, take, place, tick, speed, want);
                 }
                 _ => {
                     Self::settle(acts, "nothing_to_mend_it_with");

@@ -156,6 +156,7 @@ pub mod systems {
     use kernel::proposal::{Change, Proposal};
     use kernel::system::{Cadence, CommittedView, System, TickContext};
     use kernel::value::Value;
+    use std::cell::Cell;
     use std::collections::{BTreeMap, BTreeSet};
 
     const PRODUCTION_READS: &[FactType] = &[
@@ -294,14 +295,13 @@ pub mod systems {
         }
         fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
             let mut out = Vec::new();
+            // What the change being made follows from (Amendment A-55).
+            let from: Cell<Option<FactKey>> = Cell::new(None);
             let mut push = |key: FactKey, change: Change, why: &'static str| {
-                out.push(Proposal::new(
-                    self.id(),
-                    key,
-                    ctx.basis_tick(),
-                    change,
-                    Cause::new(why),
-                ));
+                out.push(
+                    Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(why))
+                        .because_of(from.get()),
+                );
             };
 
             // What is done arrives.
@@ -315,6 +315,7 @@ pub mod systems {
                 let Some(recipe) = entity(view, FactKey::new(maker, MAKING)) else {
                     continue;
                 };
+                from.set(Some(FactKey::new(maker, MAKING)));
                 let Some(workplace) = entity(view, FactKey::new(recipe, RECIPE_AT)) else {
                     continue;
                 };
@@ -375,6 +376,7 @@ pub mod systems {
                 }
             }
             for maker in makers {
+                from.set(Some(FactKey::new(maker, ACT_MAKE)));
                 push(
                     FactKey::new(maker, ACT_MAKE),
                     Change::Tombstone,
@@ -498,20 +500,20 @@ pub mod systems {
         }
         fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
             let mut out = Vec::new();
+            // What the change being made follows from (Amendment A-55).
+            let from: Cell<Option<FactKey>> = Cell::new(None);
             let mut push = |key: FactKey, change: Change, why: &'static str| {
-                out.push(Proposal::new(
-                    self.id(),
-                    key,
-                    ctx.basis_tick(),
-                    change,
-                    Cause::new(why),
-                ));
+                out.push(
+                    Proposal::new(self.id(), key, ctx.basis_tick(), change, Cause::new(why))
+                        .because_of(from.get()),
+                );
             };
             for thing in view.entities_with(GONE) {
                 push(FactKey::new(thing, OWNER), Change::Retire, "used_up");
             }
             let mut granted: BTreeSet<EntityId> = BTreeSet::new();
             for claimant in view.entities_with(ACT_CLAIM) {
+                from.set(Some(FactKey::new(claimant, ACT_CLAIM)));
                 push(
                     FactKey::new(claimant, ACT_CLAIM),
                     Change::Tombstone,
