@@ -185,6 +185,11 @@ pub const TRAVEL_TO: FactType = FactType::new("physical.travel.to");
 /// How fast a body has been asked to travel, in centimetres per simulated second (Ruling 13).
 pub const TRAVEL_SPEED: FactType = FactType::new("physical.travel.speed");
 
+/// How far to stand clear of a thing, in centimetres (Amendment A-57): with this, a body asked to
+/// travel to a thing in its own place goes instead to where it stands at least so far from it, or
+/// as far as the place allows. Cleared with the journey, by Physical Reality on arrival.
+pub const TRAVEL_CLEAR: FactType = FactType::new("physical.travel.clear");
+
 /// Whether a body's travel is currently **blocked**: no open way it fits through leads where
 /// it was asked to go (Ruling 13). Boolean, written by the travel system — set when the way
 /// closes, cleared when it opens — so a decider can notice and reconsider. Absent means not
@@ -494,6 +499,10 @@ pub const ACT_IGNITE: FactType = FactType::new("physical.act.ignite");
 /// How much heat from fire a body is taking, in hundredths of a percent (Amendment A-28): a
 /// report, absent when none, for whoever judges what heat does to a body.
 pub const HEAT_EXPOSURE: FactType = FactType::new("physical.body.heat_exposure");
+
+/// The fire a body takes most of its heat from (Amendment A-57): an entity reference, reported and
+/// cleared with [`HEAT_EXPOSURE`].
+pub const HEAT_FROM: FactType = FactType::new("physical.body.heat_from");
 
 /// How strong an organism is, in hundredths of a percent — **Living Systems'** capability, read
 /// by its published id to judge a blow (Amendment A-27).

@@ -16,6 +16,8 @@ use crate::model::{
 use crate::version::{EngineReq, Version};
 use information::MemoryRules;
 use kernel::rules::{RuleError, Table};
+use living::purpose::PurposeRules;
+use minds::SafetyRules;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
@@ -45,7 +47,11 @@ impl From<RuleError> for ParseError {
 }
 
 /// The sections that are tables of rules a domain declares (Amendment A-54).
-const RULE_TABLES: &[&str] = &[MemoryRules::SECTION];
+const RULE_TABLES: &[&str] = &[
+    MemoryRules::SECTION,
+    SafetyRules::SECTION,
+    PurposeRules::SECTION,
+];
 
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -1520,6 +1526,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let memory_rules = table(MemoryRules::SECTION)
         .map(MemoryRules::from_table)
         .transpose()?;
+    let purpose_rules = table(PurposeRules::SECTION)
+        .map(PurposeRules::from_table)
+        .transpose()?;
+    let safety_rules = table(SafetyRules::SECTION)
+        .map(SafetyRules::from_table)
+        .transpose()?;
 
     Ok(WorldPackage {
         manifest,
@@ -1528,6 +1540,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         living_rules,
         information_rules,
         memory_rules,
+        safety_rules,
+        purpose_rules,
         names: crate::names::Names::new(
             names,
             pieces,

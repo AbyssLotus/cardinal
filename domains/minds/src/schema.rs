@@ -101,9 +101,9 @@ pub const MOTIVE_CURIOSITY: i64 = 5;
 pub const MOTIVE_ACQUISITIVENESS: i64 = 6;
 /// Weighs habit and upkeep.
 pub const MOTIVE_ORDER: i64 = 7;
-/// Weighs work, and purpose (to come).
+/// Weighs work, and the want of it (Amendment A-58).
 pub const MOTIVE_INDUSTRY: i64 = 8;
-/// Weighs safety (to come).
+/// Weighs safety (Amendment A-57).
 pub const MOTIVE_CAUTION: i64 = 9;
 /// Weighs standing (to come).
 pub const MOTIVE_STATUS: i64 = 10;
@@ -149,7 +149,7 @@ pub const STYLE_PERSISTENCE: i64 = 1;
 pub const STYLE_FORESIGHT: i64 = 2;
 /// Tunes whether a mind will deceive (to come).
 pub const STYLE_CANDOUR: i64 = 3;
-/// Tunes how much expected harm deters (to come).
+/// Tunes how much danger a mind bears (Amendment A-57).
 pub const STYLE_BOLDNESS: i64 = 4;
 
 /// Every style by the name a world package gives it.
@@ -207,6 +207,9 @@ pub const REASON_WANT: i64 = 8;
 /// (Amendment A-45).
 pub const REASON_REPAIR: i64 = 9;
 
+/// The goal is to be out of danger: away from a fire, or out of a place (Amendment A-57).
+pub const REASON_SAFETY: i64 = 10;
+
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
 /// A need met by a dose of its object (Living Systems' mechanism code, Amendment A-13).
@@ -238,6 +241,8 @@ pub const STEP_DIG: i64 = 10;
 pub const STEP_MEND: i64 = 11;
 /// Working a node until enough lies loose to take (Amendment A-49).
 pub const STEP_WORK: i64 = 12;
+/// Backing away from what burns one (Amendment A-57).
+pub const STEP_BACK_OFF: i64 = 13;
 
 /// What a consuming goal is for: the substance a craving wants (an entity reference). Absent for
 /// hunger, which any food meets.
@@ -272,6 +277,14 @@ pub const FELT_NEED: FactType = FactType::new("info.self.need");
 /// How that need is met, as the mind knows it — [`MET_BY_PRESENCE`] or [`MET_BY_DOSE`] (a fact
 /// about a pair).
 pub const FELT_NEED_MET_BY: FactType = FactType::new("info.self.need_met_by");
+/// How restless the mind feels for want of its craft (Amendment A-58): a level.
+pub const FELT_RESTLESSNESS: FactType = FactType::new("info.self.restlessness");
+/// How hot a fire feels on the mind's body (Amendment A-57).
+pub const FELT_HEAT: FactType = FactType::new("info.self.heat");
+/// The fire the mind feels burning it most.
+pub const FELT_HEAT_FROM: FactType = FactType::new("info.self.heat_from");
+/// How dangerous the mind believes a place is (a fact about a pair).
+pub const BELIEF_PERIL_OF: FactType = FactType::new("info.belief.peril_of");
 /// Where the mind knows it is trying to go.
 pub const GOING_TO: FactType = FactType::new("info.self.going_to");
 /// Whether the mind knows its way is blocked.
@@ -308,6 +321,8 @@ pub const BELIEF_RECIPE_AT: FactType = FactType::new("info.belief.recipe.at");
 pub const TRAVEL_TO: FactType = FactType::new("physical.travel.to");
 /// How fast.
 pub const TRAVEL_SPEED: FactType = FactType::new("physical.travel.speed");
+/// How far to stand clear of what one travels to, instead of beside it (Amendment A-57).
+pub const TRAVEL_CLEAR: FactType = FactType::new("physical.travel.clear");
 /// What to open.
 pub const ACT_OPEN: FactType = FactType::new("physical.act.open");
 /// What to take hold of (Appendix A, Ruling 16).

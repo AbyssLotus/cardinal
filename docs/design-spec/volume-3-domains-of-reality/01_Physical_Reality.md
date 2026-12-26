@@ -803,6 +803,8 @@ Physical Reality's own constraints are facts about bodies and places, and every 
 
 **Travel** obeys all of these. A body given somewhere to go — a place to enter or a thing to reach — is moved by Physical Reality: from region to region through openings it fits and that are open, and within a region around whatever is solid, at the speed it was asked to travel, one straight segment at a time. Two bodies cannot squeeze through one opening on the same tick; the one with the lower id goes first. When no way exists, the travel is reported blocked — a fact a decider can read and reconsider — rather than silently abandoned or impossibly completed.
 
+*Standing clear (Amendment A-57).* A body may be asked to stand clear of a thing in its own place, by so much, instead of beside it. It goes to the nearest spot so far off that it can walk straight to, or as far as the place allows.
+
 ---
 
 # Designer Note

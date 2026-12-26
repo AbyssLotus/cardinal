@@ -32,6 +32,13 @@ impl Acts<'_> {
     pub(crate) fn clear(&mut self, fact: FactType, why: &'static str) {
         self.push(fact, Change::Tombstone, why);
     }
+    /// Whatever the mind does next is no longer a standing clear of something (Amendment A-57).
+    pub(crate) fn done_backing_off(&mut self, why: &'static str) {
+        let step = self.view.read(FactKey::new(self.me, STEP));
+        if step.map(|f| f.value) == Some(Value::Int(STEP_BACK_OFF)) {
+            self.clear(TRAVEL_CLEAR, why);
+        }
+    }
     /// One more of a set the act holds: one more thing to put down in one go (Amendment A-48).
     pub(crate) fn add(&mut self, fact: FactType, value: Value, why: &'static str) {
         self.push(fact, Change::Add(value), why);

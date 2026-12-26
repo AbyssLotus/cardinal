@@ -35,6 +35,22 @@ pub struct MindsConfig {
     pub residents: Option<seam::ResidentMind>,
 }
 
+kernel::world_rules! {
+    /// What a mind makes of danger (Amendment A-57). Without these, it minds none.
+    pub struct SafetyRules in "rules.safety" {
+        /// How much heat or smoke a mind of ordinary boldness bears, in hundredths of a percent.
+        bear,
+        /// How far past that its alarm doubles.
+        alarm_doubling,
+        /// What it is worth to be out of it, one doubling past.
+        alarm_points,
+        /// How far it stands clear of a fire that burned it, in centimetres.
+        clear_cm,
+        /// How many steps away it looks for somewhere safer.
+        flee_hops,
+    }
+}
+
 /// Decision systems, plugged into the kernel as the owner of goals, commitments, routines, and
 /// traces (Appendix A, as amended by A-9).
 pub struct MindsDomain {
@@ -105,6 +121,7 @@ mod tests {
             clock: SimClock::new(1_000),
             day_seconds: 86_400,
             rules: MindRules {
+                safety: None,
                 think_step_seconds: 5,
                 cold_below_centi_c: 2_200,
                 trust_half_age_seconds: 86_400,
@@ -173,6 +190,7 @@ mod tests {
         let intents = [
             "physical.travel.to",
             "physical.travel.speed",
+            "physical.travel.clear",
             "physical.act.open",
             "physical.act.take",
             "physical.act.consume",

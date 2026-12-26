@@ -200,6 +200,27 @@ impl Mind<'_> {
         None
     }
 
+    /// The places the mind knows a way to from `here` within `hops` steps, and how many each takes,
+    /// nearest first (Amendment A-57).
+    pub(crate) fn near(&self, here: EntityId, hops: i64) -> Vec<(EntityId, i64)> {
+        let ways = self.ways();
+        let mut seen: BTreeSet<EntityId> = BTreeSet::from([here]);
+        let mut found = Vec::new();
+        let mut queue = VecDeque::from([(here, 0)]);
+        while let Some((place, far)) = queue.pop_front() {
+            if far == hops {
+                continue;
+            }
+            for &(_, next) in ways.get(&place).into_iter().flatten() {
+                if seen.insert(next) {
+                    found.push((next, far + 1));
+                    queue.push_back((next, far + 1));
+                }
+            }
+        }
+        found
+    }
+
     /// Whether the mind knows `target` as a place one can be in: one it stands in, has felt the
     /// air of, or believes an opening leads to.
     pub(crate) fn knows_as_place(&self, target: EntityId) -> bool {
@@ -235,6 +256,23 @@ impl Mind<'_> {
             .filter(|(t, p)| *t != self.me && p.value == Value::Entity(self.me))
             .map(|(t, _)| t)
             .collect()
+    }
+
+    /// Something the mind believes it carries that would meet a need (Amendments A-13, A-16): made
+    /// of `about`, or, with none given, of anything that feeds. The lowest id.
+    pub(crate) fn to_eat_in_hand(&self, about: Option<EntityId>) -> Option<EntityId> {
+        self.carried().into_iter().find(|thing| {
+            self.view
+                .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, *thing))
+                .into_iter()
+                .any(|m| match (m.value, about) {
+                    (Value::Entity(m), Some(substance)) => m == substance,
+                    (Value::Entity(m), None) => {
+                        self.belief_int(BELIEF_NUTRITION, m).is_some_and(|n| n > 0)
+                    }
+                    _ => false,
+                })
+        })
     }
 
     /// Whether the mind gave up trying to get `thing`, and has learned nothing newer of where it is

@@ -219,6 +219,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         strength: rules.strength,
         burn_harm_per_hour: rules.burn_harm_per_hour,
         smoke_harm_per_hour: rules.smoke_harm_per_hour,
+        purpose: package.purpose_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
             wet: rules.wet_chill_percent,
@@ -289,6 +290,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
         clock: SimClock::new(package.clock.tick_ms),
         day_seconds: package.clock.day_seconds,
         rules: MindRules {
+            safety: package.safety_rules,
             think_step_seconds: r.think_step_seconds,
             cold_below_centi_c: r.cold_below_centi_c,
             trust_half_age_seconds: r.trust_half_age_seconds,

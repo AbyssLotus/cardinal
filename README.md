@@ -165,7 +165,8 @@ reference engine is being built here, from the specification, in roadmap order
 - [ ] A world worth telling ([plan](docs/audits/living-stories.md)): systems evaluated on every core,
       to the same bit (A-53); nothing left of what is used up, and minds that forget (A-54); every
       event linked to what it came of (A-55); names, and a readable log: `cardinal tell` and
-      `cardinal why` (A-56); next, inner life, each other, money, a second town, and judgement
+      `cardinal why` (A-56); fear of fire (A-57); craft as a need (A-58); next, deeds and what is
+      felt about them, each other, money, a second town, and judgement
 - [ ] Two towns ([plan](docs/audits/two-towns.md)): work that keeps time — a go lasts the tick,
       a whole load carried and set down at once, the carry limit counting all one holds (A-48);
       nodes ([plan](docs/audits/nodes.md)): deposits worked at P × (x × t) by those there with a

@@ -23,7 +23,7 @@
 use crate::index::{container_of, size_of};
 use crate::schema::{
     BODY_SIZE, BROKEN, BURNING, CONTAINED_IN, ENCLOSED, EXPOSURE, HAS_PORTAL, HEADING,
-    HEAT_EXPOSURE, INTEGRITY, KEPT_FIRE, LEADS_TO, MADE_OF, MATERIAL_DENSITY,
+    HEAT_EXPOSURE, HEAT_FROM, INTEGRITY, KEPT_FIRE, LEADS_TO, MADE_OF, MATERIAL_DENSITY,
     MATERIAL_FLAMMABILITY, MOBILE, MOTION_END, MOTION_START, MOTION_TARGET, OPAQUE, PERCENT_FULL,
     PORTAL_FAR_SIDE, PORTAL_OPEN, POSITION, RAIN, SMOKE, SNOW, TEMPERATURE, TERRAIN_SAMPLE,
     TERRAIN_SPACING, WETNESS, WIND_SPEED,
@@ -91,6 +91,7 @@ const FIRE_READS: &[FactType] = &[
     ENCLOSED,
     EXPOSURE,
     MOBILE,
+    HEAT_FROM,
     HEAT_EXPOSURE,
     CONTAINED_IN,
     POSITION,
@@ -117,6 +118,7 @@ const FIRE_WRITES: &[FactType] = &[
     BURNING,
     INTEGRITY,
     HEAT_EXPOSURE,
+    HEAT_FROM,
     SMOKE,
     TEMPERATURE,
     WETNESS,
@@ -542,11 +544,20 @@ impl System for Fire {
                     "heat",
                 );
             }
+            let source = hottest.get(c).map(|(_, b)| Value::Entity(*b));
+            if let Some(source) = source {
+                if view.read(FactKey::new(*c, HEAT_FROM)).map(|f| f.value) != Some(source) {
+                    push(FactKey::new(*c, HEAT_FROM), Change::Set(source), "heat");
+                }
+            }
         }
         from.set(None);
         for c in view.entities_with(HEAT_EXPOSURE) {
             if !felt.contains_key(&c) {
                 push(FactKey::new(c, HEAT_EXPOSURE), Change::Tombstone, "cooled");
+                if view.read(FactKey::new(c, HEAT_FROM)).is_some() {
+                    push(FactKey::new(c, HEAT_FROM), Change::Tombstone, "cooled");
+                }
             }
         }
         out

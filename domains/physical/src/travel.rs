@@ -41,7 +41,7 @@ use crate::motion::{compass, depart, halt, is_moving, segment};
 use crate::schema::{
     BODY_SIZE, CONTAINED_IN, ENCLOSED, FALL_HEIGHT, HAS_PORTAL, HEADING, LEADS_TO, MOBILE,
     MOTION_END, MOTION_START, MOTION_TARGET, PLACE, PORTAL_FAR_SIDE, PORTAL_OPEN, POSITION, SOLID,
-    TERRAIN_SAMPLE, TERRAIN_SPACING, TRAVEL_BLOCKED, TRAVEL_SPEED, TRAVEL_TO,
+    TERRAIN_SAMPLE, TERRAIN_SPACING, TRAVEL_BLOCKED, TRAVEL_CLEAR, TRAVEL_SPEED, TRAVEL_TO,
 };
 use crate::shape::{body_box, BodyBox};
 use crate::space::{far_side, local_position, portal_destination, portals_in, rotate};
@@ -484,6 +484,55 @@ impl<'v> Planner<'v> {
         grid
     }
 
+    /// Where a walker at `start` in `frame` should walk straight to, to stand `far` from `from`
+    /// (Amendment A-57): the nearest spot so far from it that it can walk to in a straight line;
+    /// failing any, the farthest from it. `None` if it stands clear already, or can get no farther.
+    fn clear_of(
+        &mut self,
+        frame: EntityId,
+        walker: EntityId,
+        start: [i64; 3],
+        from: [i64; 3],
+        far: i64,
+    ) -> Option<[i64; 2]> {
+        let away = flat_distance(start, from);
+        if away >= far {
+            return None;
+        }
+        let r = radius(self.view, walker);
+        let bounds = size_of(self.view, frame).map(|s| [(s[0] - r).max(0), (s[1] - r).max(0)]);
+        // Around the thing, at that distance, or as near to it as the place's walls let one be.
+        let spots: Vec<[i64; 2]> = (0..16)
+            .map(|k| {
+                let [x, y, _] = rotate(k * 2_250, [far + 1, 0, 0]);
+                let spot = [from[0] + x, from[1] + y];
+                match bounds {
+                    Some([hw, hd]) => [spot[0].clamp(-hw, hw), spot[1].clamp(-hd, hd)],
+                    None => spot,
+                }
+            })
+            .collect();
+        let step = self.rules.step_height_cm;
+        let walls: Vec<BodyBox> = self
+            .walls_in(frame)
+            .into_iter()
+            .filter(|(e, b)| {
+                *e != walker && !(b.footprint_contains(start, 0) && b.top() <= start[2] + step)
+            })
+            .map(|(_, b)| b)
+            .collect();
+        spots
+            .into_iter()
+            .filter_map(|s| {
+                let at = [s[0], s[1], start[2]];
+                let gap = flat_distance(at, from);
+                (gap > away + ARRIVAL_TOLERANCE && self.clear(frame, &walls, r, start, at))
+                    .then(|| (gap < far, -gap.min(far), flat_distance(start, at), s))
+            })
+            .min()
+            .map(|(_, _, _, s)| s)
+    }
+
     /// The next point a walker standing at `start` in `frame` should walk straight to on its way
     /// to `goal`, stopping `stop` short of it: the goal itself if the way is clear, else the
     /// farthest clear point along a planned path around the obstacles. `None` if no path exists.
@@ -845,6 +894,7 @@ const TRAVEL_READS: &[FactType] = &[
     PLACE,
     ENCLOSED,
     TRAVEL_TO,
+    TRAVEL_CLEAR,
     TRAVEL_SPEED,
     TRAVEL_BLOCKED,
     MOBILE,
@@ -865,6 +915,7 @@ const TRAVEL_READS: &[FactType] = &[
 ];
 const TRAVEL_WRITES: &[FactType] = &[
     TRAVEL_TO,
+    TRAVEL_CLEAR,
     TRAVEL_BLOCKED,
     CONTAINED_IN,
     POSITION,
@@ -959,6 +1010,17 @@ impl Travel {
                 return Step::Arrive;
             };
             let goal = local_position(view, thing);
+            // To stand clear of it, not beside it (Amendment A-57).
+            let clear = view
+                .read(FactKey::new(body, TRAVEL_CLEAR))
+                .and_then(|f| f.value.as_int());
+            if let Some(clear) = clear {
+                let far = clear + radius(view, body) + radius(view, thing);
+                return match plan.clear_of(here, body, at, goal, far) {
+                    Some(w) => Step::Walk(cap_on_terrain(view, here, at, w)),
+                    None => Step::Arrive,
+                };
+            }
             let reach = radius(view, body) + radius(view, thing) + ARRIVAL_TOLERANCE;
             if flat_distance(at, goal) <= reach {
                 return Step::Arrive;
@@ -1066,6 +1128,10 @@ impl System for Travel {
                 }
                 Step::Arrive => {
                     changes.push((FactKey::new(body, TRAVEL_TO), Change::Tombstone, "arrived"));
+                    if view.read(FactKey::new(body, TRAVEL_CLEAR)).is_some() {
+                        let clear = FactKey::new(body, TRAVEL_CLEAR);
+                        changes.push((clear, Change::Tombstone, "arrived"));
+                    }
                     if segment(view, body).is_some() {
                         for (k, c) in halt(view, body) {
                             changes.push((k, c, "arrived"));

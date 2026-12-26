@@ -36,6 +36,10 @@ pub const FATIGUE: FactType = FactType::new("living.vital.fatigue");
 /// (Amendment A-16): it rises at the world's rate, and eating lowers it by the food's nutrition.
 pub const HUNGER: FactType = FactType::new("living.vital.hunger");
 
+/// How restless one with a craft is for want of it (Amendment A-58): a level, in hundredths of a
+/// percent, rising away from the work of one's post and falling at it.
+pub const RESTLESSNESS: FactType = FactType::new("living.vital.restlessness");
+
 /// How much a unit of a material feeds a body — **Physical Reality's** material property.
 pub const MATERIAL_NUTRITION: FactType = FactType::new("physical.material.nutrition");
 

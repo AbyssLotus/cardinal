@@ -72,6 +72,18 @@ pub const AFFECTION: FactType = FactType::new("info.affection");
 
 /// Where the holder knows it is trying to go (an entity reference): its own travel intent.
 pub const GOING_TO: FactType = FactType::new("info.self.going_to");
+/// How restless the mind feels for want of its craft (Amendment A-58): a level, as felt hunger is.
+pub const FELT_RESTLESSNESS: FactType = FactType::new("info.self.restlessness");
+/// How restless a body is — **Living Systems'**.
+pub const LIVING_RESTLESSNESS: FactType = FactType::new("living.vital.restlessness");
+/// How hot a fire feels on the mind's body (Amendment A-57). Absent, none does.
+pub const FELT_HEAT: FactType = FactType::new("info.self.heat");
+/// The fire the mind feels burning it most.
+pub const FELT_HEAT_FROM: FactType = FactType::new("info.self.heat_from");
+/// How dangerous the mind believes a place is, in hundredths of a percent (a fact about a pair;
+/// Amendment A-57): how thick the smoke it breathed there, and how fiercely what it saw there
+/// burned with no one keeping it. Absent, safe as far as it knows.
+pub const PERIL_OF: FactType = FactType::new("info.belief.peril_of");
 
 /// Whether the holder knows its way is blocked.
 pub const BLOCKED: FactType = FactType::new("info.self.blocked");
@@ -160,6 +172,10 @@ pub const FIXTURE: FactType = FactType::new("info.belief.fixture");
 
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
+    FELT_RESTLESSNESS,
+    FELT_HEAT,
+    FELT_HEAT_FROM,
+    PERIL_OF,
     HARDNESS,
     LOOSE,
     TOOL_QUALITY,
@@ -282,3 +298,13 @@ pub const PHYS_INTEGRITY: FactType = FactType::new("physical.body.integrity");
 
 /// How far an organism can see, centimetres — **Living Systems'**. Whoever has it perceives.
 pub const LIVING_SIGHT_RANGE: FactType = FactType::new("living.sense.sight_range");
+/// How much heat a body takes from fire (Amendment A-28).
+pub const PHYS_HEAT_EXPOSURE: FactType = FactType::new("physical.body.heat_exposure");
+/// The fire it takes most of it from (Amendment A-57).
+pub const PHYS_HEAT_FROM: FactType = FactType::new("physical.body.heat_from");
+/// How thick the smoke is in a place (Amendment A-32).
+pub const PHYS_SMOKE: FactType = FactType::new("physical.environment.smoke");
+/// How fiercely a thing burns (Amendment A-28).
+pub const PHYS_BURNING: FactType = FactType::new("physical.fire.burning");
+/// That a fire is kept.
+pub const PHYS_KEPT_FIRE: FactType = FactType::new("physical.fire.kept");

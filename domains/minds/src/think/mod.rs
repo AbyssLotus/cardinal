@@ -23,6 +23,10 @@ use crate::schema::{
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
 use crate::schema::{
+    BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
+    STYLE_BOLDNESS, TRAVEL_CLEAR,
+};
+use crate::schema::{
     MOTIVE, MOTIVE_ACQUISITIVENESS, MOTIVE_APPETITE, MOTIVE_COMFORT, MOTIVE_CURIOSITY,
     MOTIVE_INDUSTRY, MOTIVE_ORDER, MOTIVE_ROMANCE, ORDINARY, PARTS, STYLE, STYLE_FORESIGHT,
     STYLE_PERSISTENCE,
@@ -59,6 +63,8 @@ pub const FEEL_TICKS: u64 = 2 * SETTLE_TICKS;
 /// The rules every mind decides by, all from the world package (Vol. IV Ch. 2 §2.2).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MindRules {
+    /// What a mind makes of danger (Amendment A-57), if anything.
+    pub safety: Option<crate::SafetyRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -128,6 +134,10 @@ pub struct MindRules {
 }
 
 const THINK_READS: &[FactType] = &[
+    crate::schema::FELT_RESTLESSNESS,
+    FELT_HEAT,
+    FELT_HEAT_FROM,
+    BELIEF_PERIL_OF,
     MOTIVE,
     STYLE,
     PARTS,
@@ -184,6 +194,7 @@ const THINK_READS: &[FactType] = &[
     AT,
 ];
 const THINK_WRITES: &[FactType] = &[
+    TRAVEL_CLEAR,
     PARTS,
     ACT_PICK_OF,
     ACT_DIG,
@@ -354,7 +365,9 @@ impl Think {
             } else {
                 best
             };
-            if let Some(call) = call {
+            // What hurts one gets one up, however tired (Amendment A-57).
+            let hurt = options.first().filter(|o| o.reason == REASON_SAFETY);
+            if let Some(call) = hurt.cloned().or(call) {
                 Self::get_up(&mut acts, "called_away");
                 self.adopt(&mut acts, call, speed);
             } else if fatigue < self.rules.rested_below && !night {
@@ -379,9 +392,26 @@ impl Think {
         // Arrived, the goal is met — but a thing to mend is mended where one stands by it, and a
         // store room one came to eat from is eaten from (Amendment A-50).
         let reason = mind.own_int(REASON);
+        // What one took to eat, one eats, though it was the last there was (Amendment A-58):
+        // carrying food is work to some, and putting it back is not a meal.
+        let step = mind.own(STEP);
+        let got =
+            step.filter(|s| matches!(s.value.as_int(), Some(STEP_PICK | STEP_TAKE | STEP_CONSUME)));
+        let hurt = options.first().is_some_and(|o| o.reason == REASON_SAFETY);
+        if let (Some(REASON_DOSE | REASON_HUNGER), Some(got), false) = (reason, got, hurt) {
+            if mind.to_eat_in_hand(mind.own_entity(ABOUT)).is_some() {
+                self.fetch(&mind, &mut acts, here, goal, tick, speed);
+                return;
+            }
+            // What was just picked is not yet felt in hand.
+            if tick < got.provenance.tick + FEEL_TICKS && mind.own_entity(REFUSED) != Some(goal) {
+                return;
+            }
+        }
         let fetching_from_store =
             matches!(reason, Some(REASON_DOSE | REASON_HUNGER)) && !mind.held(goal).is_empty();
-        if mind.at(goal) && reason != Some(REASON_REPAIR) && !fetching_from_store {
+        let backing_off = mind.own_int(STEP) == Some(STEP_BACK_OFF);
+        if mind.at(goal) && reason != Some(REASON_REPAIR) && !fetching_from_store && !backing_off {
             Self::settle(&mut acts, "arrived");
             return;
         }
@@ -424,6 +454,8 @@ impl Think {
             REASON_CURIOSITY => "curious",
             REASON_WANT => "wanting",
             REASON_REPAIR => "mending",
+            REASON_SAFETY if choice.about.is_some() => "backing_off",
+            REASON_SAFETY => "fleeing",
             _ => "longing",
         };
         acts.from = Self::behind(
@@ -449,9 +481,15 @@ impl Think {
         ) {
             // Something to fetch and consume, or work to do: the plan begins on the next thought,
             // from what is believed then (see `fetch` and `work`).
+            acts.done_backing_off(why);
             acts.clear(STEP, why);
             return;
         }
+        if choice.reason == REASON_SAFETY && choice.about.is_some() {
+            self.back_off(acts, choice.target, speed);
+            return;
+        }
+        acts.done_backing_off(why);
         Self::go(acts, choice.target, speed, why);
     }
 
@@ -475,8 +513,24 @@ impl Think {
                 }),
             REASON_DOSE => FactKey::pair(me, FELT_NEED, choice.about.unwrap_or(target)),
             REASON_HUNGER => FactKey::new(me, FELT_HUNGER),
-            REASON_WORK => FactKey::new(me, WORK_ROLE),
+            REASON_WORK => {
+                let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
+                if mind.view.read(restless).is_some() {
+                    restless
+                } else {
+                    FactKey::new(me, WORK_ROLE)
+                }
+            }
             REASON_REPAIR => FactKey::pair(me, BELIEF_INTEGRITY, target),
+            REASON_SAFETY => {
+                let heat = FactKey::new(me, FELT_HEAT);
+                match mind.here() {
+                    Some(here) if mind.view.read(heat).is_none() => {
+                        FactKey::pair(me, BELIEF_PERIL_OF, here)
+                    }
+                    _ => heat,
+                }
+            }
             _ => FactKey::pair(me, BELIEF_OWNER, target),
         };
         [Some(felt), Some(FactKey::pair(me, BELIEF_PLACE_OF, target))]
@@ -492,6 +546,7 @@ impl Think {
 
     /// Let go of the goal and its plan.
     pub(crate) fn settle(acts: &mut Acts, why: &'static str) {
+        acts.done_backing_off(why);
         for fact in [GOAL, REASON, SCORE, STEP, VIA, OBJECT, ACT_WORK] {
             acts.clear(fact, why);
         }
@@ -516,6 +571,8 @@ impl Think {
             self.want(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_REPAIR) {
             self.repair(mind, acts, here, goal, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_SAFETY) {
+            self.keep_safe(mind, acts, here, goal, tick, speed);
         } else {
             self.travel_toward(mind, acts, here, goal, tick, speed);
         }

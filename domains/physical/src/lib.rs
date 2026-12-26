@@ -235,6 +235,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::BURNING,
     schema::KEPT_FIRE,
     schema::HEAT_EXPOSURE,
+    schema::HEAT_FROM,
     schema::WHOLE_SHAPE,
     schema::IMPACT,
     schema::SMOKE,
@@ -325,6 +326,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::TERRAIN_SAMPLE
             || fact_type == schema::TRAVEL_TO
             || fact_type == schema::TRAVEL_SPEED
+            || fact_type == schema::TRAVEL_CLEAR
             || fact_type == schema::TRAVEL_BLOCKED
             || fact_type == schema::FALL_HEIGHT
             || fact_type == schema::ACT_OPEN
@@ -390,6 +392,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::KEPT_FIRE
             || fact_type == schema::ACT_IGNITE
             || fact_type == schema::HEAT_EXPOSURE
+            || fact_type == schema::HEAT_FROM
     }
 
     fn accepts(&self, fact_type: FactType, system: kernel::fact::SystemId) -> bool {
@@ -579,6 +582,9 @@ impl Domain for PhysicalDomain {
             composition::compose_bounded(current, changes, 1, schema::MAX_SIZE)
         } else if fact_type == schema::TRAVEL_SPEED {
             composition::compose_bounded(current, changes, 0, schema::MAX_SPEED)
+        } else if fact_type == schema::TRAVEL_CLEAR {
+            let changes = composition::fresh_wins(changes);
+            composition::compose_bounded(current, &changes, 0, schema::MAX_SIZE)
         } else if fact_type == schema::MOTION_TARGET
             || fact_type == schema::MOTION_START
             || fact_type == schema::MOTION_END
@@ -676,6 +682,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::PICKED
             || fact_type == schema::PICK_OF
             || fact_type == schema::WORKING_AT
+            || fact_type == schema::HEAT_FROM
             || fact_type == schema::SEEN_WHOLE
         {
             composition::compose_entity_ref(current, changes)

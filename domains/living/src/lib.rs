@@ -20,6 +20,7 @@
 //! toward ambient — two domains meeting only in the fact store.
 
 pub mod composition;
+pub mod purpose;
 pub mod schema;
 pub mod seam;
 pub mod systems;
@@ -91,6 +92,8 @@ pub struct LivingConfig {
     pub burn_harm_per_hour: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32).
     pub smoke_harm_per_hour: i64,
+    /// How restless one grows without one's craft (Amendment A-58), if one does.
+    pub purpose: Option<purpose::PurposeRules>,
     /// How wind and wet hurry a body toward the air's temperature (Amendment A-38).
     pub chill: systems::Chill,
     /// How far a resident sees once they cross into the scene, in centimetres (Amendment A-24) —
@@ -119,6 +122,7 @@ impl Domain for LivingDomain {
             || fact_type == schema::STRENGTH
             || fact_type == schema::FATIGUE
             || fact_type == schema::HUNGER
+            || fact_type == schema::RESTLESSNESS
             || fact_type == schema::HEALTH
             || fact_type == schema::REST
             || fact_type == schema::FALL_JUDGED
@@ -169,6 +173,10 @@ impl Domain for LivingDomain {
                 },
             )),
         ];
+        // What days without one's craft do (Amendment A-58).
+        if let Some(rules) = c.purpose {
+            systems.push(Box::new(purpose::Restlessness::new(c.clock, step, rules)));
+        }
         // The vital state of residents crossing into the scene (Amendment A-24).
         if let Some(sight) = c.resident_sight_cm {
             systems.push(Box::new(seam::Seam::new(
@@ -191,6 +199,7 @@ impl Domain for LivingDomain {
         } else if fact_type == schema::SIGHT_RANGE
             || fact_type == schema::STRENGTH
             || fact_type == schema::HUNGER
+            || fact_type == schema::RESTLESSNESS
             || fact_type == schema::FATIGUE
             || fact_type == schema::HEALTH
             || fact_type == schema::FALL_JUDGED

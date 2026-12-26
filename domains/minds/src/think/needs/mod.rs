@@ -10,6 +10,7 @@ mod curiosity;
 mod hunger;
 mod longing;
 mod routine;
+mod safety;
 mod upkeep;
 mod wants;
 mod warmth;
@@ -83,6 +84,7 @@ impl Think {
         self.weigh_curiosity(w);
         self.weigh_wants(w);
         self.weigh_upkeep(w);
+        self.weigh_safety(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of
@@ -122,6 +124,8 @@ impl Think {
             }
             o.rescore();
         }
+
+        self.weigh_danger(w);
 
         // Best first; among equals, the lower id; of the choices for one target, the best.
         w.options

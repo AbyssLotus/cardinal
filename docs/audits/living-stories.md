@@ -48,19 +48,21 @@ A-14): whatever a mind can do, a person sitting in for them can do.
 - **The narrator and the command line.** `cardinal run` prints a town's days in sentences;
   `cardinal why` traces one of them.
 
-### Step 4. Inner life (A-57 to A-59)
+### Step 4. Inner life (A-57 to A-60)
 - **Purpose** (D3). A need that grows with days away from one's craft. `[roles]` become positions
   one holds, not orders.
 - **Safety** (D4). Fire, smoke, flood, falling things, and people one fears. Flee; wake for it.
-- **Guilt, pride, anger.** Feelings about a deed: one's own, or done to one. They rise when one comes
-  to believe it, true or not, and fade as the world says.
-
-### Step 5. Each other (A-60 to A-63)
-- **Deeds.** What people do that others care about — a closed set of mechanisms: took what is
+- **Deeds and tales** (A-59). Brought forward from step 5, since a feeling is about something someone
+  did. What people do that others care about — a closed set of mechanisms: took what is
   another's, gave, struck, mended another's thing, broke it, and so on. How a deed is regarded is the
   world's (`[norms]`), not the engine's.
-- **Tales.** What a mind believes happened: who, what, to whom, when, how it knows, and how sure it
-  is. One who saw it has it first-hand. A tale can be told, retold, doubted, garbled, or made up.
+  A tale is what a mind believes happened: who, what, to whom, when, how it knows, and how sure it
+  is. One who saw it has it first-hand.
+- **Guilt, pride, anger** (A-60). Feelings about a deed: one's own, or done to one. They rise when one
+  comes to believe it, true or not, and fade as the world says.
+
+### Step 5. Each other (A-61 to A-63)
+- **Tales retold.** A tale can be told, retold, doubted, garbled, or made up.
 - **Talk.** Company is a need. Two people in earshot talk, and pass on what matters to them. How
   far a listener believes it depends on who says so.
 - **Standing.** What a mind holds against someone, or in their favour, comes from the tales it

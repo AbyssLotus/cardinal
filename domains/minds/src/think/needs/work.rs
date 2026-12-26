@@ -1,4 +1,5 @@
-//! Work: the job one holds (Amendment A-18).
+//! Work: the job one holds (Amendment A-18), worth more the longer one has been without it
+//! (Amendment A-58).
 
 use crate::think::*;
 
@@ -14,7 +15,13 @@ impl Think {
         if let Some(job) = mind.own_entity(WORK_ROLE) {
             if let Some((_, place, _)) = self.work_next(mind, here, tick) {
                 if let Some(hops) = w.hops_to(place) {
-                    let points = w.weights.weigh(REASON_WORK, r.work_value);
+                    // Its worth grows with how restless one is for it (Amendment A-58), as
+                    // hunger's does.
+                    let restless = mind
+                        .own_level(crate::schema::FELT_RESTLESSNESS, self.clock, tick)
+                        .unwrap_or(0);
+                    let want = urgency(restless, r.urgency_doubling, r.urgency_points);
+                    let points = w.weights.weigh(REASON_WORK, r.work_value + want);
                     let at = (place != mind.me).then_some(place);
                     w.options
                         .push(Choice::new(job, REASON_WORK, points, r.hop_cost * hops, at));

@@ -181,6 +181,17 @@ urgency_doubling = 1500             # hunger's and tiredness's urgency doubles e
 urgency_points = 60                 # worth 60 at 15%, 180 at 30%, 900 at 60%
 sleep_hours = 22-6                  # the hours a mind with nothing to do sleeps, once at all tired
 
+[rules.safety]                      # what a mind makes of danger (A-57)
+bear = 800                          # an ordinary one bears 8% of a fire's heat, or 8% smoke
+alarm_doubling = 1000               # past that its alarm doubles every 10%
+alarm_points = 300                  # worth 300 at 18%, more than work; 900 at 28%
+clear_cm = 200                      # it stands two metres clear of what burned it
+flee_hops = 2                       # and out of danger is a room or two away
+
+[rules.purpose]                     # what days without one's craft do (A-58)
+rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
+ease_per_hour = 1000                # and an hour at it settles most of a day
+
 [rules.resources]
 regrow_step_seconds = 600           # fruit ripens in ten-minute steps
 

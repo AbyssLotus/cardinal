@@ -60,12 +60,12 @@ impl Choice {
 /// How much each need weighs for one mind, in percent, by reason (Amendment A-51): the mean of the
 /// motives that weigh it, 2% a point, so an ordinary dial weighs 100%. A need no motive weighs —
 /// a craving — weighs 100%.
-pub(crate) struct Weights([i64; 10]);
+pub(crate) struct Weights([i64; 16]);
 
 impl Weights {
     pub(crate) fn of(mind: &Mind) -> Self {
         let dial = |m: i64| mind.dial(MOTIVE, m);
-        let mut w = [100; 10];
+        let mut w = [100; 16];
         for (reason, motives) in [
             (REASON_WARMTH, &[MOTIVE_COMFORT][..]),
             (REASON_ROUTINE, &[MOTIVE_ORDER]),
@@ -75,6 +75,7 @@ impl Weights {
             (REASON_CURIOSITY, &[MOTIVE_CURIOSITY]),
             (REASON_WANT, &[MOTIVE_ACQUISITIVENESS]),
             (REASON_REPAIR, &[MOTIVE_ORDER]),
+            (REASON_SAFETY, &[MOTIVE_CAUTION]),
         ] {
             let mean = motives.iter().map(|m| dial(*m)).sum::<i64>() / motives.len() as i64;
             w[reason as usize] = mean * 100 / ORDINARY;

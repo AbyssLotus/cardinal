@@ -2498,3 +2498,60 @@ he comes free of it, of Finn and Gwen, and of people starving a street away from
 them about: the first list of what the coming steps have to put right.
 
 **Rationale.** `docs/audits/living-stories.md`, step 3.
+
+---
+
+## A-57 — Safety: getting away from what hurts (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1 (*Travel*: standing clear)
+- Vol. V Ch. 9 §9.3 (*What it fears*)
+
+**Change.**
+- **Standing clear** (`physical.travel.clear`). With it, a journey to a thing in one's own place ends
+  where one stands so far from it. Any decider may ask it, a player too.
+- **Which fire** (`physical.body.heat_from`). Physical Reality says which fire a body takes most heat
+  from, as well as how much.
+- **What a mind knows of danger** (information): the heat it feels and from what; and, of each place,
+  how thick the smoke was that it breathed there and how fiercely what it saw there burned with no
+  one keeping it. A hearth alarms no one. Of the place it stands in, it also knows when the danger
+  has passed.
+- **What it does about it** (minds, `[rules.safety]`). It backs away from the fire that burns it. It
+  leaves a place that has become dangerous for the nearest one less so. It counts danger against
+  whatever would take it there, trusting an old sighting less. What it bears first grows with its
+  Boldness; how much it minds, with its Caution. Heat and smoke wake it, however tired it is.
+
+**In Ashford** (`tests/reference/tests/safety.rs`): the hay wagon burns against Alice's house at
+midnight, and the household gets out. Without `[rules.safety]`, the same night kills. The baker, lying
+down against her oven, wakes and moves.
+
+**Rationale.** The first month's log (A-56): people at the forge and the oven burned a little every
+day, and the baker lay down beside hers and died, and with her the town's bread. `needs-matrix.md`,
+D4.
+
+---
+
+## A-58 — Purpose: restless without one's craft (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (restlessness)
+- Vol. V Ch. 9 §9.3 (*What it is for*)
+
+**Change.**
+- **Restlessness** (Living, `[rules.purpose]`). Whoever holds a post, or ever has, grows restless
+  away from its work and settles at it: a level, as hunger is. Being at work is read from what one
+  does (making, working a node) and what one is about, whoever decides it.
+- **Work draws the more** the more restless one is: the worth the world gives it, and as much again
+  as that much hunger would be worth.
+
+**Found along the way:**
+- **The meal put back.** One whose work is to stock a store, hungry, took out the last apple; found
+  the store empty, and so its errand there done; and, seeing itself carrying apples, went to work and
+  put it back. Then it was hungry. Each round took ten minutes, and an afternoon could go so. What one
+  took to eat, one now eats, unless something hurts.
+
+**In Ashford** (`tests/reference/tests/purpose.rs`): three days kept from the oven, the baker goes
+back to it the sooner.
+
+**Rationale.** `needs-matrix.md`, D3: people work "because they need the money to live, or it gives
+them a sense of purpose".

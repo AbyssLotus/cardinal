@@ -224,6 +224,13 @@ pub const LINES: &[Line] = &[
     line(Everyday, GOAL, "curious", "{s} wondered what was in {v}"),
     line(Telling, GOAL, "wanting", "{s} wanted {v}"),
     line(Everyday, GOAL, "mending", "{s} set about mending {v}"),
+    once(line(
+        Telling,
+        GOAL,
+        "backing_off",
+        "{s} backed away from {v}",
+    )),
+    once(line(Telling, GOAL, "fleeing", "{s} fled for {v}")),
     once(line(Reason, "mind.gave_up_on", "", "{s} gave up on {a}")),
     // The world around them.
     once(line(
@@ -243,6 +250,8 @@ pub const LINES: &[Line] = &[
 /// Facts whose changes explain nothing anyone would tell: where a walker is each step, how warm the
 /// air is, what is in sight.
 pub const IGNORED: &[&str] = &[
+    "physical.body.heat_from",
+    "physical.travel.clear",
     "info.belief.held",
     "info.belief.loose",
     "info.belief.made_of",

@@ -27,6 +27,16 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::FELT_RESTLESSNESS,
+    crate::schema::LIVING_RESTLESSNESS,
+    crate::schema::FELT_HEAT,
+    crate::schema::FELT_HEAT_FROM,
+    crate::schema::PERIL_OF,
+    crate::schema::PHYS_HEAT_EXPOSURE,
+    crate::schema::PHYS_HEAT_FROM,
+    crate::schema::PHYS_SMOKE,
+    crate::schema::PHYS_BURNING,
+    crate::schema::PHYS_KEPT_FIRE,
     crate::schema::HELD,
     crate::schema::RES_HELD,
     crate::schema::RES_RESTOCK,
@@ -107,6 +117,10 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::FELT_RESTLESSNESS,
+    crate::schema::FELT_HEAT,
+    crate::schema::FELT_HEAT_FROM,
+    crate::schema::PERIL_OF,
     crate::schema::HELD,
     crate::schema::LOOSE,
     crate::schema::TOOL_QUALITY,
@@ -206,11 +220,17 @@ const FELT_OF: &[(FactType, FactType)] = &[
     (FELT_HEALTH, LIVING_HEALTH),
     (FELT_HUNGER, LIVING_HUNGER),
     (FELT_FATIGUE, LIVING_FATIGUE),
+    (
+        crate::schema::FELT_RESTLESSNESS,
+        crate::schema::LIVING_RESTLESSNESS,
+    ),
     (FELT_BODY_HEAT, LIVING_BODY_HEAT),
     (WORK_ROLE, SOC_ROLE),
     (GOING_TO, PHYS_TRAVEL_TO),
     (BLOCKED, PHYS_TRAVEL_BLOCKED),
     (REFUSED, PHYS_ACT_REFUSED),
+    (crate::schema::FELT_HEAT, crate::schema::PHYS_HEAT_EXPOSURE),
+    (crate::schema::FELT_HEAT_FROM, crate::schema::PHYS_HEAT_FROM),
 ];
 // What a mind believes of a thing, and what of the thing that is.
 const BELIEVED_OF: &[(FactType, FactType)] = &[
@@ -222,6 +242,7 @@ const BELIEVED_OF: &[(FactType, FactType)] = &[
     (crate::schema::WALLED, crate::schema::PHYS_ENCLOSED),
     (OWNER, ECON_OWNER),
     (OPEN, PHYS_PORTAL_OPEN),
+    (crate::schema::PERIL_OF, crate::schema::PHYS_SMOKE),
 ];
 
 /// The fact a belief is about (Amendment A-55): a mind comes to believe a thing is somewhere because
@@ -362,7 +383,14 @@ impl Perception {
         }
         // Hunger and fatigue are levels (Amendment A-20): one knows them as they are, the body's
         // level copied when it changes course — nothing to feel anew every step.
-        for (body, felt) in [(LIVING_HUNGER, FELT_HUNGER), (LIVING_FATIGUE, FELT_FATIGUE)] {
+        for (body, felt) in [
+            (LIVING_HUNGER, FELT_HUNGER),
+            (LIVING_FATIGUE, FELT_FATIGUE),
+            (
+                crate::schema::LIVING_RESTLESSNESS,
+                crate::schema::FELT_RESTLESSNESS,
+            ),
+        ] {
             let level = value(view, FactKey::new(mind, body));
             self.mirror(view, ctx, out, FactKey::new(mind, felt), level, "felt");
         }
@@ -474,6 +502,15 @@ impl Perception {
             self.mirror(view, ctx, out, FactKey::new(mind, mine), now, "felt");
         }
 
+        // The heat of a fire on one's body, and which (Amendment A-57).
+        for (theirs, mine) in [
+            (crate::schema::PHYS_HEAT_EXPOSURE, crate::schema::FELT_HEAT),
+            (crate::schema::PHYS_HEAT_FROM, crate::schema::FELT_HEAT_FROM),
+        ] {
+            let now = value(view, FactKey::new(mind, theirs));
+            self.mirror(view, ctx, out, FactKey::new(mind, mine), now, "felt");
+        }
+
         // What is in view now, against what the mind was watching.
         let now = entities(view, FactKey::new(mind, PHYS_IN_VIEW));
         let before = entities(view, FactKey::new(mind, IN_SIGHT));
@@ -483,6 +520,40 @@ impl Perception {
             view.read(FactKey::new(e, crate::schema::RES_STORE))
                 .is_some()
         };
+        // How dangerous each place is that one sees into (Amendment A-57): what burns there with no
+        // one keeping it, and the smoke one breathes where one stands. Of the place one stands in,
+        // one knows too that there is no danger, or no more.
+        let mut peril: std::collections::BTreeMap<EntityId, i64> = Default::default();
+        if let Some(Value::Entity(place)) = here {
+            let smoke = int(view, FactKey::new(place, crate::schema::PHYS_SMOKE)).unwrap_or(0);
+            peril.insert(place, smoke);
+        }
+        for &seen in &now {
+            let fierce = int(view, FactKey::new(seen, crate::schema::PHYS_BURNING)).unwrap_or(0);
+            let kept = value(view, FactKey::new(seen, crate::schema::PHYS_KEPT_FIRE))
+                == Some(Value::Bool(true));
+            if fierce <= 0 || kept {
+                continue;
+            }
+            let walls = value(view, FactKey::new(seen, crate::schema::PHYS_PLACE))
+                == Some(Value::Bool(true));
+            let place = if walls {
+                Some(Value::Entity(seen))
+            } else {
+                value(view, FactKey::new(seen, PHYS_CONTAINED_IN))
+            };
+            if let Some(Value::Entity(place)) = place {
+                *peril.entry(place).or_insert(0) += fierce;
+            }
+        }
+        for (place, how) in peril {
+            let key = FactKey::pair(mind, crate::schema::PERIL_OF, place);
+            if how == 0 {
+                self.mirror(view, ctx, out, key, None, "safe_again");
+            } else {
+                self.feel(view, ctx, out, key, how, self.need_resolution);
+            }
+        }
         // The store one stands in (Amendment A-50): what it holds is known by sight or by feel, as
         // the ground underfoot is — afresh on arriving.
         if let Some(Value::Entity(place)) =

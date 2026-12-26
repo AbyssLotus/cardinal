@@ -54,27 +54,8 @@ impl Think {
             .map_or(true, |s| tick >= s.provenance.tick + FEEL_TICKS);
         // What meets the need: the craved substance, or anything that feeds.
         let about = mind.own_entity(ABOUT);
-        let made_of = mind.view.read_about(mind.me, BELIEF_MADE_OF);
-        let meets = |thing: EntityId| {
-            made_of
-                .iter()
-                .filter(|(t, _)| *t == thing)
-                .any(|(_, m)| match (m.value, about) {
-                    (Value::Entity(m), Some(substance)) => m == substance,
-                    (Value::Entity(m), None) => {
-                        mind.belief_int(BELIEF_NUTRITION, m).is_some_and(|n| n > 0)
-                    }
-                    _ => false,
-                })
-        };
         // 1. In hand already: consume it.
-        let in_hand = mind
-            .view
-            .read_about(mind.me, BELIEF_PLACE_OF)
-            .into_iter()
-            .filter(|(t, p)| *t != mind.me && p.value == Value::Entity(mind.me))
-            .map(|(t, _)| t)
-            .find(|t| meets(*t));
+        let in_hand = mind.to_eat_in_hand(about);
         if let Some(thing) = in_hand {
             if code != Some(STEP_CONSUME) || felt {
                 acts.set(STEP, Value::Int(STEP_CONSUME), "eating");

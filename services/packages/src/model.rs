@@ -22,6 +22,10 @@ pub struct WorldPackage {
     pub information_rules: Option<InformationRules>,
     /// How minds forget (Amendment A-54). Absent, they never do.
     pub memory_rules: Option<information::MemoryRules>,
+    /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
+    pub purpose_rules: Option<living::purpose::PurposeRules>,
+    /// What minds make of danger (Amendment A-57). Absent, nothing.
+    pub safety_rules: Option<minds::SafetyRules>,
     /// Tunable rules for decision systems, present only if minds are selected (Amendment A-9).
     pub minds_rules: Option<MindsRules>,
     /// Tunable rules for Society's bonds, present only if Society is selected (Amendment A-11).

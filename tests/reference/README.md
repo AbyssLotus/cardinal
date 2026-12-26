@@ -52,6 +52,8 @@ something Ashford lacks grows Ashford.
 | `engine.rs` | replay determinism, seed divergence, the spatial index invisible and exact, declared reads, every fact a system names owned by some domain, tick abort on a broken invariant, the loader's refusals and validation problems |
 | `memory.rs` | the same world on any number of workers (A-53); nothing left of what is used up, minds that forget what no longer matters, and a city that stops growing (A-54) |
 | `history.rs` | every change names what it followed from, and a death walks back to its cause (A-55); names, sentences, and a telling that is the same every time and changes nothing (A-56) |
+| `safety.rs` | backing away from a fire, getting out of a burning house, and danger remembered (A-57) |
+| `purpose.rs` | restlessness without one's craft, and work that draws the more for it (A-58) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:
 districts that are streets with a gate onto the city's ground, homes and workshops with doors onto

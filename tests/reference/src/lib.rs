@@ -202,6 +202,7 @@ const FRONT_DOOR_READS: &[FactType] = &[minds::schema::WALK_SPEED, minds::schema
 
 const FRONT_DOOR_WRITES: &[FactType] = &[
     TRAVEL_TO,
+    physical::schema::TRAVEL_CLEAR,
     TRAVEL_SPEED,
     ACT_OPEN,
     ACT_CLOSE,
@@ -385,6 +386,12 @@ impl City {
         self.orders
             .borrow_mut()
             .push((e(who), fact, Change::Set(value)));
+    }
+
+    /// Ask for `fact` of `who` to be `value`: any intent, as a player's action would.
+    pub fn ask(&mut self, who: u64, fact: FactType, value: Value) -> &mut Self {
+        self.order(who, fact, value);
+        self
     }
 
     /// Ask `who` to travel to `dest` at `speed` centimetres per second.
