@@ -96,7 +96,10 @@ fn a_body_on_the_move_does_not_rest() {
 #[test]
 fn the_cold_harms_and_then_kills_and_the_dead_stop() {
     // A killing frost on Highmoor: -25 °C.
-    let mut city = quiet_ashford(600, |p| region_at(p, HIGHMOOR, -2_500));
+    let mut city = quiet_ashford(600, |p| {
+        region_at(p, HIGHMOOR, -2_500);
+        p.clothes_rules = None; // bare (Amendment A-66)
+    });
     let mut died = None;
     let mut last = int(&city, HAL, HEALTH);
     for _ in 0..24 * HOUR {
@@ -415,6 +418,7 @@ fn the_cold_gets_erin_up_and_indoors() {
     let mut city = ashford(600, |p| {
         region_at(p, VALE, 800);
         p.fatigue.push((ERIN, 9_500));
+        p.clothes_rules = None; // bare (Amendment A-66)
     });
     let rests = sleeps(&mut city, ERIN, 5 * HOUR);
     let (_, true, _) = rests[0] else {
@@ -480,7 +484,10 @@ fn a_tired_guard_lets_his_routine_wait() {
 #[test]
 fn the_dead_neither_see_nor_think() {
     // A killing frost in the Vale. The courier, who knows nowhere warmer, freezes in the yard.
-    let mut city = ashford(600, |p| region_at(p, VALE, -2_500));
+    let mut city = ashford(600, |p| {
+        region_at(p, VALE, -2_500);
+        p.clothes_rules = None; // bare (Amendment A-66)
+    });
     let mut died = None;
     for _ in 0..24 * HOUR {
         city.run(1);

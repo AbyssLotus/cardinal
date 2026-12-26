@@ -111,3 +111,5 @@ Kept at the end of each step.
 - **Step 6**: money done (A-64). A fixed sum of coin goes round: bread pays the mill, the mill pays the farmer,
   and the town pays its smith and its poor.
   Posts and offices done (A-65): the work of the dead is taken up, and a town whose head dies has another.
+  Clothes done (A-66), which a year-long run showed to be missing: without them the town starved in its first
+  winter, too cold to harvest.

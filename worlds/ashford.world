@@ -269,6 +269,12 @@ wage = 40
 relief_below = 40
 relief = 40
 
+# People wrap up against the cold, and animals grow their coats (Amendment A-66): dressed for the
+# freezing point, a body takes the air's cold two and a half times as slowly as bare.
+[rules.clothes]
+dress_below_centi_c = 1500
+layer_centi_c = 1000
+
 # What a post nobody holds is worth (Amendment A-65).
 [rules.posts]
 post_points = 60

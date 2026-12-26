@@ -227,6 +227,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
             wet: rules.wet_chill_percent,
+            clothes: package.clothes_rules,
         },
     })
 }

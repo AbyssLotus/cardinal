@@ -30,6 +30,8 @@ const TRADES: [u64; 9] = [2060, 2062, 2063, 2080, 2081, 2084, 2083, 2015, 2014];
 fn ashford() -> City {
     let mut pkg = with_tick_seconds(600);
     pkg.physical_rules.temperature_variability_centi_c = 0;
+    // With no one landing fish in the kitchen (Amendment A-65), Carol's apples are eaten.
+    pkg.jobs.retain(|j| j.id < 973);
     City::from(pkg)
 }
 

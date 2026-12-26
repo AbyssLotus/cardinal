@@ -2816,3 +2816,27 @@ morning.
 
 **Rationale.** A year-long run has deaths in it. Without this, each one ended a trade for good, and Ashford's dues
 and relief with its head. `docs/audits/living-stories.md`, step 6.
+
+---
+
+## A-66 — Clothes (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 §2.4 (*Warmth*, as built)
+
+**Change.** The colder the air, the more people wrap up, and the thicker an animal's coat (`[rules.clothes]`):
+dressed for the freezing point, a body takes the air's cold two and a half times as slowly as bare. Wind and wet
+get through as before.
+
+**Found by running a year.** In the first undirected year Ashford did well for five months and then starved. Two
+hundred sheaves stood in the field all winter: in any air below 16 degrees a bare body is cold, so the farmer
+stayed by the fire, the mill had nothing to grind, and by February eight were dead.
+
+**In Ashford** (`tests/reference/tests/living.rs`): with clothes, fifty days from late November pass with bread on
+the mill's shelf, and no one dies.
+
+**Not yet:** clothes are not things. Nobody makes, buys, or lends them, and a beggar is as well wrapped as the
+steward.
+
+**Rationale.** Everything else in winter follows from people being able to go out in it.
+`docs/audits/living-stories.md`, step 6.

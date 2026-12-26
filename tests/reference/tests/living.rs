@@ -22,8 +22,9 @@ fn heat(city: &City, who: u64) -> i64 {
 /// Living alone over a copy of Ashford's reality — the air held where the world seeds it, and
 /// nobody hungry — for `days` days of ticks of `tick_seconds`; the body heat of each of `who` at
 /// the end.
-fn settled(tick_seconds: u64, days: u64, who: &[u64]) -> Vec<i64> {
-    let pkg = well_fed(with_tick_seconds(tick_seconds));
+fn settled(tick_seconds: u64, days: u64, dressed: bool, who: &[u64]) -> Vec<i64> {
+    let mut pkg = well_fed(with_tick_seconds(tick_seconds));
+    pkg.clothes_rules = pkg.clothes_rules.filter(|_| dressed);
     let mut store = City::from(without_minds(pkg.clone())).store().clone();
     let domain = LivingDomain::new(packages::living_config(&pkg).expect("Ashford has living"));
     let domains: [&dyn Domain; 1] = [&domain];
@@ -60,12 +61,23 @@ fn a_body_settles_where_its_air_puts_it_at_any_tick_length() {
     );
     let settles = |air: i64| (2 * air + 3_700) / 3;
     for tick_seconds in [3_600, 60] {
-        let got = settled(tick_seconds, 10, &[HAL, ERIN, IDA, ALICE]);
+        let got = settled(tick_seconds, 10, false, &[HAL, ERIN, IDA, ALICE]);
         let want = [settles(moor), settles(vale), settles(fen), settles(vale)];
         for (g, want) in got.iter().zip(want) {
             assert!((g - want).abs() <= 2, "ticks of {tick_seconds} s: {got:?}");
         }
     }
+}
+
+#[test]
+fn whoever_dresses_for_the_cold_keeps_the_warmer_for_it() {
+    // On Highmoor, nearly nine degrees below what one dresses against, Hal takes the cold almost
+    // twice as slowly as he would bare (Amendment A-66). In Southfen's mild air Ida wears nothing
+    // more.
+    let bare = settled(600, 10, false, &[HAL, IDA]);
+    let dressed = settled(600, 10, true, &[HAL, IDA]);
+    assert!(dressed[0] > bare[0] + 400, "{bare:?} {dressed:?}");
+    assert_eq!(dressed[1], bare[1]);
 }
 
 #[test]

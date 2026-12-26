@@ -77,6 +77,28 @@ pub struct Chill {
     pub wind_cm_s: i64,
     /// How much faster again a soaked body takes it, in hundredths of a percent.
     pub wet: i64,
+    /// How people dress against the cold (Amendment A-66), if they do.
+    pub clothes: Option<ClothesRules>,
+}
+
+kernel::world_rules! {
+    /// How people wrap up against the cold, and animals grow their coats (Amendment A-66): the
+    /// colder the air, the more slowly a body takes its temperature. Without these a body goes bare.
+    pub struct ClothesRules in "rules.clothes" {
+        /// Air colder than this, in centidegrees, one dresses against.
+        dress_below_centi_c,
+        /// For each so many centidegrees below it, one is as well wrapped again.
+        layer_centi_c,
+    }
+}
+
+impl ClothesRules {
+    /// How many times as slowly as a bare body one dressed for `ambient` takes its temperature, in
+    /// hundredths of a percent.
+    pub fn wrap(&self, ambient: i64) -> i64 {
+        let below = (self.dress_below_centi_c - ambient).max(0);
+        10_000 + below * 10_000 / self.layer_centi_c.max(1)
+    }
 }
 
 impl Thermoregulation {
@@ -124,8 +146,8 @@ impl Thermoregulation {
     }
 
     /// The time constant of the pull toward ambient for `organism`, in milliseconds: shortened
-    /// by the wind on it and by how wet it is (Amendment A-38).
-    fn cold_ms_of(&self, view: &dyn CommittedView, organism: EntityId) -> i128 {
+    /// by the wind on it and by how wet it is (Amendment A-38), lengthened by what it wears (A-66).
+    fn cold_ms_of(&self, view: &dyn CommittedView, organism: EntityId, ambient: i64) -> i128 {
         const FULL: i128 = 10_000;
         let wind = if self.chill.wind_cm_s > 0 {
             Self::wind_on(view, organism) * FULL / self.chill.wind_cm_s as i128
@@ -136,7 +158,8 @@ impl Thermoregulation {
             .unwrap_or(0)
             .clamp(0, 10_000) as i128;
         let wet = wetness * self.chill.wet.max(0) as i128 / FULL;
-        (self.cold_ms as i128 * FULL / (FULL + wind + wet)).max(1)
+        let wrap = self.chill.clothes.map_or(10_000, |c| c.wrap(ambient)) as i128;
+        (self.cold_ms as i128 * wrap / (FULL + wind + wet)).max(1)
     }
 
     /// The temperature of the air around the organism and its current body heat — or `None` if
@@ -196,7 +219,7 @@ impl System for Thermoregulation {
             .filter(|organism| alive(view, *organism))
             .filter_map(|organism| {
                 let (ambient, current) = self.state_of(view, organism)?;
-                let tc = self.cold_ms_of(view, organism);
+                let tc = self.cold_ms_of(view, organism, ambient);
                 let next = self.settle(ambient, current, tc, &mut ctx.rng(organism.raw()));
                 Some(Proposal::new(
                     self.id(),
