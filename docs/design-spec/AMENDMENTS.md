@@ -2898,6 +2898,9 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
   told every misheard rumour as if it had happened.
 - **Everyone in Ashford knows where its bread is sold.** Jory, who had only ever been told of one berry bush,
   nearly starved in every run with coin in hand.
+- **Work looks again at what was bare.** A source last seen with nothing on it is worth another look once that
+  memory is trusted less than half. Before, Wilf saw the field bare in a dry July, and the mill then went seventy
+  days without wheat while two hundred sheaves stood.
 - **One can mend what one holds**, and not with itself. Nell, whose pick wore with the quarrying, used to set out
   to mend it with itself, day and night, and the mill's stone wore away for want of granite.
 

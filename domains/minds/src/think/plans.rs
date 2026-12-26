@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// Half of full trust in a memory, in hundredths of a percent.
+const HALF_TRUSTED: i64 = 5_000;
+
 impl Think {
     /// The stores the mind believes hold something `wanted`, that are not someone else's and not
     /// given up on, with the openings on the way to each (Amendment A-50); each once, ascending.
@@ -277,8 +280,14 @@ impl Think {
                 best = Some(key);
             }
         };
+        // One last seen bare may bear again since: once that memory is trusted less than half, it is
+        // worth another look (Amendment A-68), as hunger has it of a tree.
+        let bears = |deposit: EntityId| {
+            mind.bears(deposit)
+                || self.trust(mind.view.tick(), mind.bears_seen(deposit)) < HALF_TRUSTED
+        };
         for (deposit, yields) in mind.view.read_about(mind.me, BELIEF_YIELDS) {
-            let bears = yields.value == Value::Entity(material) && mind.bears(deposit);
+            let bears = yields.value == Value::Entity(material) && bears(deposit);
             if let (true, Some(place)) = (bears, mind.belief_entity(BELIEF_PLACE_OF, deposit)) {
                 consider(deposit, place, false);
             }

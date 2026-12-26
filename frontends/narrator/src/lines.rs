@@ -82,6 +82,8 @@ pub const DEEDS: &[(i64, &str)] = &[
     (10, "{by} told {to} they were sorry"),
     (11, "{by} thanked {to}"),
     (12, "{by} refused {to}"),
+    (13, "{by} fined {to}"),
+    (14, "{by} cast {to} out"),
 ];
 
 /// Every sentence.
