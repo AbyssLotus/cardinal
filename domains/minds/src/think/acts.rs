@@ -1,0 +1,62 @@
+//! What one mind does this tick: proposals on its own facts, and on nothing else.
+
+use super::*;
+
+/// A list of proposals from one mind, all from this system.
+pub(crate) struct Acts<'a> {
+    pub(crate) ctx: &'a TickContext,
+    pub(crate) me: EntityId,
+    pub(crate) out: &'a mut Vec<Proposal>,
+    pub(crate) view: &'a dyn CommittedView,
+}
+
+impl Acts<'_> {
+    pub(crate) fn push(&mut self, fact: FactType, change: Change, why: &'static str) {
+        self.out.push(Proposal::new(
+            SystemId::new("minds.think"),
+            FactKey::new(self.me, fact),
+            self.ctx.basis_tick(),
+            change,
+            Cause::new(why),
+        ));
+    }
+    pub(crate) fn set(&mut self, fact: FactType, value: Value, why: &'static str) {
+        self.push(fact, Change::Set(value), why);
+    }
+    pub(crate) fn clear(&mut self, fact: FactType, why: &'static str) {
+        self.push(fact, Change::Tombstone, why);
+    }
+    /// One more of a set the act holds: one more thing to put down in one go (Amendment A-48).
+    pub(crate) fn add(&mut self, fact: FactType, value: Value, why: &'static str) {
+        self.push(fact, Change::Add(value), why);
+    }
+    /// The trace's parts (Amendment A-51): the set becomes `parts`, value by value.
+    pub(crate) fn set_parts(&mut self, parts: &[(i64, i64)], why: &'static str) {
+        let now: BTreeSet<Value> = parts
+            .iter()
+            .map(|&(reason, points)| Value::Vec3([reason, points, 0]))
+            .collect();
+        let held: BTreeSet<Value> = self
+            .view
+            .read_all(FactKey::new(self.me, PARTS))
+            .into_iter()
+            .map(|f| f.value)
+            .collect();
+        for v in held.difference(&now) {
+            self.push(PARTS, Change::Remove(*v), why);
+        }
+        for v in now.difference(&held) {
+            self.push(PARTS, Change::Add(*v), why);
+        }
+    }
+    /// Give up trying to get `thing`, for now (Amendment A-18).
+    pub(crate) fn give_up_on(&mut self, thing: EntityId) {
+        self.out.push(Proposal::new(
+            SystemId::new("minds.think"),
+            FactKey::pair(self.me, GAVE_UP_ON, thing),
+            self.ctx.basis_tick(),
+            Change::Set(Value::Int(self.ctx.tick() as i64)),
+            Cause::new("could_not_reach_it"),
+        ));
+    }
+}

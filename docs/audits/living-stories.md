@@ -32,12 +32,12 @@ A-14): whatever a mind can do, a person sitting in for them can do.
 ### Step 1. One branch, one line ending — done
 `feat/agents` merged into `master`; text kept with Unix line endings on every machine.
 
-### Step 2. Long runs (A-53, A-54, A-55)
+### Step 2. Long runs (A-53, A-54) — done
 - Systems that treat each subject apart are evaluated on every core, to the same bit.
 - What is used up leaves nothing behind. Minds forget what no longer matters to them.
 - Each need a mind weighs is a module of its own.
 
-### Step 3. History with causes (A-56, A-57)
+### Step 3. History with causes (A-55, A-56)
 - **Because.** A proposal may name the committed facts it rests on. A fact's provenance says which
   tick wrote it, so naming the fact names the event. The chronicle keeps the value, the system, and
   those parents.
@@ -48,14 +48,14 @@ A-14): whatever a mind can do, a person sitting in for them can do.
 - **The narrator and the command line.** `cardinal run` prints a town's days in sentences;
   `cardinal why` traces one of them.
 
-### Step 4. Inner life (A-58 to A-60)
+### Step 4. Inner life (A-57 to A-59)
 - **Purpose** (D3). A need that grows with days away from one's craft. `[roles]` become positions
   one holds, not orders.
 - **Safety** (D4). Fire, smoke, flood, falling things, and people one fears. Flee; wake for it.
 - **Guilt, pride, anger.** Feelings about a deed: one's own, or done to one. They rise when one comes
   to believe it, true or not, and fade as the world says.
 
-### Step 5. Each other (A-61 to A-64)
+### Step 5. Each other (A-60 to A-63)
 - **Deeds.** What people do that others care about — a closed set of mechanisms: took what is
   another's, gave, struck, mended another's thing, broke it, and so on. How a deed is regarded is the
   world's (`[norms]`), not the engine's.
@@ -69,7 +69,7 @@ A-14): whatever a mind can do, a person sitting in for them can do.
 - **Grudges, amends, loyalty, orders.** Confronting, avoiding, taking revenge, making amends;
   following someone, and doing what they ask.
 
-### Step 6. Want, elsewhere, and judgement (A-65 on)
+### Step 6. Want, elsewhere, and judgement (A-64 on)
 - **Money.** A fixed sum of coin, declared by the world and never made or lost. Stores have
   keepers, who pay for what is brought and are paid for what is taken. Prices follow how full the
   store is. Someone with no coin goes without, asks, or steals.
@@ -91,4 +91,4 @@ easy to change:
 
 Kept at the end of each step.
 
-- **Step 1**: done.
+- **Steps 1 and 2**: done. A year of Ashford at five-minute ticks takes about six minutes.

@@ -1,0 +1,552 @@
+//! Thinking (Vol. I Ch. 4 §11; Vol. V Ch. 9 §9.3; Amendment A-9): pressures, candidates,
+//! evaluation against beliefs, commitment, action through intents, and a trace.
+//!
+//! Every input is a belief or the mind's own commitment; nothing here reads reality. A mind that
+//! has never seen or been told of a place cannot choose it, because it is not among the
+//! candidates: candidates are drawn from beliefs alone.
+
+use crate::schema::{
+    ABOUT, ACT_CLAIM, ACT_CONSUME, ACT_DROP, ACT_MAKE, ACT_OPEN, ACT_PICK, ACT_PICK_UP_TO,
+    ACT_TAKE, AT, BELIEF_LEADS_TO, BELIEF_MADE_OF, BELIEF_NUTRITION, BELIEF_OWNER, BELIEF_PLACE_OF,
+    BELIEF_RECIPE_AT, BELIEF_RECIPE_MAKES, BELIEF_RECIPE_NEEDS, BELIEF_STOCK, BELIEF_WARMTH_OF,
+    BELIEF_YIELDS, BLOCKED, CURIOSITY, DIRECTED, FELT_BODY_HEAT, FELT_FATIGUE, FELT_HEALTH,
+    FELT_HUNGER, FELT_NEED, FELT_NEED_MET_BY, GAVE_UP_ON, GOAL, GOING_TO, HOME, LIKES, MET_BY_DOSE,
+    MET_BY_PRESENCE, OBJECT, REASON, REASON_CURIOSITY, REASON_DOSE, REASON_HUNGER, REASON_NEED,
+    REASON_ROUTINE, REASON_WANT, REASON_WARMTH, REASON_WORK, REFUSED, REST, RESTING, ROUTINE,
+    SCORE, STEP, STEP_APPROACH, STEP_CLAIM, STEP_CONSUME, STEP_DROP, STEP_FETCH, STEP_GO,
+    STEP_MAKE, STEP_OPEN, STEP_PICK, STEP_TAKE, TRAVEL_SPEED, TRAVEL_TO, VIA, WALK_SPEED,
+    WORK_CARRIES, WORK_FROM, WORK_HOURS, WORK_KEEP, WORK_MAKES, WORK_ROLE, WORK_TO,
+};
+use crate::schema::{
+    ACT_DIG, ACT_MEND, ACT_PICK_OF, ACT_WORK, BELIEF_FIXTURE, BELIEF_GROUND, BELIEF_HARDNESS,
+    BELIEF_HELD, BELIEF_INTEGRITY, BELIEF_LOOSE, BELIEF_TOOL_QUALITY, BELIEF_WALLED, REASON_REPAIR,
+    STEP_DIG, STEP_MEND, STEP_WORK,
+};
+use crate::schema::{
+    MOTIVE, MOTIVE_ACQUISITIVENESS, MOTIVE_APPETITE, MOTIVE_COMFORT, MOTIVE_CURIOSITY,
+    MOTIVE_INDUSTRY, MOTIVE_ORDER, MOTIVE_ROMANCE, ORDINARY, PARTS, STYLE, STYLE_FORESIGHT,
+    STYLE_PERSISTENCE,
+};
+use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
+use kernel::identity::EntityId;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
+use kernel::time::SimClock;
+use kernel::value::Value;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+mod acts;
+mod choice;
+mod mind;
+mod needs;
+mod plans;
+
+use acts::Acts;
+use choice::{in_window, presses, urgency, Choice, Hand, Weights, Work};
+use mind::Mind;
+use needs::Weighing;
+
+/// How many ticks a mind lets pass after acting before it judges what came of it: its intent
+/// reaches reality the next tick, and reality reaches its beliefs through perception the tick
+/// after that.
+pub const SETTLE_TICKS: u64 = 3;
+
+/// How many ticks a mind waits after picking or eating before doing it again: what is picked is
+/// reported, made, placed in the hand, and only then felt there — twice as long as an act takes
+/// to tell.
+pub const FEEL_TICKS: u64 = 2 * SETTLE_TICKS;
+
+/// The rules every mind decides by, all from the world package (Vol. IV Ch. 2 §2.2).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MindRules {
+    /// How often a mind thinks, in seconds of simulated time.
+    pub think_step_seconds: u64,
+    /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
+    /// it wants warmth.
+    pub cold_below_centi_c: i64,
+    /// The age, in seconds, at which a belief is trusted half as much as a fresh one.
+    pub trust_half_age_seconds: u64,
+    /// What each opening on the way costs a choice: the effort of going somewhere.
+    pub hop_cost: i64,
+    /// What keeping a routine is worth.
+    pub routine_value: i64,
+    /// How much better a new choice must be before a mind abandons the one it has made.
+    pub switch_margin: i64,
+    /// And by how much more, as a percent of the kept choice's own score, for a mind of ordinary
+    /// persistence (Amendment A-51): the more a choice is worth, the more it takes to drop it.
+    pub commitment_percent: i64,
+    /// How much going somewhere colder while cold counts against a choice, as a percent of the
+    /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51): the
+    /// cold one will feel there, against the cold one feels now.
+    pub cold_cost_percent: i64,
+    /// How far below the cold line, in centidegrees, the urgency of warmth doubles (Amendment
+    /// A-52): a little cold is borne, much is not.
+    pub warmth_doubling_centi_c: i64,
+    /// How urgent warmth is one doubling below the line.
+    pub warmth_urgency: i64,
+    /// How far, in hundredths of a percent, the urgency of hunger and of fatigue doubles
+    /// (Amendment A-52).
+    pub urgency_doubling: i64,
+    /// How urgent hunger or fatigue is at one doubling.
+    pub urgency_points: i64,
+    /// How far past not hungry a meal fills a body (Living's rule, Amendment A-52): what is eaten
+    /// beyond the hunger, up to this, is kept for later, not wasted.
+    pub satiety_reserve: i64,
+    /// Fatigue, in hundredths of a percent, above which a mind is tired: it rests when it has
+    /// nowhere it wants to go, and lets routines wait (Amendment A-10).
+    pub tired_above: i64,
+    /// Fatigue below which a resting mind is rested and gets up.
+    pub rested_below: i64,
+    /// How far past the tired line a mind already up and about its routine or work carries on
+    /// before it lets them wait (Amendment A-20): so it does not lie down again the moment it
+    /// tips over the line it got up under.
+    pub tired_margin: i64,
+    /// How strongly a need that arose must be felt, in hundredths of a percent, before it moves
+    /// a mind (Amendment A-11).
+    pub need_above: i64,
+    /// What each hundredth of a percent of need beyond that line is worth, in percent of a unit.
+    pub need_weight: i64,
+    /// Hunger past which a mind goes looking for food (Amendment A-16).
+    pub hungry_above: i64,
+    /// What working one's job is worth, in its hours (Amendment A-18).
+    pub work_value: i64,
+    /// When the world's sleeping hours begin and end, in seconds into the day (a window that
+    /// wraps past midnight when `from > to`): in them, a mind with nothing better to do lies down
+    /// once at all tired, and stays down till they end unless something calls it (Amendment
+    /// A-18).
+    pub sleep_from_seconds: i64,
+    /// When they end.
+    pub sleep_to_seconds: i64,
+    /// The hardest material a bare hand works (Physical's rule, Amendment A-41): a mind knows
+    /// that anything harder wants a tool (Amendment A-45).
+    pub bare_hand_hardness: i64,
+    /// What mending something of one's own, or one's household's, is worth (Amendment A-45).
+    pub repair_value: i64,
+    /// How whole a thing must fall below, in hundredths of a percent, before it is worth mending;
+    /// once begun, mending goes on until it is whole (Amendment A-46).
+    pub repair_below: i64,
+}
+
+const THINK_READS: &[FactType] = &[
+    MOTIVE,
+    STYLE,
+    PARTS,
+    BELIEF_HELD,
+    BELIEF_HARDNESS,
+    BELIEF_FIXTURE,
+    BELIEF_LOOSE,
+    BELIEF_TOOL_QUALITY,
+    BELIEF_WALLED,
+    BELIEF_GROUND,
+    BELIEF_INTEGRITY,
+    BELIEF_OWNER,
+    CURIOSITY,
+    LIKES,
+    HOME,
+    OBJECT,
+    GAVE_UP_ON,
+    WORK_ROLE,
+    WORK_CARRIES,
+    WORK_MAKES,
+    WORK_FROM,
+    WORK_TO,
+    WORK_KEEP,
+    WORK_HOURS,
+    BELIEF_RECIPE_NEEDS,
+    BELIEF_RECIPE_MAKES,
+    BELIEF_RECIPE_AT,
+    ABOUT,
+    FELT_HUNGER,
+    BELIEF_NUTRITION,
+    BELIEF_YIELDS,
+    BELIEF_STOCK,
+    DIRECTED,
+    BELIEF_MADE_OF,
+    FELT_NEED,
+    FELT_NEED_MET_BY,
+    FELT_FATIGUE,
+    FELT_HEALTH,
+    RESTING,
+    BELIEF_PLACE_OF,
+    BELIEF_LEADS_TO,
+    BELIEF_WARMTH_OF,
+    FELT_BODY_HEAT,
+    GOING_TO,
+    BLOCKED,
+    REFUSED,
+    WALK_SPEED,
+    ROUTINE,
+    GOAL,
+    REASON,
+    SCORE,
+    STEP,
+    VIA,
+    AT,
+];
+const THINK_WRITES: &[FactType] = &[
+    PARTS,
+    ACT_PICK_OF,
+    ACT_DIG,
+    ACT_MEND,
+    ACT_CLAIM,
+    OBJECT,
+    GAVE_UP_ON,
+    ACT_DROP,
+    ACT_MAKE,
+    ABOUT,
+    ACT_PICK,
+    ACT_PICK_UP_TO,
+    ACT_WORK,
+    ACT_TAKE,
+    ACT_CONSUME,
+    RESTING,
+    REST,
+    GOAL,
+    REASON,
+    SCORE,
+    STEP,
+    VIA,
+    AT,
+    TRAVEL_TO,
+    TRAVEL_SPEED,
+    ACT_OPEN,
+];
+
+/// Every mind, thinking on the world's cadence (staggered by id so a crowd does not think in
+/// lockstep):
+///
+/// 1. **Pressures** — how cold it feels, against the world's comfort line;
+/// 2. **Candidates** — the places it remembers warmer than here, and the routine the hour gives
+///    it, each reachable by a way it believes in;
+/// 3. **Evaluation** — the cold it feels times the warmth it remembers, trusted less the older
+///    the memory; or the worth of the routine; less the cost of the openings on the way;
+/// 4. **Commitment** — a goal is kept until reached, unwanted, impossible, or clearly beaten;
+/// 5. **Acting** — by travel and open intents: when the way proves shut, it walks to the first
+///    opening it believes is on the way and opens it;
+/// 6. **Trace** — the goal, its reason, and its winning score, as facts;
+/// 7. **Rest** — tired, with nowhere it wants to go, it lies down; it gets up when rested, when
+///    the cold calls, or when a routine calls and it is no longer tired — in the sleeping hours,
+///    only for what presses, never a want (Amendment A-40). The dead do not think (Amendment
+///    A-10).
+pub struct Think {
+    clock: SimClock,
+    think_ticks: u64,
+    day_ms: u64,
+    rules: MindRules,
+}
+
+impl Think {
+    /// Minds deciding by `rules`, on `clock`, over a day of `day_seconds`.
+    pub fn new(clock: SimClock, day_seconds: u64, rules: MindRules) -> Self {
+        Self {
+            clock,
+            think_ticks: clock
+                .step(rules.think_step_seconds.saturating_mul(1000))
+                .period_ticks,
+            day_ms: day_seconds.saturating_mul(1000).max(1),
+            rules,
+        }
+    }
+}
+
+impl Think {
+    /// How much a belief formed at `formed` is trusted now, in hundredths of a percent:
+    /// `H / (H + age)`, half at the world's half-trust age.
+    pub(crate) fn trust(&self, now_tick: u64, formed: u64) -> i64 {
+        let age = self
+            .clock
+            .ms_at(now_tick)
+            .saturating_sub(self.clock.ms_at(formed)) as i128;
+        let half = (self.rules.trust_half_age_seconds as i128 * 1000).max(1);
+        (10_000 * half / (half + age)) as i64
+    }
+
+    pub(crate) fn think(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        me: EntityId,
+        out: &mut Vec<Proposal>,
+    ) {
+        let mind = Mind { view, me };
+        // The dead do not think (Amendment A-10).
+        if mind.own_int(FELT_HEALTH) == Some(0) {
+            return;
+        }
+        let Some(here) = mind.here() else {
+            return; // it does not know where it is: nothing to decide from
+        };
+        let tick = ctx.tick();
+        let (mut options, stay) = self.options(&mind, here, tick);
+        let mut acts = Acts { ctx, me, out, view };
+        let speed = mind.own_int(WALK_SPEED).unwrap_or(0);
+
+        // Tired, a mind lets its routines and its work wait; the cold still moves it. Already up
+        // and about them, it carries on a little past the line (Amendment A-20). In the sleeping
+        // hours, at all tired is tired enough to lie down (Amendment A-18).
+        let fatigue = mind.own_level(FELT_FATIGUE, self.clock, tick).unwrap_or(0);
+        let about_them = matches!(mind.own_int(REASON), Some(REASON_ROUTINE | REASON_WORK));
+        let line = if about_them {
+            self.rules.tired_above + self.rules.tired_margin
+        } else {
+            self.rules.tired_above
+        };
+        let tired = fatigue > line;
+        if tired {
+            options.retain(|o| o.reason != REASON_ROUTINE && o.reason != REASON_WORK);
+        }
+        let time = (self.clock.ms_at(tick) % self.day_ms / 1000) as i64;
+        let night = in_window(
+            time,
+            self.rules.sleep_from_seconds,
+            self.rules.sleep_to_seconds,
+        );
+        let sleepy = tired || (night && fatigue > self.rules.rested_below);
+        // Staying with what one is doing holds as a choice in hand does (Amendment A-52): a rival
+        // must beat it by the switch margin and a share of its worth.
+        let persistence = mind.dial(STYLE, STYLE_PERSISTENCE);
+        let hold = |worth: i64| {
+            if worth <= 0 {
+                0
+            } else {
+                self.rules.switch_margin
+                    + worth * self.rules.commitment_percent * persistence / (100 * ORDINARY)
+            }
+        };
+        let best = options
+            .first()
+            .cloned()
+            .filter(|o| o.score > stay + hold(stay));
+
+        if mind.own(RESTING).map(|f| f.value) == Some(Value::Bool(true)) {
+            // Resting: get up for something worth more than the tiredness that keeps one down
+            // (Amendment A-52), or once rested. In the sleeping hours, only for what presses: not
+            // for a want, nor curiosity (Amendment A-40).
+            // Held down by tiredness (Amendment A-52): in the sleeping hours as if at least tired —
+            // a little hunger waits for morning, what is truly urgent does not; by day, only while
+            // still tired.
+            let held_by = if night {
+                fatigue.max(self.rules.tired_above)
+            } else if fatigue > self.rules.tired_above {
+                fatigue
+            } else {
+                0
+            };
+            let stay = stay
+                + urgency(
+                    held_by,
+                    self.rules.urgency_doubling,
+                    self.rules.urgency_points,
+                );
+            let best = options.first().cloned().filter(|o| o.score > stay);
+            let call = if night {
+                options
+                    .iter()
+                    .find(|o| presses(o.reason))
+                    .filter(|o| o.score > stay)
+                    .cloned()
+            } else {
+                best
+            };
+            if let Some(call) = call {
+                Self::get_up(&mut acts, "called_away");
+                self.adopt(&mut acts, call, speed);
+            } else if fatigue < self.rules.rested_below && !night {
+                Self::get_up(&mut acts, "rested");
+            }
+            return;
+        }
+
+        let Some(goal) = mind.own_entity(GOAL) else {
+            // Uncommitted: take the best option if it beats staying put; else, if tired, rest.
+            if let Some(best) = best {
+                self.adopt(&mut acts, best, speed);
+            } else if sleepy {
+                let why = if tired { "tired" } else { "bedtime" };
+                acts.set(REST, Value::Bool(true), why);
+                acts.set(RESTING, Value::Bool(true), why);
+            }
+            return;
+        };
+
+        // Arrived, the goal is met — but a thing to mend is mended where one stands by it, and a
+        // store room one came to eat from is eaten from (Amendment A-50).
+        let reason = mind.own_int(REASON);
+        let fetching_from_store =
+            matches!(reason, Some(REASON_DOSE | REASON_HUNGER)) && !mind.held(goal).is_empty();
+        if mind.at(goal) && reason != Some(REASON_REPAIR) && !fetching_from_store {
+            Self::settle(&mut acts, "arrived");
+            return;
+        }
+        let Some(kept) = options.iter().find(|o| o.target == goal).cloned() else {
+            // No longer wanted, or no way to it believed: let it go, and stop walking for it.
+            Self::settle(&mut acts, "no_longer_wanted");
+            if mind.own_entity(GOING_TO).is_some() {
+                acts.clear(TRAVEL_TO, "no_longer_wanted");
+            }
+            return;
+        };
+        // Commitment (Amendment A-51): a rival must beat the choice in hand by the world's margin,
+        // and by a share of the choice's own worth, as persistent as the mind is.
+        let hold = self.rules.switch_margin
+            + kept.score.max(0) * self.rules.commitment_percent * persistence / (100 * ORDINARY);
+        if let Some(best) = options
+            .first()
+            .filter(|b| b.target != goal && b.score > kept.score + hold)
+        {
+            self.adopt(&mut acts, best.clone(), speed);
+            return;
+        }
+        self.pursue(&mind, &mut acts, here, goal, tick, speed);
+    }
+
+    /// Get up from resting.
+    pub(crate) fn get_up(acts: &mut Acts, why: &'static str) {
+        acts.clear(REST, why);
+        acts.clear(RESTING, why);
+    }
+
+    /// Commit to `choice`: record the trace, and set off.
+    pub(crate) fn adopt(&self, acts: &mut Acts, choice: Choice, speed: i64) {
+        let why = match choice.reason {
+            REASON_WARMTH => "cold",
+            REASON_ROUTINE => "routine",
+            REASON_DOSE => "craving",
+            REASON_HUNGER => "hungry",
+            REASON_WORK => "work",
+            REASON_CURIOSITY => "curious",
+            REASON_WANT => "wanting",
+            REASON_REPAIR => "mending",
+            _ => "longing",
+        };
+        acts.set(GOAL, Value::Entity(choice.target), why);
+        acts.set(REASON, Value::Int(choice.reason), why);
+        acts.set(SCORE, Value::Int(choice.score), why);
+        acts.set_parts(&choice.parts, why);
+        acts.clear(AT, why);
+        acts.clear(OBJECT, why);
+        match choice.about {
+            Some(substance) => acts.set(ABOUT, Value::Entity(substance), why),
+            None => acts.clear(ABOUT, why),
+        }
+        if matches!(
+            choice.reason,
+            REASON_DOSE | REASON_HUNGER | REASON_WORK | REASON_WANT | REASON_REPAIR
+        ) {
+            // Something to fetch and consume, or work to do: the plan begins on the next thought,
+            // from what is believed then (see `fetch` and `work`).
+            acts.clear(STEP, why);
+            return;
+        }
+        Self::go(acts, choice.target, speed, why);
+    }
+
+    /// Travel toward `target`.
+    pub(crate) fn go(acts: &mut Acts, target: EntityId, speed: i64, why: &'static str) {
+        acts.set(STEP, Value::Int(STEP_GO), why);
+        acts.clear(VIA, why);
+        acts.set(TRAVEL_TO, Value::Entity(target), why);
+        acts.set(TRAVEL_SPEED, Value::Int(speed), why);
+    }
+
+    /// Let go of the goal and its plan.
+    pub(crate) fn settle(acts: &mut Acts, why: &'static str) {
+        for fact in [GOAL, REASON, SCORE, STEP, VIA, OBJECT, ACT_WORK] {
+            acts.clear(fact, why);
+        }
+        acts.set_parts(&[], why);
+    }
+
+    /// Carry the plan for `goal` one step further, once the last step has had time to tell.
+    pub(crate) fn pursue(
+        &self,
+        mind: &Mind,
+        acts: &mut Acts,
+        here: EntityId,
+        goal: EntityId,
+        tick: u64,
+        speed: i64,
+    ) {
+        if matches!(mind.own_int(REASON), Some(REASON_DOSE | REASON_HUNGER)) {
+            self.fetch(mind, acts, here, goal, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_WORK) {
+            self.work(mind, acts, here, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_WANT) {
+            self.want(mind, acts, here, goal, tick, speed);
+        } else if mind.own_int(REASON) == Some(REASON_REPAIR) {
+            self.repair(mind, acts, here, goal, tick, speed);
+        } else {
+            self.travel_toward(mind, acts, here, goal, tick, speed);
+        }
+    }
+}
+
+impl System for Think {
+    fn id(&self) -> SystemId {
+        SystemId::new("minds.think")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        THINK_READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        THINK_WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        self.evaluate_for(view, ctx, &self.subjects(view, ctx))
+    }
+    fn per_entity(&self) -> Option<&dyn PerEntity> {
+        Some(self)
+    }
+}
+
+// What one mind decides does not depend on what another is deciding (Amendment A-53).
+impl PerEntity for Think {
+    fn subjects(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<EntityId> {
+        view.entities_with(WALK_SPEED)
+            .into_iter()
+            // Staggered: each mind thinks on its own beat of the world's cadence.
+            .filter(|me| (ctx.tick() + me.raw()) % self.think_ticks.max(1) == 0)
+            // A directed mind stands aside (Amendment A-14).
+            .filter(|me| {
+                view.read(FactKey::new(*me, DIRECTED)).map(|f| f.value) != Some(Value::Bool(true))
+            })
+            .collect()
+    }
+    fn evaluate_for(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        subjects: &[EntityId],
+    ) -> Vec<Proposal> {
+        let mut out = Vec::new();
+        for &me in subjects {
+            self.think(view, ctx, me, &mut out);
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::choice::{doubling, urgency};
+
+    #[test]
+    fn urgency_doubles_and_is_straight_between() {
+        // Nothing at the line; a thousandth-scale 2^n − 1 at whole doublings; straight between.
+        assert_eq!(doubling(0, 50), 0);
+        assert_eq!(doubling(-10, 50), 0);
+        assert_eq!(doubling(50, 50), 1_000);
+        assert_eq!(doubling(100, 50), 3_000);
+        assert_eq!(doubling(150, 50), 7_000);
+        assert_eq!(doubling(25, 50), 500);
+        assert_eq!(doubling(75, 50), 2_000);
+        // It grows faster the further it goes: a grace, then urgency.
+        let steps: Vec<i64> = (0..6).map(|i| urgency(i * 50, 50, 30)).collect();
+        assert_eq!(steps, vec![0, 30, 90, 210, 450, 930]);
+        // Far past, it holds rather than overflowing.
+        assert!(urgency(1_000_000, 1, 1_000_000) > 0);
+    }
+}

@@ -7,6 +7,7 @@
 //!
 //! `cargo run --release -p reference --example year`
 
+use kernel::store::RealityStore;
 use reference::{with_tick_seconds, City};
 use std::time::Instant;
 
@@ -59,6 +60,9 @@ fn main() {
             *nanos as f64 / 1e6 / ran as f64,
             *proposals as f64 / ran as f64
         );
+    }
+    if std::env::var("HASH").is_ok() {
+        println!("state {:?}", city.store().state_hash());
     }
     println!("{:>9} {:>9}  fact", "at first", "at last");
     for (name, n) in before.iter().take(24) {

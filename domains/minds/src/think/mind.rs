@@ -1,0 +1,349 @@
+//! One mind's view of itself and the world: its beliefs, and the ways it knows.
+
+use super::*;
+
+/// One mind's view of itself and the world: its beliefs and commitments, and nothing else.
+pub(crate) struct Mind<'a> {
+    pub(crate) view: &'a dyn CommittedView,
+    pub(crate) me: EntityId,
+}
+
+impl Mind<'_> {
+    pub(crate) fn own(&self, fact: FactType) -> Option<Fact> {
+        self.view.read(FactKey::new(self.me, fact))
+    }
+    pub(crate) fn own_entity(&self, fact: FactType) -> Option<EntityId> {
+        match self.own(fact)?.value {
+            Value::Entity(e) => Some(e),
+            _ => None,
+        }
+    }
+    pub(crate) fn own_int(&self, fact: FactType) -> Option<i64> {
+        self.own(fact)?.value.as_int()
+    }
+    /// One of the mind's dials — a motive or a style (Amendment A-51) — from 0 to 100; ordinary,
+    /// if the mind has none set.
+    pub(crate) fn dial(&self, fact: FactType, which: i64) -> i64 {
+        self.view
+            .read_all(FactKey::new(self.me, fact))
+            .into_iter()
+            .find_map(|f| match f.value.as_vec3() {
+                Some([w, v, _]) if w == which => Some(v.clamp(0, 100)),
+                _ => None,
+            })
+            .unwrap_or(ORDINARY)
+    }
+    /// One of the mind's own levels — felt hunger, felt fatigue — as it stands at `tick`
+    /// (Amendment A-20).
+    pub(crate) fn own_level(&self, fact: FactType, clock: SimClock, tick: u64) -> Option<i64> {
+        let level = kernel::level::Level::from_value(self.own(fact)?.value)?;
+        Some(level.at(clock, tick, 0, 10_000))
+    }
+    pub(crate) fn belief_entity(&self, fact: FactType, about: EntityId) -> Option<EntityId> {
+        match self.view.read(FactKey::pair(self.me, fact, about))?.value {
+            Value::Entity(e) => Some(e),
+            _ => None,
+        }
+    }
+    pub(crate) fn belief_int(&self, fact: FactType, about: EntityId) -> Option<i64> {
+        self.view
+            .read(FactKey::pair(self.me, fact, about))?
+            .value
+            .as_int()
+    }
+
+    /// Where the mind believes it stands.
+    pub(crate) fn here(&self) -> Option<EntityId> {
+        self.belief_entity(BELIEF_PLACE_OF, self.me)
+    }
+
+    /// The openings the mind believes in, by the place each is in: `place → [(opening, leads)]`.
+    pub(crate) fn ways(&self) -> BTreeMap<EntityId, Vec<(EntityId, EntityId)>> {
+        let mut ways: BTreeMap<EntityId, Vec<(EntityId, EntityId)>> = BTreeMap::new();
+        for (opening, leads) in self.view.read_about(self.me, BELIEF_LEADS_TO) {
+            let (Value::Entity(to), Some(from)) =
+                (leads.value, self.belief_entity(BELIEF_PLACE_OF, opening))
+            else {
+                continue;
+            };
+            ways.entry(from).or_default().push((opening, to));
+        }
+        // Open ground (Amendments A-30, A-45): out of a place believed open into the place it is
+        // believed to lie in, and into it from there, anywhere along its edge. The step is named
+        // by the open place itself.
+        for (place, walled) in self.view.read_about(self.me, BELIEF_WALLED) {
+            if walled.value != Value::Bool(false) {
+                continue;
+            }
+            if let Some(around) = self.belief_entity(BELIEF_PLACE_OF, place) {
+                ways.entry(place).or_default().push((place, around));
+                ways.entry(around).or_default().push((place, place));
+            }
+        }
+        ways
+    }
+
+    /// How hard the mind believes a material is (Amendment A-45).
+    pub(crate) fn hardness(&self, material: EntityId) -> Option<i64> {
+        self.belief_int(BELIEF_HARDNESS, material)
+    }
+
+    /// How hard the mind believes `thing` is: as the softest of what it is believed made of.
+    pub(crate) fn hardness_of(&self, thing: EntityId) -> Option<i64> {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .filter_map(|m| match m.value {
+                Value::Entity(m) => self.hardness(m),
+                _ => None,
+            })
+            .min()
+    }
+
+    /// The material the mind believes `thing` would be mended with: the softest it is believed
+    /// made of — what gave way (Amendment A-45).
+    pub(crate) fn weakest_material(&self, thing: EntityId) -> Option<EntityId> {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .filter_map(|m| match m.value {
+                Value::Entity(m) => Some((self.hardness(m).unwrap_or(0), m)),
+                _ => None,
+            })
+            .min()
+            .map(|(_, m)| m)
+    }
+
+    /// Whether the mind believes `deposit` has something to give: stock in it, or, at a node,
+    /// something worked loose (Amendment A-49).
+    pub(crate) fn bears(&self, deposit: EntityId) -> bool {
+        self.belief_int(BELIEF_STOCK, deposit)
+            .is_some_and(|n| n > 0)
+            || self.loose(deposit).is_some_and(|n| n > 0)
+    }
+
+    /// When the mind last learned what `deposit` bears (Amendment A-52).
+    pub(crate) fn bears_seen(&self, deposit: EntityId) -> u64 {
+        [BELIEF_STOCK, BELIEF_LOOSE]
+            .into_iter()
+            .filter_map(|f| self.view.read(FactKey::pair(self.me, f, deposit)))
+            .map(|f| f.provenance.tick)
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// How many units the mind believes lie loose at `deposit`, if it knows it for a node
+    /// (Amendment A-49): worked before taken from.
+    pub(crate) fn loose(&self, deposit: EntityId) -> Option<i64> {
+        self.belief_int(BELIEF_LOOSE, deposit)
+    }
+
+    /// How good a tool the mind believes `thing` makes: as the poorest of what it is believed made
+    /// of (Amendment A-49); none, if any of it is no tool.
+    pub(crate) fn tool_quality(&self, thing: EntityId) -> i64 {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .map(|m| match m.value {
+                Value::Entity(m) => self.belief_int(BELIEF_TOOL_QUALITY, m).unwrap_or(0),
+                _ => 0,
+            })
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// Whether the mind believes `thing` is a fixture: solid, not a piece to carry off and use
+    /// (Amendment A-45).
+    pub(crate) fn fixture(&self, thing: EntityId) -> bool {
+        self.view
+            .read(FactKey::pair(self.me, BELIEF_FIXTURE, thing))
+            .is_some_and(|f| f.value == Value::Bool(true))
+    }
+
+    /// Whether the mind believes `thing` is made of `material` and nothing else.
+    pub(crate) fn made_only_of(&self, thing: EntityId, material: EntityId) -> bool {
+        let made = self
+            .view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing));
+        !made.is_empty() && made.iter().all(|m| m.value == Value::Entity(material))
+    }
+
+    /// The openings on the shortest way the mind believes leads from `from` to `to` (empty when
+    /// they are the same place), or `None` if it knows no way. Ties go to the lower ids.
+    pub(crate) fn route(&self, from: EntityId, to: EntityId) -> Option<Vec<EntityId>> {
+        if from == to {
+            return Some(Vec::new());
+        }
+        let ways = self.ways();
+        let mut came: BTreeMap<EntityId, (EntityId, EntityId)> = BTreeMap::new();
+        let mut seen: BTreeSet<EntityId> = BTreeSet::from([from]);
+        let mut queue = VecDeque::from([from]);
+        while let Some(place) = queue.pop_front() {
+            for &(opening, next) in ways.get(&place).into_iter().flatten() {
+                if !seen.insert(next) {
+                    continue;
+                }
+                came.insert(next, (place, opening));
+                if next == to {
+                    let mut path = Vec::new();
+                    let mut at = to;
+                    while let Some(&(prev, opening)) = came.get(&at) {
+                        path.push(opening);
+                        at = prev;
+                    }
+                    path.reverse();
+                    return Some(path);
+                }
+                queue.push_back(next);
+            }
+        }
+        None
+    }
+
+    /// Whether the mind knows `target` as a place one can be in: one it stands in, has felt the
+    /// air of, or believes an opening leads to.
+    pub(crate) fn knows_as_place(&self, target: EntityId) -> bool {
+        self.here() == Some(target)
+            || self.belief_int(BELIEF_WARMTH_OF, target).is_some()
+            || self
+                .view
+                .read_about(self.me, BELIEF_LEADS_TO)
+                .iter()
+                .any(|(_, f)| f.value == Value::Entity(target))
+    }
+
+    /// The place the mind must reach to reach `target`: the target itself if it is a place,
+    /// else where the mind believes the target is.
+    pub(crate) fn place_of(&self, target: EntityId) -> Option<EntityId> {
+        if self.knows_as_place(target) {
+            Some(target)
+        } else {
+            self.belief_entity(BELIEF_PLACE_OF, target)
+        }
+    }
+
+    /// Whether the mind is where `target` would take it: in it, or standing by it.
+    pub(crate) fn at(&self, target: EntityId) -> bool {
+        self.here() == Some(target) || self.own_entity(AT) == Some(target)
+    }
+
+    /// What the mind believes it carries, in ascending id.
+    pub(crate) fn carried(&self) -> Vec<EntityId> {
+        self.view
+            .read_about(self.me, BELIEF_PLACE_OF)
+            .into_iter()
+            .filter(|(t, p)| *t != self.me && p.value == Value::Entity(self.me))
+            .map(|(t, _)| t)
+            .collect()
+    }
+
+    /// Whether the mind gave up trying to get `thing`, and has learned nothing newer of where it is
+    /// since (Amendment A-18).
+    pub(crate) fn gave_up_on(&self, thing: EntityId) -> bool {
+        let Some(gave_up) = self.belief_int(GAVE_UP_ON, thing) else {
+            return false;
+        };
+        // Of a store, what it holds is news too (Amendment A-50); of a tree, what it bears
+        // (Amendment A-52).
+        let seen = |fact| {
+            self.view
+                .read(FactKey::pair(self.me, fact, thing))
+                .map_or(0, |f| f.provenance.tick)
+        };
+        let learned = seen(BELIEF_PLACE_OF)
+            .max(seen(BELIEF_STOCK))
+            .max(seen(BELIEF_LOOSE))
+            .max(self.held(thing).first().map_or(0, |(_, _, t)| *t));
+        gave_up >= learned as i64
+    }
+
+    /// Whether the mind believes someone else owns `thing` (Amendment A-19): not the mind, and
+    /// not its household — what is owned by its home is its own as much as anyone's there
+    /// (Amendment A-26).
+    pub(crate) fn others(&self, thing: EntityId) -> bool {
+        self.belief_entity(BELIEF_OWNER, thing)
+            .is_some_and(|owner| owner != self.me && Some(owner) != self.own_entity(HOME))
+    }
+
+    /// What `thing` is worth to the mind: how much it likes the best of what it believes the thing
+    /// is made of (Amendment A-19).
+    pub(crate) fn worth(&self, thing: EntityId) -> i64 {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .filter_map(|m| match m.value {
+                Value::Entity(m) => self.belief_int(LIKES, m),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Whether the mind believes `thing` is made of `material`.
+    pub(crate) fn made_of(&self, thing: EntityId, material: EntityId) -> bool {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .iter()
+            .any(|m| m.value == Value::Entity(material))
+    }
+
+    /// What the mind believes `store` holds (Amendment A-50): each material, its whole units,
+    /// and the tick it was seen so, the lowest material first.
+    pub(crate) fn held(&self, store: EntityId) -> Vec<(EntityId, i64, u64)> {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_HELD, store))
+            .into_iter()
+            .filter_map(|f| {
+                let [m, units, _] = f.value.as_vec3()?;
+                Some((EntityId::from_raw(m as u64), units, f.provenance.tick))
+            })
+            .collect()
+    }
+
+    /// Every store the mind believes holds anything, and what: `(store, material, units)`.
+    pub(crate) fn stores(&self) -> Vec<(EntityId, EntityId, i64)> {
+        self.view
+            .read_about(self.me, BELIEF_HELD)
+            .into_iter()
+            .filter_map(|(store, f)| {
+                let [m, units, _] = f.value.as_vec3()?;
+                (units > 0).then_some((store, EntityId::from_raw(m as u64), units))
+            })
+            .collect()
+    }
+
+    /// Whether `store` is someone else's to the mind (Amendment A-50): as a thing is (A-19) — save
+    /// a store its own job names, to take from or to keep.
+    pub(crate) fn others_store(&self, store: EntityId) -> bool {
+        self.others(store)
+            && self.own_entity(WORK_FROM) != Some(store)
+            && self.own_entity(WORK_TO) != Some(store)
+    }
+
+    /// The material the mind would take from `store` to meet a need (Amendment A-50): `about`, if
+    /// it believes the store holds some; else the food it believes there that `worth` rates best
+    /// (Amendment A-52: what eating it would relieve), the more filling among equals, then the
+    /// lower id. `None` if `store` is no store the mind knows of food in.
+    pub(crate) fn food_in(
+        &self,
+        store: EntityId,
+        about: Option<EntityId>,
+        worth: impl Fn(i64, i64) -> i64,
+    ) -> Option<EntityId> {
+        let held = self.held(store);
+        if let Some(substance) = about {
+            return held
+                .iter()
+                .find(|(m, n, _)| *m == substance && *n > 0)
+                .map(|(m, _, _)| *m);
+        }
+        held.into_iter()
+            .filter(|(_, n, _)| *n > 0)
+            .filter_map(|(m, n, _)| {
+                let fed = self.belief_int(BELIEF_NUTRITION, m)?;
+                (fed > 0).then_some((m, worth(fed, n), fed))
+            })
+            .min_by_key(|(m, w, fed)| (-w, -fed, *m))
+            .map(|(m, _, _)| m)
+    }
+}

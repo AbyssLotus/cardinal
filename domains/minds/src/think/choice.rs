@@ -1,0 +1,158 @@
+//! What a mind could do, what each need makes of it, and how urgent a need is.
+
+use super::*;
+
+/// One option a mind weighs (Amendment A-51): what it is for, every need it meets, and the way
+/// there.
+#[derive(Clone, Debug)]
+pub(crate) struct Choice {
+    pub(crate) target: EntityId,
+    /// The lead need: the one whose plan the choice follows.
+    pub(crate) reason: i64,
+    /// Every need's points, less the way there.
+    pub(crate) score: i64,
+    /// For a craving: the substance the goal is for.
+    pub(crate) about: Option<EntityId>,
+    /// Every need it meets, `(reason, points)`, weighed; the lead's first.
+    pub(crate) parts: Vec<(i64, i64)>,
+    /// What the way there costs.
+    pub(crate) effort: i64,
+    /// Where it happens, for the presence needs met there.
+    pub(crate) place: Option<EntityId>,
+}
+
+impl Choice {
+    pub(crate) fn new(
+        target: EntityId,
+        reason: i64,
+        points: i64,
+        effort: i64,
+        place: Option<EntityId>,
+    ) -> Self {
+        Self {
+            target,
+            reason,
+            score: points - effort,
+            about: None,
+            parts: vec![(reason, points)],
+            effort,
+            place,
+        }
+    }
+
+    pub(crate) fn about(mut self, substance: EntityId) -> Self {
+        self.about = Some(substance);
+        self
+    }
+
+    pub(crate) fn rescore(&mut self) {
+        self.score = self.parts.iter().map(|(_, p)| p).sum::<i64>() - self.effort;
+    }
+
+    /// Led by the need that weighs most in it, the lower reason among equals.
+    pub(crate) fn lead_by_points(&mut self) {
+        if let Some(&(reason, _)) = self.parts.iter().max_by_key(|(r, p)| (*p, -*r)) {
+            self.reason = reason;
+        }
+    }
+}
+
+/// How much each need weighs for one mind, in percent, by reason (Amendment A-51): the mean of the
+/// motives that weigh it, 2% a point, so an ordinary dial weighs 100%. A need no motive weighs —
+/// a craving — weighs 100%.
+pub(crate) struct Weights([i64; 10]);
+
+impl Weights {
+    pub(crate) fn of(mind: &Mind) -> Self {
+        let dial = |m: i64| mind.dial(MOTIVE, m);
+        let mut w = [100; 10];
+        for (reason, motives) in [
+            (REASON_WARMTH, &[MOTIVE_COMFORT][..]),
+            (REASON_ROUTINE, &[MOTIVE_ORDER]),
+            (REASON_NEED, &[MOTIVE_ROMANCE]),
+            (REASON_HUNGER, &[MOTIVE_APPETITE]),
+            (REASON_WORK, &[MOTIVE_INDUSTRY]),
+            (REASON_CURIOSITY, &[MOTIVE_CURIOSITY]),
+            (REASON_WANT, &[MOTIVE_ACQUISITIVENESS]),
+            (REASON_REPAIR, &[MOTIVE_ORDER]),
+        ] {
+            let mean = motives.iter().map(|m| dial(*m)).sum::<i64>() / motives.len() as i64;
+            w[reason as usize] = mean * 100 / ORDINARY;
+        }
+        Self(w)
+    }
+
+    pub(crate) fn weigh(&self, reason: i64, points: i64) -> i64 {
+        points * self.0.get(reason as usize).copied().unwrap_or(100) / 100
+    }
+}
+
+/// What a mind's work or wants ask of it next (Amendments A-18, A-19).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Work {
+    /// Put this down in the store.
+    Deliver(EntityId),
+    /// Get this: take it, or pick from it if it bears.
+    Get(EntityId),
+    /// Make this recipe at its workplace.
+    Make(EntityId),
+    /// Claim this, which no one owns (Amendment A-19).
+    Claim(EntityId),
+    /// Dig the ground of this place, where it is what is wanted (Amendment A-45).
+    Dig(EntityId),
+    /// Take this material from this store (Amendment A-50).
+    Take(EntityId, EntityId),
+    /// Wait at the workplace for what the making needs to be brought (Amendment A-52).
+    Await,
+}
+
+/// What a mind has to work something with (Amendment A-45).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Hand {
+    /// Its hand, or a tool it carries, will do.
+    Ready,
+    /// It must fetch this tool first.
+    Fetch(EntityId),
+    /// It must take a tool of this material from this store first (Amendment A-50).
+    Take(EntityId, EntityId),
+    /// It knows of no tool hard enough.
+    Lacking,
+}
+
+/// `2^(x / every) − 1`, in thousandths (Amendment A-52): nothing at 0, a thousand at `every`,
+/// three thousand at twice it — exact at whole doublings and straight between them, so it is
+/// the same on every machine. Past forty doublings it holds.
+pub(crate) fn doubling(x: i64, every: i64) -> i64 {
+    if x <= 0 {
+        return 0;
+    }
+    let every = every.max(1);
+    let whole = (x / every).min(40);
+    let part = if whole == 40 { 0 } else { x % every };
+    let low = 1i64 << whole;
+    // Between 2^n and 2^(n+1), in a straight line.
+    (low * 1000 + low * 1000 * part / every) - 1000
+}
+
+/// How urgent a need is `distance` past where it is first felt, doubling every `every`, at
+/// `points` one doubling past (Amendment A-52).
+pub(crate) fn urgency(distance: i64, every: i64, points: i64) -> i64 {
+    (doubling(distance, every) as i128 * points as i128 / 1000).min(i64::MAX as i128) as i64
+}
+
+/// Whether `t` (seconds into the day) lies in the window `[from, to)`, which wraps past midnight
+/// when `from > to`.
+pub(crate) fn in_window(t: i64, from: i64, to: i64) -> bool {
+    if from <= to {
+        from <= t && t < to
+    } else {
+        t >= from || t < to
+    }
+}
+
+/// Whether a reason presses: anything but a want or curiosity, which fill the hours when nothing
+/// presses (Amendment A-19). In the sleeping hours only what presses gets a sleeper up
+/// (Amendment A-40).
+pub(crate) const fn presses(reason: i64) -> bool {
+    !matches!(reason, REASON_WANT | REASON_CURIOSITY | REASON_REPAIR)
+}
