@@ -52,8 +52,18 @@ fn walk_to(city: &mut City, who: u64, thing: u64) {
 }
 
 /// `who` picks from `deposit`, and the new thing is in hand: the order, the pick, its yield, and
-/// the arrival take a tick each.
+/// the arrival take a tick each. A node — the apple tree — is worked by hand first, until an
+/// apple lies picked (Amendment A-49).
 fn pick(city: &mut City, who: u64, deposit: u64) {
+    let loose = |c: &City| c.int(deposit, resources::schema::LOOSE);
+    if loose(city).is_some_and(|l| l < resources::schema::UNIT) {
+        city.work(who, deposit);
+        city.run_until(30, |c| {
+            c.int(deposit, resources::schema::LOOSE).unwrap_or(0) >= resources::schema::UNIT
+        });
+        city.stop_work(who);
+        city.run(3);
+    }
     city.pick(who, deposit);
     city.run(4);
 }

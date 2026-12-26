@@ -102,7 +102,7 @@ pub struct WorldPackage {
     pub ground: Vec<(u64, u64)>,
     /// What a pit dug in ground of a material holds (Amendment A-42): `(material, units, unit
     /// size, work per unit)`.
-    pub quarries: Vec<(u64, i64, [i64; 3], i64)>,
+    pub quarries: Vec<(u64, i64, [i64; 3], i64)>, // (material, units, unit size, rate an hour)
     /// The world's water (Amendment A-39): ponds, rivers, and the sea.
     pub waters: Vec<WaterSpec>,
     /// Which water each pond or river flows on into: `(from, to)`.
@@ -119,10 +119,22 @@ pub struct WorldPackage {
     /// Each mind's temperament: `(mind, [three traits])`, each in hundredths of a percent
     /// (Amendment A-11).
     pub temperament: Vec<(u64, [i64; 3])>,
+    /// Each mind's motives (Amendment A-51): `(mind, [(motive code, dial)])`, dials 0 to 100. A
+    /// motive not given is ordinary.
+    pub motives: Vec<(u64, Vec<(i64, i64)>)>,
+    /// Each mind's style (Amendment A-51): `(mind, [(style code, dial)])`, dials 0 to 100.
+    pub style: Vec<(u64, Vec<(i64, i64)>)>,
     /// The kinds of need that can arise (Amendment A-11), each an entity with its rules.
     pub need_kinds: Vec<NeedKindSpec>,
-    /// Deposits that regrow and yield items when picked (Amendment A-15).
+    /// Deposits that regrow and yield items when picked (Amendment A-15): every one a node,
+    /// worked at a rate (Amendments A-49, A-50).
     pub deposits: Vec<DepositSpec>,
+    /// Stores and what each holds at the start (Amendment A-50): `(store, [(material, units)])` —
+    /// a place (a store room) or a thing (a bin, a crate).
+    pub stores: Vec<(u64, Vec<(u64, i64)>)>,
+    /// The size of a unit of each material kept in stores (Amendment A-50): `(material, [half-width,
+    /// half-depth, height])`, cm.
+    pub units: Vec<(u64, [i64; 3])>,
     /// Recipes: what makers make, from what, where, and how long it takes (Amendment A-17).
     pub recipes: Vec<RecipeSpec>,
     /// Job kinds: the work the world declares (Amendment A-18).
@@ -289,6 +301,9 @@ pub enum MaterialProperty {
     Habit,
     /// How much a unit feeds a body, 0..=10000 (Amendment A-16).
     Nutrition,
+    /// How good a tool made of it is, in hundredths: 100 works a node at its rate
+    /// (Amendment A-49).
+    ToolQuality,
 }
 
 /// One material the world defines (Vol. III Ch. 1 §1.9): a material entity and the properties
@@ -519,9 +534,12 @@ pub struct PhysicalRules {
     pub bare_hand_hardness: i64,
     /// How far to either side of a digger a pit is broken, centimetres (Amendment A-42).
     pub pit_half_width_cm: i64,
-    /// What a go of work costs the tool that does it, hundredths of a percent of its integrity,
-    /// working stuff as hard as itself (Amendment A-46).
+    /// What an hour of work costs the tool that does it, hundredths of a percent of its
+    /// integrity, working stuff as hard as itself (Amendments A-46, A-49).
     pub tool_wear: i64,
+    /// How good a bare hand is as a tool, where the stuff is soft enough for one, in hundredths
+    /// (Amendment A-49).
+    pub hand_tool_quality: i64,
     /// How long one go of work takes, seconds: a blow, a handful, a spadeful (Amendment A-48).
     pub go_seconds: i64,
 }
@@ -564,6 +582,20 @@ pub struct MindsRules {
     /// How whole, in hundredths of a percent, a thing of one's own must fall below before it is
     /// worth mending (Amendment A-46).
     pub repair_below: i64,
+    /// How much more than the switch margin a rival must beat a choice by, as a percent of the
+    /// choice's own score, for a mind of ordinary persistence (Amendment A-51).
+    pub commitment_percent: i64,
+    /// How much going somewhere colder while cold counts against a choice, as a percent of the
+    /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51).
+    pub cold_cost_percent: i64,
+    /// How far below the cold line, in centidegrees, the urgency of warmth doubles (A-52).
+    pub warmth_doubling_centi_c: i64,
+    /// How urgent warmth is one doubling below the line.
+    pub warmth_urgency: i64,
+    /// How far, in hundredths of a percent, hunger's and fatigue's urgency doubles (A-52).
+    pub urgency_doubling: i64,
+    /// How urgent hunger or fatigue is at one doubling.
+    pub urgency_points: i64,
 }
 
 /// Tunable rules deposits follow (Amendment A-15).
@@ -595,10 +627,12 @@ pub struct DepositSpec {
     pub renewal: Option<i64>,
     /// The units below which a threshold deposit collapses.
     pub floor: Option<i64>,
-    /// Its grade, in hundredths of a percent.
-    pub grade: Option<i64>,
-    /// The work each unit takes at full grade.
-    pub difficulty: Option<i64>,
+    /// Units a worker with a tool of quality 100 works loose in an hour (Amendment A-49): the
+    /// deposit is a node, worked into a pile. Required: what is taken as it is, is a store
+    /// (Amendment A-50).
+    pub rate: Option<i64>,
+    /// How many work a node at once (Amendment A-49); absent, one.
+    pub slots: Option<i64>,
     /// That it grows as living things do: `[from, full, water]`.
     pub grows: Option<[i64; 3]>,
 }
@@ -690,10 +724,9 @@ pub struct ResidentsRules {
     /// How far a resident sees once in the scene, in centimetres.
     pub sight_cm: i64,
     /// What a meal is made of, in a household's pantry in the scene (Amendment A-26): an edible
-    /// material feeding exactly a meal's nutrition. Required if any larder has a pantry.
+    /// material feeding exactly a meal's nutrition, a meal a unit of it (Amendment A-50). Required
+    /// if any larder has a pantry.
     pub meal_material: Option<u64>,
-    /// A meal's size, `[half-width, half-depth, height]`, cm.
-    pub meal_size: Option<[i64; 3]>,
     /// A pantry's size in the scene, `[half-width, half-depth, height]`, cm.
     pub pantry_body: Option<[i64; 3]>,
 }
@@ -791,6 +824,8 @@ pub struct LivingRules {
     pub dependence_fade_per_day: i64,
     /// Hunger gathered per hour (Amendment A-16).
     pub hunger_per_hour: i64,
+    /// How far past not hungry a meal can fill a body (Amendment A-52).
+    pub satiety_reserve: i64,
     /// Hunger past which a body is starving.
     pub starving_above: i64,
     /// Health lost per hour while starving.

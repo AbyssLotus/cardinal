@@ -6,11 +6,12 @@
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
 use kernel::value::Value;
-use packages::model::{BodySpec, ContainmentSpec, DepositSpec, MadeOfSpec, PositionSpec};
+use packages::model::{BodySpec, ContainmentSpec, MadeOfSpec, PositionSpec};
 use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, MADE_OF};
 use reference::id::*;
 use reference::{e, with_tick_seconds, without_minds, City};
+use resources::schema::{LOOSE, UNIT};
 
 const MILL: u64 = 604;
 const WOOD: u64 = 603;
@@ -80,7 +81,8 @@ fn move_to(pkg: &mut WorldPackage, thing: u64, place: u64, at: [i64; 2]) {
     place_at(pkg, thing, at);
 }
 
-/// A heap of `material` in `place` at `at`: a deposit to pick from, as id `id`.
+/// A heap of `material` in `place` at `at`: a store of ten to take from, as id `id` (Amendment
+/// A-50).
 fn heap(pkg: &mut WorldPackage, id: u64, material: u64, place: u64, at: [i64; 2]) {
     pkg.containment.push(ContainmentSpec {
         child_id: id,
@@ -97,15 +99,7 @@ fn heap(pkg: &mut WorldPackage, id: u64, material: u64, place: u64, at: [i64; 2]
         object_id: id,
         material_id: material,
     });
-    pkg.deposits.push(DepositSpec {
-        id,
-        made_of: material,
-        size: [10, 10, 10],
-        per_day: 0,
-        cap: 10,
-        stock: 10,
-        ..Default::default()
-    });
+    pkg.stores.push((id, vec![(material, 10)]));
 }
 
 /// What `who` holds that is made of `material`.
@@ -124,13 +118,26 @@ fn holding(city: &City, who: u64, material: u64) -> usize {
         .count()
 }
 
-/// Take from `deposit` until `who` holds `count` of `material`, at most 60 goes.
+/// Take from `deposit` until `who` holds `count` of `material`, at most 60 goes — working it
+/// first, if it is a node, until that many lie loose (Amendment A-49).
 fn gather(city: &mut City, who: u64, deposit: u64, material: u64, count: usize) {
+    if city.int(deposit, LOOSE).is_some() {
+        city.work(who, deposit);
+        for _ in 0..600 {
+            city.run(1);
+            if city.int(deposit, LOOSE).unwrap_or(0) >= count as i64 * UNIT {
+                break;
+            }
+        }
+        city.stop_work(who);
+        city.run(3);
+    }
     for _ in 0..60 {
-        if holding(city, who, material) >= count {
+        let held = holding(city, who, material);
+        if held >= count {
             return;
         }
-        city.pick(who, deposit);
+        city.pick_up_to(who, deposit, (count - held) as i64);
         city.run(4);
     }
     panic!("{who} could not gather {count} of {material}");
@@ -172,11 +179,11 @@ fn the_mill_grinds_while_the_brack_runs_and_not_once_it_freezes() {
     let grind = |frost: bool| {
         let mut pkg = ashford();
         move_to(&mut pkg, FLOUR_BIN, MILL, [0, 80]);
-        pkg.deposits
+        pkg.stores
             .iter_mut()
-            .find(|d| d.id == FLOUR_BIN)
+            .find(|(id, _)| *id == FLOUR_BIN)
             .unwrap()
-            .made_of = WHEAT;
+            .1 = vec![(WHEAT, 20)];
         if frost {
             pkg.regions
                 .iter_mut()

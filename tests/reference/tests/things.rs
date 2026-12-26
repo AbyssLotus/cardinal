@@ -1,7 +1,8 @@
 //! Things that come into being (Vol. V Ch. 2 §2.1; Vol. III Ch. 3; Appendix A, Ruling 16;
-//! Amendment A-15): the apple tree ripens fruit at its rate, up to what it can hold; picking it
-//! brings a new apple — a new thing, with a new id — into the picker's hand, a go of five seconds
-//! for each (Amendment A-48); a bare tree yields nothing; and the same world makes the same things.
+//! Amendment A-15): the apple tree ripens fruit at its rate, up to what it can hold; picking it —
+//! working it, a personal node, by hand, and taking from what is picked (Amendment A-49) — brings
+//! a new apple, a new thing with a new id, into the picker's hand; a bare tree yields nothing;
+//! and the same world makes the same things.
 
 use kernel::fact::FactKey;
 use kernel::system::{CommittedView, RUNTIME_ID_FLOOR};
@@ -33,10 +34,19 @@ fn new_things_held(city: &City, who: u64) -> Vec<u64> {
         .collect()
 }
 
-/// Carol picks at the tree a second at a time, looking after each, until an apple comes: at
-/// one-second ticks a second's picking is a fifth of a go (Amendment A-48).
+/// Carol picks at the tree, by hand, until an apple is picked — a minute's work at one-second
+/// ticks — then stops and takes it (Amendment A-49).
 fn pick_an_apple(city: &mut City) {
-    for _ in 0..40 {
+    city.work(CAROL, TREE);
+    for _ in 0..200 {
+        city.run(1);
+        if city.int(TREE, resources::schema::LOOSE).unwrap_or(0) >= UNIT {
+            break;
+        }
+    }
+    city.stop_work(CAROL);
+    city.run(3);
+    for _ in 0..10 {
         city.pick(CAROL, TREE);
         city.run(4);
         if !new_things_held(city, CAROL).is_empty() {
@@ -72,7 +82,12 @@ fn picking_brings_a_new_apple_into_the_hand() {
             .map(|f| f.value),
         Some(Value::Entity(e(APPLE_STUFF)))
     );
-    assert_eq!(stock(&city), 5 * UNIT, "one fewer on the tree");
+    let picked = city.int(TREE, resources::schema::LOOSE).unwrap_or(0);
+    assert_eq!(
+        stock(&city) + picked + UNIT,
+        6 * UNIT,
+        "one fewer on the tree"
+    );
     // And it is a thing like any other: she can eat it.
     city.consume(CAROL, apple);
     city.run(3);

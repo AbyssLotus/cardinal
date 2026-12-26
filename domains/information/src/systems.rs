@@ -27,6 +27,15 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::HELD,
+    crate::schema::RES_HELD,
+    crate::schema::RES_RESTOCK,
+    crate::schema::RES_STORE,
+    crate::schema::PHYS_WORKING_AT,
+    crate::schema::LOOSE,
+    crate::schema::TOOL_QUALITY,
+    crate::schema::RES_LOOSE,
+    crate::schema::PHYS_TOOL_QUALITY,
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
@@ -97,6 +106,9 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::HELD,
+    crate::schema::LOOSE,
+    crate::schema::TOOL_QUALITY,
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
@@ -245,6 +257,51 @@ impl Perception {
         }
     }
 
+    /// Bring what `mind` believes `store` holds in line with what it holds (Amendment A-50): so
+    /// many whole units of each material, counting what was just put in and is not yet taken in.
+    /// `afresh` — come into sight, or arrived in it — every value is written again, so the belief
+    /// is as fresh as the look. Returns the materials held.
+    #[allow(clippy::too_many_arguments)]
+    fn know_held(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        out: &mut Vec<Proposal>,
+        mind: EntityId,
+        store: EntityId,
+        afresh: bool,
+        why: &'static str,
+    ) -> Vec<EntityId> {
+        let mut held: std::collections::BTreeMap<EntityId, i64> = Default::default();
+        for (m, f) in view.read_about(store, crate::schema::RES_HELD) {
+            *held.entry(m).or_insert(0) += f.value.as_int().unwrap_or(0);
+        }
+        for (m, f) in view.read_about(store, crate::schema::RES_RESTOCK) {
+            *held.entry(m).or_insert(0) += f.value.as_int().unwrap_or(0) * 100;
+        }
+        let now: BTreeSet<Value> = held
+            .into_iter()
+            .filter_map(|(m, hundredths)| {
+                let units = hundredths / 100;
+                (units > 0).then_some(Value::Vec3([m.raw() as i64, units, 0]))
+            })
+            .collect();
+        let key = FactKey::pair(mind, crate::schema::HELD, store);
+        let believed: BTreeSet<Value> = view.read_all(key).into_iter().map(|f| f.value).collect();
+        for v in &now {
+            if afresh || !believed.contains(v) {
+                out.push(self.propose(ctx, key, Change::Add(*v), why));
+            }
+        }
+        for v in believed.difference(&now) {
+            out.push(self.propose(ctx, key, Change::Remove(*v), why));
+        }
+        now.iter()
+            .filter_map(|v| v.as_vec3())
+            .map(|[m, _, _]| EntityId::from_raw(m as u64))
+            .collect()
+    }
+
     fn perceive(
         &self,
         view: &dyn CommittedView,
@@ -375,6 +432,19 @@ impl Perception {
         let before = entities(view, FactKey::new(mind, IN_SIGHT));
         // Every material seen this step, in anything — each learned once (Amendment A-16).
         let mut materials: BTreeSet<EntityId> = BTreeSet::new();
+        let is_store = |e: EntityId| {
+            view.read(FactKey::new(e, crate::schema::RES_STORE))
+                .is_some()
+        };
+        // The store one stands in (Amendment A-50): what it holds is known by sight or by feel, as
+        // the ground underfoot is — afresh on arriving.
+        if let Some(Value::Entity(place)) =
+            here.filter(|p| matches!(p, Value::Entity(e) if is_store(*e)))
+        {
+            let arrived = value(view, FactKey::pair(mind, PLACE_OF, mind)) != here;
+            let held = self.know_held(view, ctx, out, mind, place, arrived, "felt");
+            materials.extend(held);
+        }
         for &seen in now.iter().filter(|e| **e != mind) {
             let place = value(view, FactKey::new(seen, PHYS_CONTAINED_IN));
             let key = FactKey::pair(mind, PLACE_OF, seen);
@@ -387,6 +457,11 @@ impl Perception {
                 None => {}
             }
             // How much a deposit holds, in whole units (Amendment A-15).
+            // And, at a node, what lies worked loose (Amendment A-49).
+            if let Some(loose) = int(view, FactKey::new(seen, crate::schema::RES_LOOSE)) {
+                let key = FactKey::pair(mind, crate::schema::LOOSE, seen);
+                self.mirror(view, ctx, out, key, Some(Value::Int(loose / 100)), "seen");
+            }
             if let Some(held) = int(view, FactKey::new(seen, RES_STOCK)) {
                 let units = Some(Value::Int(held / 100));
                 self.mirror(
@@ -397,6 +472,11 @@ impl Perception {
                     units,
                     "seen",
                 );
+            }
+            // What a store holds, afresh as it comes into sight (Amendment A-50).
+            if is_store(seen) && here != Some(Value::Entity(seen)) {
+                let came = !before.contains(&seen);
+                materials.extend(self.know_held(view, ctx, out, mind, seen, came, "seen"));
             }
             // How whole it is, and, for a place, whether it is walled (Amendment A-45).
             let whole = value(view, FactKey::new(seen, crate::schema::PHYS_INTEGRITY));
@@ -471,12 +551,28 @@ impl Perception {
                 );
             }
         }
+        // A store just picked from, out of sight, is known by feel (Amendment A-50).
+        if let Some(picked) = view.read(FactKey::new(mind, PHYS_PICKED)) {
+            if let (Value::Entity(store), true) =
+                (picked.value, view.tick() <= picked.provenance.tick + 2)
+            {
+                if is_store(store) && !now.contains(&store) && here != Some(picked.value) {
+                    materials.extend(self.know_held(view, ctx, out, mind, store, false, "felt"));
+                }
+            }
+        }
         for m in materials {
             // How hard it is (Amendment A-45).
             let hard = value(view, FactKey::new(m, crate::schema::PHYS_HARDNESS));
             if hard.is_some() {
                 let key = FactKey::pair(mind, crate::schema::HARDNESS, m);
                 self.mirror(view, ctx, out, key, hard, "seen");
+            }
+            // How good a tool it makes (Amendment A-49).
+            let quality = value(view, FactKey::new(m, crate::schema::PHYS_TOOL_QUALITY));
+            if quality.is_some() {
+                let key = FactKey::pair(mind, crate::schema::TOOL_QUALITY, m);
+                self.mirror(view, ctx, out, key, quality, "seen");
             }
             let fed = value(view, FactKey::new(m, PHYS_NUTRITION));
             if fed.is_some() {
@@ -490,18 +586,42 @@ impl Perception {
                 );
             }
         }
-        // What one picks from, one feels how much is left on, though too dark to see it: the
-        // step after the pick, and the step after its yield (Amendment A-18).
+        // What one picks from, digs, or works, one knows by feel, though too dark to see it: what
+        // it yields, where it is, how much is left in it, and, at a node, what lies worked loose
+        // (Amendments A-18, A-49) — for a pick, the steps after the pick and after its yield.
+        let mut felt: Vec<EntityId> = Vec::new();
         if let Some(picked) = view.read(FactKey::new(mind, PHYS_PICKED)) {
-            let fresh = view.tick() <= picked.provenance.tick + 1;
-            if let (Value::Entity(deposit), true) = (picked.value, fresh) {
-                // Seen, it is known already.
-                let held =
-                    int(view, FactKey::new(deposit, RES_STOCK)).filter(|_| !now.contains(&deposit));
-                if let Some(held) = held {
-                    let key = FactKey::pair(mind, STOCK, deposit);
-                    self.mirror(view, ctx, out, key, Some(Value::Int(held / 100)), "felt");
-                }
+            if let (Value::Entity(deposit), true) =
+                (picked.value, view.tick() <= picked.provenance.tick + 2)
+            {
+                felt.push(deposit);
+            }
+        }
+        if let Some(Value::Entity(node)) =
+            value(view, FactKey::new(mind, crate::schema::PHYS_WORKING_AT))
+        {
+            felt.push(node);
+        }
+        for deposit in felt {
+            // Seen, it is known already.
+            if now.contains(&deposit) {
+                continue;
+            }
+            if let Some(held) = int(view, FactKey::new(deposit, RES_STOCK)) {
+                let key = FactKey::pair(mind, STOCK, deposit);
+                self.mirror(view, ctx, out, key, Some(Value::Int(held / 100)), "felt");
+            }
+            if let Some(loose) = int(view, FactKey::new(deposit, crate::schema::RES_LOOSE)) {
+                let key = FactKey::pair(mind, crate::schema::LOOSE, deposit);
+                self.mirror(view, ctx, out, key, Some(Value::Int(loose / 100)), "felt");
+            }
+            if let Some(yields) = value(view, FactKey::new(deposit, RES_YIELD)) {
+                let key = FactKey::pair(mind, YIELDS, deposit);
+                self.mirror(view, ctx, out, key, Some(yields), "felt");
+            }
+            if let Some(place) = value(view, FactKey::new(deposit, PHYS_CONTAINED_IN)) {
+                let key = FactKey::pair(mind, PLACE_OF, deposit);
+                self.mirror(view, ctx, out, key, Some(place), "felt");
             }
         }
         // Lost sight of: stamp the belief with the last moment it was seen — then leave it be.

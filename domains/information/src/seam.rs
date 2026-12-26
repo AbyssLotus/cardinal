@@ -12,8 +12,8 @@
 //! seam. What others believe of them stays theirs.
 
 use crate::schema::{
-    FELT_FATIGUE, FELT_HUNGER, LEADS_TO, NUTRITION, OPEN, OWNER, PHYS_CONTAINED_IN, PHYS_LEADS_TO,
-    PHYS_NUTRITION, PHYS_PORTAL_OPEN, PLACE_OF, RES_STOCK, STOCK, YIELDS,
+    FELT_FATIGUE, FELT_HUNGER, HELD, LEADS_TO, NUTRITION, OPEN, OWNER, PHYS_CONTAINED_IN,
+    PHYS_LEADS_TO, PHYS_NUTRITION, PHYS_PORTAL_OPEN, PLACE_OF, RES_HELD,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -40,7 +40,7 @@ pub const PHYS_HAS_PORTAL: FactType = FactType::new("physical.space.has_portal")
 pub const PANTRY: FactType = FactType::new("society.household.pantry");
 /// How many meals a household's larder holds, on its home — **Society's**.
 pub const LARDER: FactType = FactType::new("society.household.larder");
-/// One whole unit of a deposit's stock, in its hundredths — **Resources'**.
+/// One whole unit of what a store holds, in its hundredths — **Resources'**.
 const UNIT: i64 = 100;
 
 const SEAM_READS: &[FactType] = &[
@@ -57,7 +57,7 @@ const SEAM_READS: &[FactType] = &[
     PHYS_NUTRITION,
     PANTRY,
     LARDER,
-    RES_STOCK,
+    RES_HELD,
 ];
 const SEAM_WRITES: &[FactType] = &[
     PLACE_OF,
@@ -65,8 +65,7 @@ const SEAM_WRITES: &[FactType] = &[
     OPEN,
     FELT_HUNGER,
     FELT_FATIGUE,
-    YIELDS,
-    STOCK,
+    HELD,
     NUTRITION,
     OWNER,
 ];
@@ -150,12 +149,13 @@ impl Seam {
             known.insert(FactKey::pair(me, LEADS_TO, o), Value::Entity(to));
             known.insert(FactKey::pair(me, OPEN, o), Value::Bool(open));
         }
-        // The household's pantry: in the scene its stock, at the city tier the larder it will be.
+        // The household's pantry: in the scene the meals it holds, at the city tier the larder it
+        // will be (Amendment A-50).
         let home = entity(view, FactKey::new(me, RESIDENT_HOME));
         let pantry = home.and_then(|h| entity(view, FactKey::new(h, PANTRY)).map(|p| (h, p)));
         if let (Some((home, pantry)), Some(meal)) = (pantry, self.meal_material) {
-            let meals = match view.read(FactKey::new(pantry, RES_STOCK)) {
-                Some(stock) => stock.value.as_int().unwrap_or(0) / UNIT,
+            let meals = match view.read(FactKey::pair(pantry, RES_HELD, meal)) {
+                Some(held) => held.value.as_int().unwrap_or(0) / UNIT,
                 None => view
                     .read(FactKey::new(home, LARDER))
                     .and_then(|f| f.value.as_int())
@@ -163,8 +163,10 @@ impl Seam {
             };
             known.insert(FactKey::pair(me, PLACE_OF, pantry), Value::Entity(home));
             known.insert(FactKey::pair(me, OWNER, pantry), Value::Entity(home));
-            known.insert(FactKey::pair(me, YIELDS, pantry), Value::Entity(meal));
-            known.insert(FactKey::pair(me, STOCK, pantry), Value::Int(meals));
+            if meals > 0 {
+                let held = Value::Vec3([meal.raw() as i64, meals, 0]);
+                known.insert(FactKey::pair(me, HELD, pantry), held);
+            }
             if let Some(fed) = view.read(FactKey::new(meal, PHYS_NUTRITION)) {
                 known.insert(FactKey::pair(me, NUTRITION, meal), fed.value);
             }
@@ -213,11 +215,17 @@ impl System for Seam {
                 continue;
             };
             for (key, value) in self.knowledge(view, who, here) {
+                // What a store holds is a set (Amendment A-50).
+                let change = if key.fact_type == HELD {
+                    Change::Add(value)
+                } else {
+                    Change::Set(value)
+                };
                 out.push(Proposal::new(
                     self.id(),
                     key,
                     ctx.basis_tick(),
-                    Change::Set(value),
+                    change,
                     Cause::new("crossed"),
                 ));
             }

@@ -13,9 +13,7 @@ use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
-use packages::model::{
-    BodySpec, ContainmentSpec, DepositSpec, JobSpec, JobWork, MadeOfSpec, PositionSpec,
-};
+use packages::model::{BodySpec, ContainmentSpec, JobSpec, JobWork, MadeOfSpec, PositionSpec};
 use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, INTEGRITY, MADE_OF};
 use reference::id::*;
@@ -34,20 +32,23 @@ const TIMBER: u64 = 700;
 const FARMER: u64 = 2060;
 const BAKER: u64 = 2063;
 
-/// What lies in `place` that is made of `material`.
+/// What lies in `place` that is made of `material` — and, if it is a store room, what it holds of
+/// that material (Amendment A-50).
 fn lying_in(city: &City, place: u64, material: u64) -> usize {
     let s = city.store();
-    s.entities_with(CONTAINED_IN)
-        .into_iter()
-        .filter(|t| {
-            s.read(FactKey::new(*t, CONTAINED_IN)).map(|f| f.value) == Some(Value::Entity(e(place)))
-        })
-        .filter(|t| {
-            s.read_all(FactKey::new(*t, MADE_OF))
-                .iter()
-                .any(|m| m.value == Value::Entity(e(material)))
-        })
-        .count()
+    city.held(place, material) as usize
+        + s.entities_with(CONTAINED_IN)
+            .into_iter()
+            .filter(|t| {
+                s.read(FactKey::new(*t, CONTAINED_IN)).map(|f| f.value)
+                    == Some(Value::Entity(e(place)))
+            })
+            .filter(|t| {
+                s.read_all(FactKey::new(*t, MADE_OF))
+                    .iter()
+                    .any(|m| m.value == Value::Entity(e(material)))
+            })
+            .count()
 }
 
 /// How many things `maker` made in what has been chronicled since `from`.
@@ -253,15 +254,7 @@ fn carol_mends_her_crate_with_logs_from_the_woodpile() {
         object_id: pile,
         material_id: TIMBER,
     });
-    pkg.deposits.push(DepositSpec {
-        id: pile,
-        made_of: TIMBER,
-        size: [50, 8, 8],
-        per_day: 0,
-        cap: 20,
-        stock: 20,
-        ..Default::default()
-    });
+    pkg.stores.push((pile, vec![(TIMBER, 20)]));
     tell(&mut pkg, CAROL, &[CRATE, HAMMER, pile]);
     let mut city = City::from(pkg);
     city.attach(Box::new(Knock));
@@ -274,7 +267,7 @@ fn carol_mends_her_crate_with_logs_from_the_woodpile() {
         }
     }
     assert!(mended_at.is_some(), "the crate is whole again");
-    let logs = 20 - city.int(pile, resources::schema::STOCK).unwrap_or(0) / resources::schema::UNIT;
+    let logs = 20 - city.held(pile, TIMBER);
     assert!(logs >= 2, "{logs} logs went to it");
 }
 
@@ -372,9 +365,9 @@ fn the_harbour_eats_fish() {
     // The ship's stores and the fish barrel are bare. The guard fishes off the quay; the Heron's
     // crew haul their nets. Over two days each eats fish, and none goes hungry.
     let mut pkg = with_tick_seconds(600);
-    for d in &mut pkg.deposits {
-        if d.id == 3106 || d.id == 3107 {
-            d.stock = 0;
+    for (store, held) in &mut pkg.stores {
+        if *store == 3106 || *store == 3107 {
+            held.clear();
         }
     }
     let mut city = City::from(pkg);

@@ -55,6 +55,7 @@ fn village(n: u64) -> WorldPackage {
             entity_id: id,
             flags: vec![Flag::Solid],
         });
+        // A personal node, as Ashford's apple tree is (Amendments A-49, A-50).
         pkg.deposits.push(DepositSpec {
             id,
             made_of: APPLE,
@@ -62,6 +63,8 @@ fn village(n: u64) -> WorldPackage {
             per_day: 20,
             cap: 30,
             stock: 10,
+            rate: Some(120),
+            slots: Some(2),
             ..Default::default()
         });
     }

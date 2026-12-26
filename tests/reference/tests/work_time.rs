@@ -1,7 +1,7 @@
-//! Work that keeps time (Amendment A-48): a go of work lasts five seconds, and a tick of work is
-//! as many goes as fit — so a minute's picking brings the same apples, and ten minutes at the seam
-//! the same ore, at any tick length. The hands hold no more than the body can carry, all it holds
-//! counted together; full, they are refused. A load is set down in one go.
+//! Work that keeps time (Amendments A-48, A-49): a node is worked at its rate for as long as one
+//! works it — so an hour at the tree works the same apples, and an hour at the seam the same ore,
+//! at any tick length. The hands hold no more than the body can carry, all it holds counted
+//! together; full, they are refused. A load is set down in one go.
 
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
@@ -11,12 +11,11 @@ use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, MADE_OF};
 use reference::id::*;
 use reference::{e, with_tick_seconds, without_minds, City};
-use resources::schema::{STOCK, UNIT};
+use resources::schema::{LOOSE, STOCK, UNIT};
 
 const GALLERY: u64 = 401;
 const IRON_SEAM: u64 = 3120;
 const IRON_ORE: u64 = 715;
-const APPLE: u64 = 704;
 
 /// Ashford without minds, in steady weather, at ticks of `seconds`.
 fn ashford(seconds: u64) -> WorldPackage {
@@ -68,68 +67,76 @@ fn holding(city: &City, who: u64, material: u64) -> Vec<u64> {
         .collect()
 }
 
-/// `who` works `deposit` for `seconds`, a tick's work at a time, asking for as much as comes —
-/// each tick's work seen to before the next, as a mind does (Amendment A-48).
-fn work_for(city: &mut City, who: u64, deposit: u64, seconds: u64, tick_seconds: u64) {
-    for _ in 0..seconds / tick_seconds {
-        city.pick_up_to(who, deposit, 1_000);
+/// `who` works `node` for `seconds`, then stops (Amendment A-49).
+fn work_for(city: &mut City, who: u64, node: u64, seconds: u64, tick_seconds: u64) {
+    city.work(who, node);
+    city.run(seconds / tick_seconds);
+    city.stop_work(who);
+    city.run(3);
+}
+
+fn loose(city: &City, node: u64) -> i64 {
+    city.int(node, LOOSE).unwrap_or(0) / UNIT
+}
+
+/// `who` takes from the pile at `node` until no more come, a tick's handfuls at a time.
+fn take_all(city: &mut City, who: u64, node: u64) {
+    for _ in 0..20 {
+        city.pick_up_to(who, node, 1_000);
         city.run(4);
     }
 }
 
 #[test]
-fn a_minutes_picking_is_a_minute_at_any_tick_length() {
-    // Carol at the apple tree, laden with thirty: a minute's picking is twelve handfuls, at
-    // five-second ticks or at one-minute ticks.
+fn an_hour_at_the_tree_is_an_hour_at_any_tick_length() {
+    // Carol at an apple tree laden with a hundred, by hand: an hour's picking works sixty apples
+    // loose — a hand being half a good tool — at five-second ticks or at one-minute ticks.
     let apples = |tick_seconds: u64| {
         let mut pkg = ashford(tick_seconds);
-        pkg.deposits
-            .iter_mut()
-            .find(|d| d.id == TREE)
-            .unwrap()
-            .stock = 30;
-        stand(&mut pkg, CAROL, YARD, [0, 400], false);
-        let tree = pkg.positions.iter().find(|p| p.entity_id == TREE).unwrap();
-        let at = [tree.x, tree.y - 80];
+        let tree = pkg.deposits.iter_mut().find(|d| d.id == TREE).unwrap();
+        tree.stock = 100;
+        tree.cap = 100;
+        let at = pkg.positions.iter().find(|p| p.entity_id == TREE).unwrap();
+        let at = [at.x, at.y - 80];
         stand(&mut pkg, CAROL, YARD, at, false);
         let mut city = City::from(pkg);
-        work_for(&mut city, CAROL, TREE, 60, tick_seconds);
-        holding(&city, CAROL, APPLE).len()
+        work_for(&mut city, CAROL, TREE, 3_600, tick_seconds);
+        loose(&city, TREE)
     };
-    assert_eq!(apples(60), 12);
-    assert_eq!(apples(5), 12);
+    let (minute, fine) = (apples(60), apples(5));
+    assert_eq!(minute, 60);
+    assert!((minute - fine).abs() <= 1, "{minute} against {fine}");
 }
 
 #[test]
-fn ten_minutes_at_the_seam_are_ten_minutes_at_any_tick_length() {
-    // Carol with the hammer: what ten minutes at the iron seam bring away is the same at
-    // one-minute and ten-minute ticks — as much as her hands can hold, either way.
+fn an_hour_at_the_seam_is_an_hour_at_any_tick_length() {
+    // Carol with the hammer: an hour at the iron seam works twelve lumps, at one-minute and at
+    // ten-minute ticks.
     let ore = |tick_seconds: u64| {
         let mut pkg = ashford(tick_seconds);
         stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
         let mut city = City::from(pkg);
-        work_for(&mut city, CAROL, IRON_SEAM, 600, tick_seconds);
+        work_for(&mut city, CAROL, IRON_SEAM, 3_600, tick_seconds);
         (
-            holding(&city, CAROL, IRON_ORE).len(),
+            loose(&city, IRON_SEAM),
             2_000 - city.int(IRON_SEAM, STOCK).unwrap_or(0) / UNIT,
         )
     };
-    let (minute, taken) = ore(60);
-    assert!(minute >= 1, "ore at minute ticks");
-    assert_eq!(ore(600), (minute, taken), "the same at ten-minute ticks");
+    assert_eq!(ore(60), (12, 12));
+    assert_eq!(ore(600), (12, 12), "the same at ten-minute ticks");
 }
 
 #[test]
 fn the_hands_hold_so_much_and_full_are_refused() {
-    // Lumps of ore are three and a half kilos; with the hammer, six fit in a 25-kilo carry. An
-    // hour at the seam brings six, and then the hands are full: refused.
+    // Lumps of ore are three and a half kilos; with the hammer, six fit in a 25-kilo carry. Of
+    // the twelve an hour works loose, she takes six, and then her hands are full: refused.
     let mut pkg = ashford(60);
     stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
     let mut city = City::from(pkg);
     work_for(&mut city, CAROL, IRON_SEAM, 3_600, 60);
+    take_all(&mut city, CAROL, IRON_SEAM);
     assert_eq!(holding(&city, CAROL, IRON_ORE).len(), 6);
-    city.pick_up_to(CAROL, IRON_SEAM, 1_000);
-    city.run(3);
+    assert_eq!(loose(&city, IRON_SEAM), 6, "six left on the pile");
     assert_eq!(city.refused(CAROL), Some(CAROL), "her hands are full");
 }
 
@@ -140,6 +147,7 @@ fn a_load_is_set_down_in_one_go() {
     stand(&mut pkg, CAROL, GALLERY, [300, 80], true);
     let mut city = City::from(pkg);
     work_for(&mut city, CAROL, IRON_SEAM, 3_600, 60);
+    take_all(&mut city, CAROL, IRON_SEAM);
     let load = holding(&city, CAROL, IRON_ORE);
     assert_eq!(load.len(), 6);
     for lump in &load {

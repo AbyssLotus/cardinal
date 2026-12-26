@@ -289,6 +289,23 @@ fn a_round_trip_through_the_scene_changes_nothing() {
 }
 
 /// The Lanes' homes and their pantries (Amendment A-26).
+/// What a household's meal is made of (Amendment A-26): a pantry holds meals (Amendment A-50).
+const MEAL: u64 = 711;
+
+/// How many meals `pantry` holds, and how many were delivered to it and not yet taken in.
+fn meals_in(city: &City, pantry: u64) -> (i64, i64) {
+    let pair = |fact| {
+        city.store()
+            .read(kernel::fact::FactKey::pair(e(pantry), fact, e(MEAL)))
+            .and_then(|f| f.value.as_int())
+            .unwrap_or(0)
+    };
+    (
+        pair(resources::schema::HELD) / 100,
+        pair(resources::schema::RESTOCK),
+    )
+}
+
 const PANTRIES: [(u64, u64); 6] = [
     (151, 1511),
     (152, 1512),
@@ -317,7 +334,8 @@ fn a_larder_in_the_scene_is_a_pantry_its_household_eats_from() {
             city.read(pantry, physical::schema::CONTAINED_IN),
             Some(Value::Entity(e(home)))
         );
-        assert_eq!(city.int(pantry, resources::schema::STOCK), Some(n * 100));
+        assert_eq!(city.held(pantry, MEAL), n);
+        assert!(city.read(pantry, resources::schema::STORE).is_some());
     }
     // Its household knows it: where it is, whose, and what it holds.
     for who in RESIDENTS {
@@ -373,14 +391,15 @@ fn a_larder_in_the_scene_is_a_pantry_its_household_eats_from() {
                 city.read(p, society::schema::PANTRY_LEAVING).is_some(),
                 "{p}"
             );
-            city.int(p, resources::schema::STOCK).unwrap() / 100
-                + city.int(p, resources::schema::RESTOCK).unwrap_or(0)
+            let (held, delivered) = meals_in(&city, p);
+            held + delivered
         })
         .collect();
     city.run(1);
     for (i, &(home, pantry)) in PANTRIES.iter().enumerate() {
+        assert_eq!(meals_in(&city, pantry), (0, 0), "{pantry}");
         assert!(
-            city.read(pantry, resources::schema::STOCK).is_none(),
+            city.read(pantry, resources::schema::STORE).is_none(),
             "{pantry}"
         );
         assert!(city.read(pantry, physical::schema::CONTAINED_IN).is_none());

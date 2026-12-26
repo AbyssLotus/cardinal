@@ -416,7 +416,7 @@ fn the_cold_gets_erin_up_and_indoors() {
         region_at(p, VALE, 800);
         p.fatigue.push((ERIN, 9_500));
     });
-    let rests = sleeps(&mut city, ERIN, 8 * HOUR);
+    let rests = sleeps(&mut city, ERIN, 5 * HOUR);
     let (_, true, _) = rests[0] else {
         panic!("{rests:?}")
     };
@@ -424,10 +424,16 @@ fn the_cold_gets_erin_up_and_indoors() {
         panic!("{rests:?}")
     };
     assert_eq!(*why, Cause::new("called_away"));
-    assert!(up < 6 * HOUR, "the cold woke her at hour {}", up / HOUR);
-    // Indoors: the kitchen, or the bedroom above it if the open front door has let the kitchen
-    // go cold (Amendment A-37).
-    assert!([KITCHEN, BEDROOM].contains(&city.room_of(ERIN)));
+    assert!(up < 5 * HOUR, "the cold woke her at hour {}", up / HOUR);
+    // Indoors within the hour: the kitchen, or the bedroom above it if the open front door has
+    // let the kitchen go cold (Amendment A-37). (By breakfast she may be out at the tree: hunger
+    // is felt from 15%, Amendment A-52.)
+    let mut went_in = false;
+    for _ in 0..HOUR {
+        city.run(1);
+        went_in |= [KITCHEN, BEDROOM].contains(&city.room_of(ERIN));
+    }
+    assert!(went_in, "she went in");
 }
 
 #[test]

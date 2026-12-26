@@ -384,6 +384,10 @@ pub const MATERIAL_DENSITY: FactType = FactType::new("physical.material.density"
 /// material cannot support the required stress").
 pub const MATERIAL_HARDNESS: FactType = FactType::new("physical.material.hardness");
 
+/// How good a tool made of a material is, in hundredths (Amendment A-49): a worker with a tool of
+/// quality 100 works a node at its rate. Absent, the material is no tool.
+pub const MATERIAL_TOOL_QUALITY: FactType = FactType::new("physical.material.tool_quality");
+
 /// A material's specific heat capacity, in joules per kilogram-kelvin (Vol. III Ch. 1 §1.9).
 /// How much energy it takes to change the material's temperature — its thermal inertia. Read
 /// by environmental simulation; a high-capacity mass resists the diurnal swing.
@@ -524,9 +528,21 @@ pub const ACT_PICK: FactType = FactType::new("physical.act.pick");
 /// judge (Appendix A, Ruling 16).
 pub const PICKED: FactType = FactType::new("physical.body.picked");
 
-/// How hard a body's last go at a deposit was, as a blow's strength (Amendment A-41): reported
-/// with [`PICKED`], for Resources to put toward the deposit's next unit.
-pub const PICK_EFFORT: FactType = FactType::new("physical.body.pick_effort");
+/// A decider's intent that a body work a node (Amendment A-49): an entity reference that stands,
+/// tick after tick, until the decider clears it or Physical Reality refuses it — out of reach, or
+/// with no tool fit for what the node yields.
+pub const ACT_WORK: FactType = FactType::new("physical.act.work");
+
+/// The node a body is working (Amendment A-49), while it is: for Resources to count.
+pub const WORKING_AT: FactType = FactType::new("physical.body.working_at");
+
+/// The quality of the tool a body works its node with, in hundredths (Amendment A-49): a bare
+/// hand's, or its best tool's fit for the work.
+pub const WORK_QUALITY: FactType = FactType::new("physical.body.work_quality");
+
+/// A node's rate — **Resources'** fact, read by id (Amendment A-49): that a deposit is a node, to
+/// be worked.
+pub const RESOURCE_RATE: FactType = FactType::new("resources.rate");
 
 /// How many goes of work a body's last report at a deposit covers (Amendment A-48): a go lasts
 /// the world's `go_seconds`, and a tick holds as many as fit. Reported with [`PICKED`].
@@ -551,6 +567,40 @@ pub const YIELD_MADE_OF: FactType = FactType::new("resources.yield.made_of");
 /// How many hundredths of a unit a deposit holds — **Resources'** fact, read by id (Amendment
 /// A-42): a pit dug bare is passed over for a new one.
 pub const RESOURCE_STOCK: FactType = FactType::new("resources.stock");
+
+/// A decider's intent that a body's pick at a store take a material (Amendment A-50): an entity
+/// reference, lasting the go it was asked with. Absent, the first the store holds.
+pub const ACT_PICK_OF: FactType = FactType::new("physical.act.pick_of");
+
+/// The material a body's last pick at a store took (Amendment A-50): reported with [`PICKED`],
+/// for Resources to judge.
+pub const PICK_OF: FactType = FactType::new("physical.body.pick_of");
+
+/// A decider's intent that what a body puts down this tick go into a store thing within its
+/// reach — a bin, a crate (Amendment A-50): an entity reference, lasting the tick it was asked
+/// in. Absent, things are put down where the body stands.
+pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
+
+/// That a place or a thing is a store — **Resources'** fact, read by id (Amendment A-50): a unit
+/// put down in it goes into what it holds.
+pub const RESOURCE_STORE: FactType = FactType::new("resources.store");
+
+/// How much of a material a store holds — **Resources'** fact about the pair (store, material),
+/// read by id (Amendment A-50).
+pub const RESOURCE_HELD: FactType = FactType::new("resources.held");
+
+/// The size of a unit of a material kept in stores — **Resources'** fact, read by id (Amendment
+/// A-50): what is put into a store must be that size, and what comes out of it is.
+pub const RESOURCE_UNIT: FactType = FactType::new("resources.unit");
+
+/// Units of a material delivered to a store — **Resources'** intent about the pair (store,
+/// material), open to anyone (Amendments A-26, A-50): what Physical Reality proposes for each
+/// unit put into a store.
+pub const RESOURCE_RESTOCK: FactType = FactType::new("resources.act.restock");
+
+/// Who owns a thing — **Economy's** fact, read by id (Amendment A-19): what is someone's is put
+/// down as itself, never into a store (Amendment A-50).
+pub const OWNER: FactType = FactType::new("economy.owner");
 
 /// What a place's ground is made of (Amendment A-42): a material. World data, inherited down
 /// the nesting, as climate is: a quarry on the Hill is cut from the Hill's granite.

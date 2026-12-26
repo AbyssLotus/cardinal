@@ -2041,3 +2041,326 @@ not cross back to the city tier, since carrying things across the seam is not bu
 to see each go's yield.
 
 **Rationale.** `docs/audits/two-towns.md`, T1.
+
+## A-49 — Nodes: work as a rate (2026-10)
+
+**Edits:**
+- Vol. III Ch. 3 (deposits: nodes and stores; yield as a rate)
+- Vol. III Ch. 1 §1.9 (acts: working a node; digging; tool quality)
+- Vol. II Ch. 5 (minds: working a node before taking from it)
+- Appendix B (Ashford: rates, room, tool qualities)
+
+**Change.** The user's proposal: a deposit is a building where every person with a tool inside
+makes P × (x × t) resources, P the people, x the base amount, t the quality of their tool.
+- **Nodes and stores.** A deposit that declares a rate (`rate:`, units an hour) is a node: work
+  turns its stock into something to take. One that does not is a store: what it holds is taken as
+  it is, by hand.
+  - Nodes: an ore seam, a quarry pit, a stand of timber, a wheat field, an apple tree.
+  - Stores: a larder, a flour bin, a pantry.
+  - A node is personal or industrial only by its size and its room for workers (`slots:`): a
+    lone tree has room for two pickers, a seam for four.
+- **Working a node** (`physical.act.work`). A decider sets a body to work a node, once. The
+  intent stands until cleared, or until Physical refuses it:
+  - out of reach (or not in it, for a node that is a place);
+  - with no hand or tool fit for what the node yields.
+
+  While it stands, Physical reports the node the body works (`physical.body.working_at`) and the
+  quality of what it works with (`physical.body.work_quality`), written when they change.
+- **Tool quality** (`tool:`, a material's property, in hundredths). A tool works a node at its
+  quality, if it is no softer than the stuff (A-41). A bare hand works soft stuff at the world's
+  `hand_tool_quality`. A thing of a material that is no tool does not work at all.
+  - Ashford: iron 100, copper 70, granite 40, timber 30, glass 20; a hand 50.
+- **The rate.** Every tick, each node's workers, up to its slots (the lower ids first), each
+  work x × t for the tick's length, dithered. That many hundredths of a unit leave its stock and
+  lie worked loose at the node (`resources.loose`), a quantity, as much as the stock holds. With
+  equal tools it is P × x.
+- **Taking.** Taking from a node takes from its loose pile, by hand, a handful a go (A-48), with
+  no work and no tool. Taking from a store takes from its stock.
+- **Digging only breaks ground** (A-42). The pit it opens is a node, at the quarry's rate (now
+  `units an hour`, in place of the work each unit took), with room for two.
+- **Wear by the hour** (A-46). A tool loses `tool_wear` an hour of work on stuff as hard as
+  itself, less in proportion for softer stuff. Ashford: 2% an hour, so iron on ore lasts some 75
+  hours. (Per go, a tool worked without pause wore out in forty minutes.)
+- **Minds.**
+  - A mind knows a deposit for a node by believing its loose pile (`info.belief.loose`), seen or
+    felt.
+  - Getting from a node with too little loose to take, and more in it, it works it — one
+    decision — and stays until enough lies loose, then stops and takes it.
+  - It fetches a tool first for a node whose stuff is hard. It needs none to take from a store
+    or a pile.
+  - It believes how good a tool a material makes (`info.belief.tool_quality`), and takes up only
+    what is a tool at all.
+- **Superseded:** A-41's blow-by-blow effort — strength, a tool's weight, grade, difficulty, and
+  the work toward each unit — for taking from deposits. Strength still lands blows (A-27).
+
+**In Ashford** (restated: `extract.rs`, `quarry.rs`, `chains.rs`, `wear.rs`, `work_time.rs`,
+`things.rs`, `making.rs`):
+- An hour with the hammer works twelve lumps of ore loose; a granite chisel, four; the two
+  together, sixteen; with room for only one at the seam, twelve.
+- Ore is too hard for a hand: work is refused.
+- An hour at the seam works the same at one-minute and ten-minute ticks. An hour at the apple
+  tree by hand works sixty apples at one-minute ticks, and within one of that at five-second
+  ticks.
+- Digging at the mine mouth breaks ground; an hour works six blocks from the pit. Clay comes by
+  hand, a spadeful every two minutes.
+- An hour of work wears the hammer about 1.33% on ore and 0.67% on timber.
+
+**Rationale.** `docs/audits/nodes.md`.
+
+## A-50 — Store rooms: what is kept, by the unit (2026-10)
+
+**Edits:**
+- Vol. III Ch. 3 (stores: quantities of many materials; units; deposits are nodes)
+- Vol. III Ch. 1 §1.9 (acts: putting into a store; taking from one by material)
+- Vol. II Ch. 4 (perception: what a store holds)
+- Vol. II Ch. 5 (minds: stores as sources, food, and tools; the job's store counted)
+- Vol. III Ch. 5 (households: a pantry is a store of meals)
+- Appendix B (Ashford: units, store rooms, store things)
+
+**Change.** The user's N2 (`docs/audits/nodes.md`): a store holds quantities of any number of
+things; putting what one carries in makes it part of the quantity; taking out makes a handful
+into items in hand again; anyone in the store room can take; a store's owner is who it belongs to.
+- **Stores** (Resources). A place (a store room) or a thing (a bin, a crate, a barrel, a pantry)
+  declared a store (`resources.store`). It holds `resources.held` (store, material), in hundredths
+  of a unit, of as many materials as are put in it.
+- **Units** (`[units]`, `resources.unit` on a material). The size of one of what a store keeps: a
+  log, a loaf, a scoop of flour. A thing is a unit of its material when it is:
+  - made of that material and nothing else, and that size;
+  - whole, not broken, not burning, holding nothing;
+  - no one's own.
+- **Putting in** (Physical). A unit set down in a store room, or into a store thing within reach
+  (`physical.act.drop_into`), leaves the world in that tick. Physical delivers it to the store:
+  `resources.act.restock` (store, material), +1, now a fact about the pair (A-26). The store takes
+  it in the next tick.
+  - Anything that is not a unit is set down as a thing, where the body stands.
+  - Asked to put into what is no store, or out of reach, nothing is put down; the act is refused,
+    naming it.
+- **Taking out** (Physical, Resources). A pick at a store names the material
+  (`physical.act.pick_of`), or takes the first the store holds a whole unit of. It is made in the
+  store room, or within reach of the store thing.
+  - Physical reports it (`physical.body.pick_of`) with the goes and the room, by the material's
+    unit.
+  - Resources brings as many units into the hand as the goes, the room, and the store allow (A-48),
+    each a new thing of that material, a unit in size.
+  - A store with no whole unit of what was asked refuses.
+- **Anyone may take.** Reach is all a pick needs. A store's owner is who it belongs to (A-19), and
+  minds leave another's store alone, as they leave another's things. A store one's job names
+  (`from:` or `to:`) is never another's to that mind.
+- **Deposits are nodes.** Every deposit declares a rate (A-49). What was a rate-less deposit, taken
+  as it is, is a store, declared under `[stores]`.
+- **Pantries** (A-26) are stores of meals. A meal is a unit of the meal material, so
+  `[rules.residents] meal_size` is gone. The seam marks the pantry a store and sets what it holds;
+  the rhythm counts back what it holds of meals, and any meals delivered and not yet taken in.
+  Residents crossing in know what their pantry holds.
+- **Seeing a store** (Information). A mind knows what a store holds, `info.belief.held` (mind,
+  store), a set of `[material, whole units, 0]`, when:
+  - it stands in the store room, by sight or by feel, as it knows the ground underfoot;
+  - the store thing is in view;
+  - it has just picked from the store.
+
+  The belief is written afresh on arriving or on the store coming into sight. What was delivered
+  and not yet taken in counts, so a hauler sees its load in the store the tick it leaves the hand.
+  The materials held are learned as seen: what they feed, how hard they are, how good a tool.
+- **Minds.**
+  - The job's store counts what the mind believes it holds of the goods, trusted by age, beside
+    things believed lying in it.
+  - A store believed to hold a material is a source of it, beside nodes and pieces; taking from it
+    is a pick naming the material, by hand.
+  - Hungry, a store believed to hold food is a choice, scored by the most filling food in it.
+    Craving, a store believed to hold the substance is.
+  - A store believed to hold a tool material hard enough is where to fetch a tool.
+  - Arrived in a store room come to eat from, a mind eats from it; the arrival is not the goal.
+  - A store given up on is tried again once the mind sees what it holds change.
+- **Ashford.**
+  - Units: a log, an iron bar, a block of granite, an apple, a scoop of flour, a pie, a handful of
+    berries, a loaf, a smoked fish, a household's meal, a lump of each ore, a sheaf of wheat, a
+    copper bar, a lump of charcoal, a fresh fish.
+  - Store rooms, one for each trade's store: Alice's kitchen and cellar, the manor's hall, the mill,
+    the miners' cabin, and the woodpile.
+  - Store things, once rate-less deposits: the manor pantry, the cellar's crate, the rider's
+    provisions, the Heron's stores, the fish barrel, the farmhouse larder, the miller's loaves, and
+    the flour bin.
+  - A plank is timber but no log: set down in a store, it stays a plank.
+
+**In Ashford** (`tests/reference/tests/stores.rs`; restated: `jobs.rs`, `labour.rs`, `chains.rs`,
+`wear.rs`, `crossing.rs`):
+- Bob sets the apple at his feet down in the kitchen. It is no thing now; the kitchen holds one
+  apple, and Bob knows it does. Taken out again, it is an apple in his hand, an apple's size.
+- The kitchen holds an apple and a scoop of flour at once. A scoop from the flour bin goes back
+  into the bin, not onto the kitchen floor.
+- Into a bin out of reach, nothing is put down; asked for apples, the flour bin refuses.
+- In a yard made a store for the test, the bottle (glass, which no store keeps) lies where it is
+  set down. So does Bob's own apple in the kitchen.
+- Bob takes flour from Alice's bin: reach is all a pick needs.
+- Three apples carried in at once are three in the kitchen.
+- Carol keeps the kitchen in apples and Bob bakes pies into it. The trades keep the cabin, the
+  mill, the hall, and the woodpile; Carol mends her crate with logs taken from the woodpile.
+- The Lanes' pantries are stores of meals, eaten from and restocked in the scene, and counted
+  back into the larders exactly.
+- A week with nobody directed: nobody starves, pies are eaten every day, every trade is worked.
+
+**Not yet:**
+- Minds deliver only to store rooms; Physical can put into a store thing, but no job keeps one.
+- A store holds as much as is put in it: no capacity.
+- Taking from someone else's store is open to anyone, and minds never do it: robbery as a want
+  is to come.
+- Things other than meals in a pantry when it leaves the scene are not counted back.
+
+**Rationale.** `docs/audits/nodes.md`, N2.
+
+---
+
+## A-51 — Needs summed, and who weighs them how (2026-10)
+
+**Edits:**
+- Vol. I Ch. 4 §11 (cognition: pressures summed per action; the trace's parts)
+- Vol. II Ch. 5 (minds: motives, style, commitment, warmth that holds)
+- Vol. V Ch. 9 §9.3 (the reference mind's utility)
+- Appendix B (Ashford: the rule for commitment)
+
+**Change.** D2 of `docs/audits/needs-matrix.md`: the user's goal is people who act from many needs
+at once, weighed as each person weighs them.
+- **Needs, each stated once.** Each drive's level and its points are worked out in one place:
+  warmth, hunger, longing, craving, habit, work, curiosity, possessions, upkeep.
+- **Actions sum the needs they meet.** Each candidate action has a lead need, whose plan it
+  follows. It also scores every presence need — warmth, habit, longing — met where it goes.
+  - A choice to go somewhere is led by whichever presence need weighs most there.
+  - Of the candidates for one target, the best is kept.
+  - The way there is counted once.
+  - Staying put scores the presence needs met here: habit, as before, and longing, if the one
+    longed for is here.
+- **Going somewhere colder while cold counts against it**: `cold_cost_percent` of the warmth the
+  way back would be worth (the same cold times the same difference of air), as far ahead as the
+  mind looks — scaled by its foresight, a style dial. What pulls a mind out of the cold holds it
+  out until it has warmed enough to go back. Ashford: 75%.
+- **The trace keeps the parts.** `mind.goal.parts` holds every contributing need and its points,
+  `[reason, points, 0]`. `mind.goal.reason` is the lead; `mind.goal.score` the sum.
+- **Motives** (`[motives]`, `mind.motive`): dials from 0 to 100, ordinary 50, per mind. A need's
+  weight is the mean of the dials that weigh it, at 2% a point: ordinary weighs 100%.
+  - Appetite weighs hunger; comfort, warmth; romance, longing; curiosity, curiosity;
+    acquisitiveness, possessions; order, habit and upkeep; industry, work.
+  - Status, power, honor, idealism, kindness, compassion, vengeance, independence, sociability,
+    and caution are kept for the needs to come.
+- **Style** (`[style]`, `mind.style`): dials from 0 to 100, ordinary 50. Persistence sets the
+  commitment: a rival must beat the action in hand by the world's switch margin and by
+  `commitment_percent` of the action's own score, scaled by persistence. Foresight, candour,
+  and boldness are kept for the phases that use them.
+- **Upkeep scales with damage.** Mending is worth half `repair_value` at the least damage worth
+  mending, rising to all of it at twice that. Once begun, it is worth at least half until whole.
+- **Work stays flat** until purpose (D3) and security (D5) rebuild what it is worth.
+
+**Found along the way:**
+- **Warming up until warm kept people warming all day.** The first rule held a mind in the warm
+  place it came to until its body was a degree past the cold line. Ashford's spring leaves bodies
+  just below the line all day, so Carol stayed in the kitchen and Jory on the Hill from dawn to
+  dusk. Dropped.
+- **Commitment alone does not stop the miner's flip.** Arriving somewhere warmer ends the goal, so
+  the next choice has nothing to hold. What stops it is the cost of going back into the cold.
+- **At the full warmth, the cold cost a day's work.** Kit, chilled in the wood, warmed in the
+  cabin from eight till two: Ashford's bodies warm a quarter of a degree an hour, so he went back
+  only near the comfort line, and his charcoal reached the forge after the smith's hours. Cold
+  to be felt later now counts for less than cold felt now. Below about 55% the miner turns again.
+- **The cost of the cold delays the start of work.** Chilled from the night, Carol stays in the
+  warm kitchen until she has warmed enough to go out to the orchard, mid-morning, not at dawn;
+  Jory, in an 11 °C gallery, waits in the cabin until midday. Both still work every day.
+
+**In Ashford** (`tests/reference/tests/motives.rs`):
+- Finn, chilled and hungry on the doorstep, with apples on the tree beside him and apples in the
+  warm kitchen: he goes to the kitchen. Hunger leads; warmth is part of it.
+- With his comfort at nothing, he eats at the tree.
+- Carol fills the kitchen's apples on an ordinary morning; with no industry, she never works.
+- Jory at the seam in an 11 °C gallery makes at most twenty choices in a ten-hour day, not
+  fifteen an hour, and works the seam.
+- Mending Carol's crate is worth 168 at 6% off, and 280 half smashed.
+
+**Rationale.** `docs/audits/needs-matrix.md`, D2.
+
+---
+
+## A-52 — Needs that build: warmth and hunger by doubling (2026-10)
+
+**Edits:**
+- Vol. II Ch. 5 (minds: urgency curves; what eating is worth; what keeps a sleeper down)
+- Appendix B (Ashford: the curves, and the line where hunger is first felt)
+
+**Change.** The user, looking at a day of needs: warmth "should increase exponentially as they get
+further from their preferred temp instead of linearly … to provide some grace period while making
+them urgently want warmth after a while"; and "agents are starving themselves and only eating at
+8:00 at night". Both came from straight lines drawn from a hard threshold.
+- **Urgency doubles** (`docs/audits/needs-matrix.md` §2: each need has an urgency curve). A need's
+  urgency is `points × (2^(distance ÷ doubling) − 1)`: nothing at the line, `points` one doubling
+  past it, twice that again at two.
+  - **Warmth**: the distance below the cold line, doubling every `warmth_doubling_centi_c`, at
+    `warmth_urgency` points one doubling below. A place remembered warmer is worth this urgency
+    times how much warmer, as before; so is the cold one would walk into (A-51).
+  - **Hunger and fatigue**: the level, doubling every `urgency_doubling`, at `urgency_points` one
+    doubling up.
+- **Hunger is felt from a lower line.** `hungry_above` is where a mind first thinks of food.
+- **A body keeps what it eats past its hunger** (Living): a meal lowers hunger past not hungry,
+  as far as `satiety_reserve`, and that much more hunger must come before the body is hungry
+  again. Read as hunger, it is nothing. Only what is eaten past the reserve is lost.
+- **A meal is worth what it relieves**: from a source, as many things as the hunger takes (one at
+  least, as many as there are), worth the urgency of the hunger now less that of the hunger left,
+  less what any part lost past the reserve would relieve later. A handful of berries when
+  peckish, a patch of them when ravenous; a whole pie only when it would not go to waste. Of
+  foods in a store that would do equal good, the more filling (A-18).
+- **A tree seen bare is looked at again.** A tree or patch last seen bare is worth going to see,
+  as far as that sighting has faded (A-9's trust by age): it may have grown since. Seeing what it
+  bears is news, so one given up on is tried again.
+- **Tiredness holds a sleeper down in the sleeping hours.** Lying down at night, a mind gets up
+  only for what presses (A-40) and is worth more than the urgency of its fatigue, counted as at
+  least the tired line: a little hunger at three in the morning waits for breakfast; a bitter
+  cold does not. By day it is held down so only while still tired: an exhausted guard sleeps
+  through a mild hunger, and gets up once he is merely weary.
+- **A maker waits at the workplace for its inputs.** With no source known of something its recipe
+  needs, a maker in its hours goes to its workplace and waits there, where what it needs is
+  brought. (Found when the smith, off for his lunch, never saw the charcoal come in.)
+- **Staying with what one is doing holds as a goal in hand does** (A-51): a rival must beat it by
+  the switch margin and a share of its worth. A resident at work in the scene keeps the shift as
+  the city tier does, rather than walking home at the first hunger.
+- Longing and craving keep their straight lines for now.
+- **Ashford:** warmth doubles every half degree below the line, worth 30 at the first half degree;
+  hunger and tiredness double every 15%, worth 60 at 15%; hunger is first felt at 15%; a meal
+  fills a body up to 40% past not hungry, some twenty hours. A pie feeds what its two apples
+  fed, 60%, not 90%: baking made food out of flour, which feeds nothing, and a 90% pie was worth
+  eating only when ravenous, so nobody ate Bob's pies and he stopped baking.
+
+**Found along the way:**
+- **Why they ate at eight at night.** Everyone began the day at 0% hungry, and hunger pulled only
+  past 40%: at 2% an hour, that is eight in the evening. And an apple eases 30%, a pie 90%, so one
+  meal covered the day.
+- **A sleeper got up at three in the morning to eat.** Brought into the scene asleep, a Lanes
+  resident felt a little hunger and went to the pantry; at the city tier they sleep till morning,
+  and a round trip through the scene changed the larder. Hence tiredness holds a sleeper down at
+  night.
+- **Residents left their shift to walk home for food.** At the city tier a resident works the shift
+  out. Hence staying with what one is doing holds as a choice in hand does.
+- **Waste starved a week.** With a point a percent for what goes to waste, people felt hungry at
+  20% ate half a loaf too much; the stores nothing refills ran out midweek, and six went hungry
+  past 90%. Food eaten before it is needed now counts as what it would relieve later.
+- **One thing at a time was no meal.** A berry eases 15%: valued one handful at a time, no meal
+  ever beat a miner's work, and Carol, carrying apples to the kitchen all day, ate none. A meal
+  is now valued as all one would eat from the source.
+- **Pricing waste starved the tree.** Valued so, waste kept pies and loaves uneaten until people
+  were ravenous, and everyone ate apples instead: the one tree, regrowing twenty a day, could not
+  feed them, and Gwen waited hours at it. Food comes in lumps — a pie is most of a day's eating —
+  and a body could keep none of a lump past its hunger. Now it keeps up to its reserve.
+- **Carol starved beside a full tree.** She saw the apple tree bare at ten, and never looked
+  again; it bore all afternoon, and she sat hungry in the cellar. A bare tree is now looked at
+  again as that sighting fades.
+- **The smith went to lunch and never came back.** He had seen the cabin's store with no charcoal;
+  from the Hill he could not see it come in, and knew of nothing to make his bars with. Hence a
+  maker waits at the workplace.
+
+**In Ashford** (`tests/reference/tests/motives.rs`; restated: `needs.rs`):
+- Alice, Bob, Erin, and Finn each eat at least twice in a day, first before noon, and none gets up
+  between one and five in the morning to eat. In a day, ten people's hunger peaks at 35%, not 43%.
+- Erin, worn out and asleep in an 8 °C yard, is still got up by the cold and goes in.
+- An exhausted guard sleeps through a mild morning hunger, and the gate calls him once he is weary
+  rather than tired.
+- The Lanes, looked at for half an hour at three in the morning, are left exactly as they were.
+
+**Not yet:** longing and craving keep straight lines. The city tier still eats only at home past
+40%; the scene now eats earlier, so the two agree on what a day costs but not on when a meal falls.
+
+**Rationale.** `docs/audits/needs-matrix.md`, §2 and D2.

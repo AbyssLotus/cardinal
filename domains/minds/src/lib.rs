@@ -14,7 +14,7 @@ pub mod seam;
 pub mod think;
 
 use kernel::domain::{Domain, ResolveError, Resolved};
-use kernel::fact::FactType;
+use kernel::fact::{Cardinality, FactType};
 use kernel::proposal::Change;
 use kernel::system::System;
 use kernel::time::SimClock;
@@ -55,6 +55,16 @@ impl Domain for MindsDomain {
 
     fn owns(&self, fact_type: FactType) -> bool {
         schema::OWNED.contains(&fact_type)
+    }
+
+    fn cardinality(&self, fact_type: FactType) -> Cardinality {
+        // A mind's motives and style are sets of dials; the trace's parts, a set of needs met
+        // (Amendment A-51).
+        if [schema::MOTIVE, schema::STYLE, schema::PARTS].contains(&fact_type) {
+            Cardinality::Many
+        } else {
+            Cardinality::One
+        }
     }
 
     fn systems(&self) -> Vec<Box<dyn System>> {
@@ -113,6 +123,13 @@ mod tests {
                 bare_hand_hardness: 1000,
                 repair_value: 280,
                 repair_below: 10_000,
+                commitment_percent: 20,
+                cold_cost_percent: 60,
+                warmth_doubling_centi_c: 50,
+                warmth_urgency: 30,
+                urgency_doubling: 1_500,
+                urgency_points: 60,
+                satiety_reserve: 4_000,
             },
             residents: Some(seam::ResidentMind {
                 walk_speed_cm_s: 120,
@@ -161,6 +178,8 @@ mod tests {
             "physical.act.consume",
             "physical.act.pick",
             "physical.act.pick_up_to",
+            "physical.act.pick_of",
+            "physical.act.work",
             "physical.act.drop",
             "economy.act.make",
             "economy.act.claim",

@@ -189,6 +189,9 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
     for &(material, _, _, _) in &package.quarries {
         must_exist(material, material, "the material quarried");
     }
+    for (id, _) in &package.stores {
+        must_exist(*id, *id, "the store");
+    }
     for &(workplace, _) in &package.wear {
         must_exist(workplace, workplace, "the workplace that wears");
     }
@@ -220,6 +223,9 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
     }
     for &(who, _) in &package.curiosity {
         must_exist(who, who, "the mind given curiosity");
+    }
+    for (who, _) in package.motives.iter().chain(&package.style) {
+        must_exist(*who, *who, "the mind given motives or style");
     }
     for &(who, _, _) in &package.likes {
         must_exist(who, who, "the mind given likes");
@@ -310,6 +316,29 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
                     format!("material {material} is not declared in [materials]"),
                 );
             }
+        }
+    }
+    // What stores hold is a unit of something (Amendment A-50).
+    for (id, held) in &package.stores {
+        for &(material, _) in held {
+            if !package.units.iter().any(|(u, _)| *u == material) {
+                problem(
+                    Layer::Coherence,
+                    *id,
+                    format!(
+                        "material {material} is kept in a store, so it needs a size in [units]"
+                    ),
+                );
+            }
+        }
+    }
+    for &(material, _) in &package.units {
+        if !materials.contains(&material) {
+            problem(
+                Layer::Reference,
+                material,
+                format!("material {material} is not declared in [materials]"),
+            );
         }
     }
     for d in &package.deposits {
@@ -551,8 +580,16 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
         }
     }
     if let (false, Some(rr)) = (package.pantries.is_empty(), package.residents_rules) {
-        match (rr.meal_material, rr.meal_size, rr.pantry_body) {
-            (Some(m), Some(_), Some(_)) => {
+        match (rr.meal_material, rr.pantry_body) {
+            (Some(m), Some(_)) => {
+                // A meal is a unit of its material (Amendment A-50).
+                if !package.units.iter().any(|(u, _)| *u == m) {
+                    problem(
+                        Layer::Coherence,
+                        m,
+                        "a meal is a unit of its material, so it needs a size in [units]".into(),
+                    );
+                }
                 let nutrition = package.materials.iter().find(|x| x.id == m).and_then(|x| {
                     x.properties
                         .iter()
@@ -574,8 +611,7 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
             _ => problem(
                 Layer::Coherence,
                 package.pantries[0].1,
-                "pantries need meal_material, meal_size, and pantry_body in [rules.residents]"
-                    .into(),
+                "pantries need meal_material and pantry_body in [rules.residents]".into(),
             ),
         }
     }

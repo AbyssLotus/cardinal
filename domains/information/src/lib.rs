@@ -75,6 +75,7 @@ impl Domain for InformationDomain {
         if fact_type == schema::IN_SIGHT
             || fact_type == schema::MADE_OF
             || fact_type == schema::RECIPE_NEEDS
+            || fact_type == schema::HELD
         {
             Cardinality::Many
         } else {
@@ -126,6 +127,11 @@ impl Domain for InformationDomain {
         let sets = fact_type == schema::IN_SIGHT || fact_type == schema::MADE_OF;
         if sets && values.iter().any(|v| !matches!(v, Value::Entity(_))) {
             return Err(ValidationError::new("one watches things, not numbers"));
+        }
+        if fact_type == schema::HELD && values.iter().any(|v| v.as_vec3().is_none()) {
+            return Err(ValidationError::new(
+                "what a store holds is so many of a material",
+            ));
         }
         Ok(())
     }

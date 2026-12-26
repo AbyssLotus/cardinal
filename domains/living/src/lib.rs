@@ -79,6 +79,10 @@ pub struct LivingConfig {
     pub dependence_fade_per_day: i64,
     /// Hunger gathered per hour, in hundredths of a percent (Amendment A-16).
     pub hunger_per_hour: i64,
+    /// How far past "not hungry" a meal can fill a body, in hundredths of a percent of hunger
+    /// (Amendment A-52): what is eaten beyond the hunger is kept, up to this, and is hunger that
+    /// comes later; beyond it, it is lost.
+    pub satiety_reserve: i64,
     /// Hunger past which an organism is starving.
     pub starving_above: i64,
     /// Health lost per hour while starving.
@@ -147,6 +151,7 @@ impl Domain for LivingDomain {
                 step,
                 c.dependence_fade_per_day,
                 c.hunger_per_hour,
+                c.satiety_reserve,
             )),
             Box::new(systems::Health::new(
                 c.clock,
@@ -225,13 +230,19 @@ impl Domain for LivingDomain {
         if numeric && matches!(value, Resolved::Write(v) if v.as_int().is_none()) {
             return Err(ValidationError::new("this living fact is a number"));
         }
-        // Hunger and fatigue are levels (Amendment A-20), standing within 0..=100%.
+        // Hunger and fatigue are levels (Amendment A-20), standing within 0..=100% — hunger down to
+        // the body's reserve past not hungry (Amendment A-52).
         if fact_type == schema::FATIGUE || fact_type == schema::HUNGER {
             if let Resolved::Write(v) = value {
                 let level = kernel::level::Level::from_value(*v)
                     .ok_or(ValidationError::new("hunger and fatigue are levels"))?;
-                if !(0..=schema::FULL).contains(&level.value) {
-                    return Err(ValidationError::new("a level resolved outside 0..=100%"));
+                let floor = if fact_type == schema::HUNGER {
+                    -self.config.satiety_reserve.max(0)
+                } else {
+                    0
+                };
+                if !(floor..=schema::FULL).contains(&level.value) {
+                    return Err(ValidationError::new("a level resolved outside its range"));
                 }
             }
         }

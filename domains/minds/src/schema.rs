@@ -19,7 +19,8 @@ pub const ROUTINE: FactType = FactType::new("mind.routine");
 /// Where the mind has committed to go (an entity reference): a place, or a thing in a place.
 pub const GOAL: FactType = FactType::new("mind.goal");
 
-/// Why: [`REASON_WARMTH`] or [`REASON_ROUTINE`]. Part of the decision trace.
+/// Why: the lead need, [`REASON_WARMTH`] to [`REASON_REPAIR`]. Part of the decision trace; the
+/// rest of the needs it meets are in [`PARTS`] (Amendment A-51).
 pub const REASON: FactType = FactType::new("mind.goal.reason");
 
 /// How strongly: the decisive score the goal won with. Part of the decision trace.
@@ -69,8 +70,101 @@ pub const LIKES: FactType = FactType::new("mind.likes");
 /// Where a mind keeps what it owns: its home, a place (Amendment A-19).
 pub const HOME: FactType = FactType::new("mind.home");
 
+/// A mind's motives (Amendment A-51): how much each kind of need matters to it, a set of
+/// `[motive, dial, 0]`, each dial from 0 to 100, ordinary [`ORDINARY`]. A motive not held is
+/// ordinary. See `docs/audits/needs-matrix.md` §5.
+pub const MOTIVE: FactType = FactType::new("mind.motive");
+
+/// A mind's style (Amendment A-51): how it goes after what it wants, a set of `[style, dial, 0]`,
+/// each dial from 0 to 100, ordinary [`ORDINARY`].
+pub const STYLE: FactType = FactType::new("mind.style");
+
+/// The parts of the decision trace (Amendment A-51): every need the goal meets and the points it
+/// scored, a set of `[reason, points, 0]`. [`REASON`] is the lead; [`SCORE`] the sum, less the way
+/// there.
+pub const PARTS: FactType = FactType::new("mind.goal.parts");
+
+/// An ordinary dial: a motive weighs its needs at 100%, a style tunes as the world's rule says.
+pub const ORDINARY: i64 = 50;
+
+/// Weighs hunger.
+pub const MOTIVE_APPETITE: i64 = 1;
+/// Weighs warmth and rest.
+pub const MOTIVE_COMFORT: i64 = 2;
+/// Weighs longing for one bonded.
+pub const MOTIVE_ROMANCE: i64 = 3;
+/// Weighs belonging (to come).
+pub const MOTIVE_SOCIABILITY: i64 = 4;
+/// Weighs curiosity.
+pub const MOTIVE_CURIOSITY: i64 = 5;
+/// Weighs possessions, and security (to come).
+pub const MOTIVE_ACQUISITIVENESS: i64 = 6;
+/// Weighs habit and upkeep.
+pub const MOTIVE_ORDER: i64 = 7;
+/// Weighs work, and purpose (to come).
+pub const MOTIVE_INDUSTRY: i64 = 8;
+/// Weighs safety (to come).
+pub const MOTIVE_CAUTION: i64 = 9;
+/// Weighs standing (to come).
+pub const MOTIVE_STATUS: i64 = 10;
+/// Weighs power (to come).
+pub const MOTIVE_POWER: i64 = 11;
+/// Weighs one's code and loyalty (to come).
+pub const MOTIVE_HONOR: i64 = 12;
+/// Weighs ideals (to come).
+pub const MOTIVE_IDEALISM: i64 = 13;
+/// Weighs care for one's own (to come).
+pub const MOTIVE_KINDNESS: i64 = 14;
+/// Weighs care for strangers (to come).
+pub const MOTIVE_COMPASSION: i64 = 15;
+/// Weighs anger at whom one blames (to come).
+pub const MOTIVE_VENGEANCE: i64 = 16;
+/// Weighs resisting roles and orders put on one (to come).
+pub const MOTIVE_INDEPENDENCE: i64 = 17;
+
+/// Every motive by the name a world package gives it.
+pub const MOTIVES: &[(&str, i64)] = &[
+    ("appetite", MOTIVE_APPETITE),
+    ("comfort", MOTIVE_COMFORT),
+    ("romance", MOTIVE_ROMANCE),
+    ("sociability", MOTIVE_SOCIABILITY),
+    ("curiosity", MOTIVE_CURIOSITY),
+    ("acquisitiveness", MOTIVE_ACQUISITIVENESS),
+    ("order", MOTIVE_ORDER),
+    ("industry", MOTIVE_INDUSTRY),
+    ("caution", MOTIVE_CAUTION),
+    ("status", MOTIVE_STATUS),
+    ("power", MOTIVE_POWER),
+    ("honor", MOTIVE_HONOR),
+    ("idealism", MOTIVE_IDEALISM),
+    ("kindness", MOTIVE_KINDNESS),
+    ("compassion", MOTIVE_COMPASSION),
+    ("vengeance", MOTIVE_VENGEANCE),
+    ("independence", MOTIVE_INDEPENDENCE),
+];
+
+/// Tunes commitment: how much better a rival must be than the action in hand.
+pub const STYLE_PERSISTENCE: i64 = 1;
+/// Tunes how far ahead a mind plans (to come).
+pub const STYLE_FORESIGHT: i64 = 2;
+/// Tunes whether a mind will deceive (to come).
+pub const STYLE_CANDOUR: i64 = 3;
+/// Tunes how much expected harm deters (to come).
+pub const STYLE_BOLDNESS: i64 = 4;
+
+/// Every style by the name a world package gives it.
+pub const STYLES: &[(&str, i64)] = &[
+    ("persistence", STYLE_PERSISTENCE),
+    ("foresight", STYLE_FORESIGHT),
+    ("candour", STYLE_CANDOUR),
+    ("boldness", STYLE_BOLDNESS),
+];
+
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
+    MOTIVE,
+    STYLE,
+    PARTS,
     OBJECT,
     GAVE_UP_ON,
     CURIOSITY,
@@ -142,6 +236,8 @@ pub const STEP_CLAIM: i64 = 9;
 pub const STEP_DIG: i64 = 10;
 /// Mending a thing (Amendment A-45).
 pub const STEP_MEND: i64 = 11;
+/// Working a node until enough lies loose to take (Amendment A-49).
+pub const STEP_WORK: i64 = 12;
 
 /// What a consuming goal is for: the substance a craving wants (an entity reference). Absent for
 /// hunger, which any food meets.
@@ -223,6 +319,8 @@ pub const ACT_PICK: FactType = FactType::new("physical.act.pick");
 /// How many units to bring to hand from a deposit, at most — **Physical Reality's** intent
 /// (Amendment A-48).
 pub const ACT_PICK_UP_TO: FactType = FactType::new("physical.act.pick_up_to");
+/// What node to work — **Physical Reality's** intent, standing until cleared (Amendment A-49).
+pub const ACT_WORK: FactType = FactType::new("physical.act.work");
 /// What to put down (Appendix A, Ruling 16).
 pub const ACT_DROP: FactType = FactType::new("physical.act.drop");
 /// What recipe to make — **Economy's** intent (Appendix A, Ruling 17).
@@ -247,3 +345,13 @@ pub const BELIEF_INTEGRITY: FactType = FactType::new("info.belief.integrity");
 /// Whether the mind believes a thing is a fixture, not a piece to carry off (a fact about a
 /// pair).
 pub const BELIEF_FIXTURE: FactType = FactType::new("info.belief.fixture");
+/// How many units the mind believes lie loose at a node; present, it knows the deposit for a
+/// node (a fact about a pair; Amendment A-49).
+pub const BELIEF_LOOSE: FactType = FactType::new("info.belief.loose");
+/// How good a tool the mind believes a material makes (a fact about a pair; Amendment A-49).
+pub const BELIEF_TOOL_QUALITY: FactType = FactType::new("info.belief.tool_quality");
+/// What the mind believes a store holds: a set of `[material, whole units, 0]` (a fact about a
+/// pair; Amendment A-50).
+pub const BELIEF_HELD: FactType = FactType::new("info.belief.held");
+/// Which material a pick at a store is to take — **Physical Reality's** intent (Amendment A-50).
+pub const ACT_PICK_OF: FactType = FactType::new("physical.act.pick_of");

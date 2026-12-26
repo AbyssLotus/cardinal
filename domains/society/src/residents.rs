@@ -8,10 +8,10 @@
 //! levels (Amendment A-20), written only when they change course.
 
 use crate::schema::{
-    AT_HOME, CONTAINED_IN, EATING, LARDER, PANTRY, PANTRY_CROSSING, PANTRY_IN_SCENE,
+    AT_HOME, CONTAINED_IN, EATING, HELD, LARDER, PANTRY, PANTRY_CROSSING, PANTRY_IN_SCENE,
     PANTRY_LEAVING, POSITION, RESIDENCY, RESIDENT_AT, RESIDENT_CROSSING, RESIDENT_DOING,
     RESIDENT_FATIGUE, RESIDENT_HOME, RESIDENT_HUNGER, RESIDENT_IN_SCENE, RESIDENT_UNTIL,
-    RESIDENT_WORK, RESTOCK, SCENE, SLEEPING, STOCK, UNIT, WALKING, WORKING,
+    RESIDENT_WORK, RESTOCK, SCENE, SLEEPING, UNIT, WALKING, WORKING,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::fixed::isqrt;
@@ -57,6 +57,9 @@ pub struct RhythmRules {
     pub rest_per_hour: i64,
     /// How far, in seconds either side, a resident's own hours may lie from the settlement's.
     pub hours_spread_seconds: i64,
+    /// What a meal is made of, where households' larders stand in the scene as pantries
+    /// (Amendments A-26, A-50): the material their meals are held as.
+    pub meal_material: Option<EntityId>,
 }
 
 const RHYTHM_READS: &[FactType] = &[
@@ -76,7 +79,7 @@ const RHYTHM_READS: &[FactType] = &[
     PANTRY_CROSSING,
     PANTRY_IN_SCENE,
     PANTRY_LEAVING,
-    STOCK,
+    HELD,
     RESTOCK,
     RESIDENT_IN_SCENE,
 ];
@@ -316,10 +319,10 @@ impl System for Rhythm {
         // meals are the pantry's.
         let held_in = |home: EntityId| match pantries.get(&home) {
             None => int(view, FactKey::new(home, LARDER)).unwrap_or(0),
-            Some(Pantry::Leaving(p)) => {
-                int(view, FactKey::new(*p, STOCK)).unwrap_or(0) / UNIT
-                    + int(view, FactKey::new(*p, RESTOCK)).unwrap_or(0)
-            }
+            Some(Pantry::Leaving(p)) => r.meal_material.map_or(0, |meal| {
+                int(view, FactKey::pair(*p, HELD, meal)).unwrap_or(0) / UNIT
+                    + int(view, FactKey::pair(*p, RESTOCK, meal)).unwrap_or(0)
+            }),
             Some(_) => 0,
         };
         let time = self.time_of_day(now);
@@ -534,9 +537,9 @@ impl System for Rhythm {
                             "larder_set_out",
                         );
                     }
-                    if earned > 0 {
+                    if let (true, Some(meal)) = (earned > 0, r.meal_material) {
                         push(
-                            FactKey::new(*pantry, RESTOCK),
+                            FactKey::pair(*pantry, RESTOCK, meal),
                             Change::Delta(earned),
                             "larder",
                         );
