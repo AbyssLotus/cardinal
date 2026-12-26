@@ -284,7 +284,7 @@ pub const LINES: &[Line] = &[
         Reason,
         "info.affection",
         "time_apart",
-        "{s} had cooled toward {a}",
+        "{s} had not been with {a} for a while",
     ),
     // Fire, and what breaks.
     line(Great, BURNING, "caught_fire", "{s} caught fire"),

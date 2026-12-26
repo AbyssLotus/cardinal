@@ -181,13 +181,25 @@ impl Domain for MindsDomain {
 
     fn compose(
         &self,
-        _fact_type: FactType,
+        fact_type: FactType,
         _current: Option<Value>,
         changes: &[Change],
     ) -> Result<Resolved, ResolveError> {
         // One mind, one decision at a time: a commitment is set or let go, never adjusted, and
         // two at once is a conflict. The same one come to twice over is one decision: whoever finds
         // nobody there, and has also arrived, lets go of the goal once (Amendment A-68).
+        // What one agrees to as one does the last thing asked is a new promise, and stands
+        // (Ruling 13, of duties).
+        let promised: Vec<Change> = changes
+            .iter()
+            .copied()
+            .filter(|c| fact_type == schema::DUTY && !matches!(c, Change::Tombstone))
+            .collect();
+        let changes = if promised.is_empty() {
+            changes
+        } else {
+            &promised[..]
+        };
         let changes = match changes {
             [first, rest @ ..] if rest.iter().all(|c| c == first) => std::slice::from_ref(first),
             _ => changes,
@@ -356,5 +368,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_new_promise_stands_though_the_last_is_just_kept() {
+        // Dave hands Erin what they asked for as he agrees to bring something more: the world ran on
+        // for half a year before it met this, and stopped.
+        let promise = Value::Vec3([1, 2, 5_000]);
+        let compose = |fact, changes: &[Change]| domain().compose(fact, None, changes);
+        for both in [
+            [Change::Set(promise), Change::Tombstone],
+            [Change::Tombstone, Change::Set(promise)],
+        ] {
+            assert_eq!(compose(schema::DUTY, &both), Ok(Resolved::Write(promise)));
+            assert!(compose(schema::GOAL, &both).is_err(), "one goal at a time");
+        }
+        // The same thing decided twice is one decision.
+        let twice = [Change::Tombstone, Change::Tombstone];
+        assert_eq!(compose(schema::GOAL, &twice), Ok(Resolved::Tombstone));
     }
 }
