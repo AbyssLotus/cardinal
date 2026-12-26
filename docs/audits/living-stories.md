@@ -93,7 +93,8 @@ easy to change:
 
 Kept at the end of each step.
 
-- **Steps 1 and 2**: done. A year of Ashford at five-minute ticks takes about six minutes.
+- **Steps 1 and 2**: done. A year of the two towns at five-minute ticks, with every cause kept, takes 10 to 20
+  minutes on the user's machine.
 - **Step 3**: done. `cardinal tell worlds/ashford.world --days 20 --tick 300 --why` tells what happens and
   why. What the first month's log showed:
   - *People starve amid plenty.* Fish lie uneaten on the quay and apples on the tree while people
@@ -115,3 +116,97 @@ Kept at the end of each step.
   winter, too cold to harvest.
   Judgement done (A-67): the head of a town fines or casts out, by what they believe and what they are like.
   The second town done (A-68): Fenwick, in the fens, with two carriers between. Fields are not yet sown.
+- **The proof** (section 6): the year was run on 2026-12-26, and the stories are there. So are the faults it
+  showed, some of them still open.
+
+## 6. A year with nobody controlling it
+
+Run on 2026-12-26, three hundred and sixty-five days, both towns, nobody directed:
+
+    cardinal tell worlds/ashford.world --days 365 --tick 300 --why
+
+The log holds 5,381 things worth telling. Fifteen times two people fell in love, and five times they parted.
+Thirty-seven times something was taken from a store unpaid for, every one of them after day 198. The two heads
+gave 23 fines. Two people starved, and so did the fox.
+
+Numbers in brackets are events. `cardinal why worlds/ashford.world 18022763 --tick 300` traces one, in the
+world file and engine of that day.
+
+### Perrin, who had no work
+
+Perrin is a rider passing through, with no house in Ashford and no post.
+
+- **Day 8.** Osric, the steward, who heads Ashford, and Perrin fall in love [559874]. By day 174 they have not
+  been together for some time, and part [11112458]. Twenty days later Osric loves Rowan [12538961].
+- **Day 238.** In the dead of winter Perrin takes an apple from Alice's cellar [15936063], is ashamed [15936471],
+  and sets out to tell her so.
+- **Days 249 and 250.** Perrin asks Carol where there is food. She brings some at twenty to four in the morning
+  [16759647], and again the next evening [16900003].
+- **Day 251.** Bob, hungry too, asks Perrin; and Perrin sets out to bring *him* something [16991211].
+- **Day 254.** Perrin asks again, and six people set out with food. The one who gets there is Osric [17255221].
+- **Day 256.** At half past eleven at night Perrin takes bread from Osric's hall [17426103], and on the next night
+  goes to say sorry [17502100].
+- **Day 258.** Ned was there to hear it, and by breakfast the town knows. Gwen, Ned, Erin and at last Carol, who
+  had fed Perrin twice, come to reproach them [17526359, 17527564]; and Perrin is angry with each of them in turn.
+  That afternoon Perrin goes looking for food alone [17564955], and never asks anyone again.
+- **Day 264.** Perrin starves [18022763], having last eaten on day 258, the morning the town turned.
+
+No rule says that a thief is left to starve. The rules say that news travels by talk; that the angry are less
+kind; and that one asks for food only of a friend close by whom one is not angry with.
+
+### Fenwick's hungry winter
+
+- **Days 197 to 211.** Fenwick gives Corin and Edda coin to live on.
+- **Day 214.** Tam, Edda's youngest, has eaten nothing since an eel the morning before, and takes a bannock from
+  Maud's hall [14029605]. The six who see it are angry, Tam's mother among them. Tam says sorry within two hours
+  [14035042], and Maud forgives them [14035215].
+- **Day 218.** Maud heads the town as well as the hall. She fines Tam all the same [14345250], and now all of Fenwick
+  is angry with her.
+- **From day 224.** Edda takes a bannock, then Corin. On day 239 the town gives Edda coin to live on at
+  midnight, and fines her at ten in the morning [15939657, 15968199]. Whoever is fined has less to buy bread
+  with, and takes it again: 27 times among the three of them, the last on day 330. One morning she forgives all
+  three to their faces [15803945, 15806659, 15809122]; and she fines one or more of them every week from day 239
+  to 274.
+
+Nobody designed a poverty trap. It is what relief, prices, scruples and judgement come to in a hard winter.
+
+### Dave, Erin and the piece of glass
+
+- **Day 1.** Erin finds a piece of glass and claims it. Dave has taken Bob's lamp that evening [55634]; when that is
+  found out he says sorry, and at ten at night takes Erin's glass [60288].
+- **Day 4.** He tells her himself [245067]. She is angry, and also grateful to be told [245140, 245155].
+- **Day 14.** They fall in love [955493]. On day 92 he takes the glass again [5853691].
+- **Days 126 to 357.** Dave gives Erin something eleven times, three of them within five days in the worst of the
+  winter [17309102, 17576620, 17623797].
+- **Day 342.** He takes the glass a third time [23849309], and says sorry the next morning [23889255].
+
+### What the long runs found, and what was done
+
+Each of these showed only after weeks or months of the world's time.
+
+| What happened | Why | Now |
+|---|---|---|
+| The world stopped, on day 35 and on day 170 | two changes to one fact in one tick that nobody had said how to settle | settled by whoever owns the fact; a stop now names the fact |
+| Ashford had no bread from day 110 to 193 | the farmer saw the field bare in a dry week and never went back | what one gave up on, one tries again |
+| No bread from day 215 to 240, where that run ended | the miller stood for days where he last saw his daughter, and she waited elsewhere | one is with someone only if one can see or hear them |
+| Trade between the towns all but stopped on day 1 | both carriers found a shelf bare and never looked again | a bare shelf is worth another look, as a bare field is |
+| One carrier was called a thief 26 times | they reached for one loaf more on coin just spent | one looks what is left first |
+| Fines and thefts told twice in the log | forgetting a deed read as doing it | told when done |
+| The log could not say why anyone stole | a pick did not name what it was for | 36 of the 37 thefts walk back to hunger or want |
+
+### What is still wrong
+
+- **Winter is too hungry, and the grain is there.** Between days 223 and 292 people in Ashford are often close to
+  starving. A second run of the same months, in the test city, lost Perrin too by day 300, and nobody else. In
+  that one the field was full and the mill held some thirty sheaves from day 240 to 300, with next to no flour or
+  bread. Over two of those days the miller spent seven hours getting warm, seven mending a millstone that was 94%
+  whole, and three and a half at the grinding. That is the likeliest cause, not a proven one, and the first thing
+  to mend.
+- **Few years have been tried.** The same world and seed give the same year, line for line: the year above was run
+  twice to be sure. How often other years come out as full is not known.
+- **The test city is not quite the shipped world.** `reference::City` adds a system of its own, to give orders
+  through, and new things are numbered partly by a system's place in the list. Ties fall differently, and over months
+  its history drifts from what `cardinal tell` gives. Each repeats itself exactly, but one cannot explain the other.
+- People are burned by the forge, the oven and the hearth 250 times in the year.
+- Nobody sows; the dead are not buried; people who are cast out still walk the town; clothes are not things one can
+  hold or lose.

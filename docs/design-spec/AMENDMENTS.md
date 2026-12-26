@@ -2915,6 +2915,8 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
 - **Having paid, one looks what is left before reaching for more.** A purse is felt a moment after it is spent from.
   Wren used to reach for one loaf more on the strength of coin just spent, came up three coin short, and was taken
   for a thief: 26 times in half a year, with blows and fines to follow.
+- **What is bought or stolen follows from why.** A pick names the intent it came of, and the log keeps the taking,
+  so that a theft can be walked back to the hunger it was for.
 - **One can mend what one holds**, and not with itself. Nell, whose pick wore with the quarrying, used to set out
   to mend it with itself, day and night, and the mill's stone wore away for want of granite.
 
