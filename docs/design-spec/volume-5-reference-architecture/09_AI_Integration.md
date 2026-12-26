@@ -132,6 +132,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Company** *(Amendment A-65)*. One who goes looking for somebody and does not find them stops looking there, until they hear of them again.
 
+**Judging** *(Amendment A-67)*. A mind that heads a town goes over the wrongs it has come to believe in, and decides about each person what is to be done. It goes by its beliefs, its temper, and its liking.
+
 **Sleep** *(Amendments A-18, A-40)*. In the world's sleeping hours, a mind with nothing better to do lies down once it is at all tired. Lying down, its eyes are shut, and it learns nothing new by sight. Until the hours end, only what presses gets it up: the cold, hunger, a longing or craving, a routine, or its work. A want or curiosity does not, even one it already knows of, and first light does not. Once the hours are over, it gets up when rested, or for anything worth more than staying put.
 
 **The default.** Utility-based deterministic decision systems (the current engine's agents) remain the reference for the population at large — cheap, testable, tunable by rules. Model-backed minds are a *garnish for depth* (a named character's dialogue-driven choices, recorded as inputs), not the crowd's machinery. A thousand LLM wolves is a cost model and a replay problem; one LLM chancellor, recorded, is a feature.

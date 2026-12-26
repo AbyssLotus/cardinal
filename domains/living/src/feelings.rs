@@ -56,6 +56,10 @@ kernel::world_rules! {
         thanked,
         /// Refusing what another asked (Amendment A-63).
         refused,
+        /// Fining another, as the head of their town (Amendment A-67).
+        fined,
+        /// Casting another out of their town.
+        banished,
     }
 }
 
@@ -74,6 +78,8 @@ impl Norms {
             10 => self.apologised,
             11 => self.thanked,
             12 => self.refused,
+            FINED => self.fined,
+            14 => self.banished,
             _ => 0,
         }
     }
@@ -110,6 +116,8 @@ const ORDINARY: i64 = 50;
 
 /// Tale kinds from here on are words said to someone, and matter only to the two of them.
 const REPROACHED: i64 = 9;
+/// And from here on, what the head of a town did about someone (Amendment A-67).
+const FINED: i64 = 13;
 
 const READS: &[FactType] = &[
     AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, TALE, TALE_BY, TALE_KIND,
@@ -245,6 +253,16 @@ impl Feelings {
                 let rest = owed(ANGER, by, due, &mut out);
                 out.push((FactKey::pair(mind, GRATITUDE, by), rest));
             }
+            return out;
+        }
+        if kind >= FINED {
+            // What is done about someone one is angry with settles it, and one is glad of whoever
+            // did it; done to a friend, one takes it as they would (Amendment A-67).
+            let due = sure(-worth);
+            let rest = owed(ANGER, to, due, &mut out);
+            out.push((FactKey::pair(mind, GRATITUDE, by), (due - rest) / 2));
+            let blamed = rest * fond(to) / FULL * (FULL - fond(by) / 2) / FULL;
+            out.push((FactKey::pair(mind, ANGER, by), blamed));
             return out;
         }
         if kind >= REPROACHED {

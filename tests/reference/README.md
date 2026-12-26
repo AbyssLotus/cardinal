@@ -59,6 +59,7 @@ something Ashford lacks grows Ashford.
 | `bidding.rs` | a friend brings what one asks and comes along until told to stop; a stranger will not; hardly anyone strikes for another; the kind feed the hungry (A-63) |
 | `money.rs` | coin is never made or lost; a loaf is paid for, and the last ones are dear; a household shares its purse; an unpaid loaf is a theft; the hungry buy or steal; the dead leave what they had; a town gathers dues and helps its poorest (A-64) |
 | `posts.rs` | a dead person's post falls open, and another takes it up and is shown it; a town whose head has died has another (A-65) |
+| `judgement.rs` | the head of a town fines a blow and casts out a killer, by belief and temper; half a fine goes to whoever was wronged; the town hears of it; the cast out are let back (A-67) |
 | `purpose.rs` | restlessness without one's craft, and work that draws the more for it (A-58) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:

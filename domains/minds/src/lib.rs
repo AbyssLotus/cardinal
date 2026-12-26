@@ -9,6 +9,7 @@
 //! **Domains never import domains** (Vol. V Ch. 1 §1.1, rule 2): this crate depends on `kernel`
 //! alone, and names beliefs and intents by their published fact ids.
 
+pub mod judge;
 pub mod schema;
 pub mod seam;
 pub mod speech;
@@ -166,6 +167,10 @@ impl Domain for MindsDomain {
                 hungry,
             )));
         }
+        // What heads of towns make of what is done in them (Amendment A-67).
+        if let Some(rules) = c.rules.judging {
+            systems.push(Box::new(judge::Judging::new(c.clock, rules)));
+        }
         if let Some(residents) = c.residents {
             systems.push(Box::new(seam::Seam::new(c.day_seconds as i64, residents)));
         }
@@ -201,6 +206,17 @@ mod tests {
             day_seconds: 86_400,
             rules: MindRules {
                 safety: None,
+                judging: Some(judge::JudgeRules {
+                    court_days: 7,
+                    sure_above: 6000,
+                    took: 10,
+                    struck: 20,
+                    broke: 15,
+                    burned: 60,
+                    killed: 200,
+                    again_percent: 25,
+                    banish_above: 100,
+                }),
                 posts: Some(PostRules {
                     post_points: 60,
                     poor_below: 50,
@@ -313,6 +329,7 @@ mod tests {
             "economy.act.claim",
             "economy.act.pay",
             "society.act.take_post",
+            "society.act.judge",
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",

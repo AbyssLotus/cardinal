@@ -2840,3 +2840,33 @@ steward.
 
 **Rationale.** Everything else in winter follows from people being able to go out in it.
 `docs/audits/living-stories.md`, step 6.
+
+---
+
+## A-67 — Judgement (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Law*, *Jurisdiction*, as built)
+- Vol. V Ch. 9 §9.3 (*Judging*)
+
+**Change.**
+- **The head of a town sits** once a week (`[rules.judging]`), over every wrong they have come to believe one of
+  the town has done, and have not judged before.
+- **They judge by what they believe**, which may be a rumour; by what they are like, the vengeful and orderly
+  harder than the kind; and by how fond they are of whoever did it, unless they are honourable. Each time before
+  counts for more. Nobody judges themself.
+- **To judge is an intent** (`society.act.judge`), a player's too, and good only for the head of the town the
+  judged belongs to.
+- **A fine** goes half to whoever was wronged and half to the town. A killing, or thieving on and on, is not to be
+  paid for: one is **cast out** of town, household and post, with no relief, and let back after a season
+  (`[rules.judgement]`).
+- **The town hears of it.** Whoever was angry with the one judged is so far content, and glad of the head. The
+  judged, and those fond of them, are not.
+
+**In Ashford** (`tests/reference/tests/judgement.rs`): Osric's first sitting fines Pip.
+
+**Not yet:** no one is called to answer or speaks for themself. One who is cast out loses their part in the town,
+but may still walk its streets and buy its bread.
+
+**Rationale.** Without it a wrong was answered only by whoever was wronged. This is also the first power one person
+has over others, and so the first that can be abused. `docs/audits/living-stories.md`, step 6.

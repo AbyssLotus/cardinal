@@ -79,6 +79,8 @@ pub struct MindRules {
     pub regard: Option<crate::RegardRules>,
     /// What minds make of being asked things (Amendment A-63), if anything.
     pub bidding: Option<crate::BiddingRules>,
+    /// What wrongs come to before the head of a town (Amendment A-67), if any judges.
+    pub judging: Option<crate::judge::JudgeRules>,
     /// What a post nobody holds is worth (Amendment A-65), if any is ever taken up.
     pub posts: Option<crate::PostRules>,
     /// How often a mind thinks, in seconds of simulated time.

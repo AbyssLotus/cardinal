@@ -58,6 +58,12 @@ pub mod schema {
     pub const JOB_LAST: FactType = FactType::new("society.job.last");
     /// A request to take up a job (Amendment A-65), by whoever would do it.
     pub const ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+    /// The head of a town's judgement on someone (Amendment A-67): a request about the pair (head,
+    /// judged), `[kind, coin, whom they wronged]`, of the kinds in [`crate::judgement`].
+    pub const ACT_JUDGE: FactType = FactType::new("society.act.judge");
+    /// What a town last did about someone: a fact about the pair (town, judged), as in
+    /// [`ACT_JUDGE`].
+    pub const SENTENCE: FactType = FactType::new("society.sentence");
     /// A body's health — **Living's** (A-10).
     pub const HEALTH: FactType = FactType::new("living.vital.health");
     /// A mind's motives — **Minds'** (A-51).
@@ -157,6 +163,8 @@ pub mod schema {
         JOB_OPEN,
         JOB_LAST,
         ACT_TAKE_POST,
+        ACT_JUDGE,
+        SENTENCE,
         ROLE,
         JOB_CARRIES,
         JOB_MAKES,
@@ -201,6 +209,7 @@ pub mod schema {
     pub const UNIT: i64 = 100;
 }
 
+pub mod judgement;
 pub mod posts;
 pub mod residents;
 pub mod seam;
@@ -335,6 +344,8 @@ pub struct SocietyConfig {
     pub part_below: i64,
     /// The rhythm residents at the city tier live by (Amendment A-23), if the world has any.
     pub rhythm: Option<residents::RhythmRules>,
+    /// What becomes of the judged (Amendment A-67), if anyone is.
+    pub judgement: Option<judgement::JudgementRules>,
 }
 
 /// The Society domain, plugged into the kernel as the owner of bonds between persons.
@@ -367,6 +378,9 @@ impl Domain for SocietyDomain {
         ))];
         let hourly = c.clock.step(3_600_000);
         systems.push(Box::new(posts::Posts::new(hourly)));
+        if let Some(rules) = c.judgement {
+            systems.push(Box::new(judgement::Judgement::new(c.clock, rules)));
+        }
         if let Some(rules) = c.rhythm {
             systems.push(Box::new(residents::Rhythm::new(c.clock, rules)));
             systems.push(Box::new(seam::Crossing::new(c.clock, rules)));
@@ -392,8 +406,14 @@ impl Domain for SocietyDomain {
             .copied()
             .filter(|c| !matches!(c, Change::Tombstone))
             .collect();
-        let changes = match fact_type == schema::ACT_TAKE_POST && !wishes.is_empty() {
+        let changes = match [schema::ACT_TAKE_POST, schema::ACT_JUDGE].contains(&fact_type)
+            && !wishes.is_empty()
+        {
             true => &wishes[..],
+            // Cast out in the very tick one took up a post, one has none (Amendment A-67).
+            false if fact_type == schema::ROLE && wishes.len() < changes.len() => {
+                &[Change::Tombstone][..]
+            }
             false => changes,
         };
         match changes {

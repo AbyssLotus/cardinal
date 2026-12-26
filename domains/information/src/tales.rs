@@ -10,8 +10,8 @@
 
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO,
-    PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, TALE, TALE_BY, TALE_KIND, TALE_OF,
-    TALE_TO, TALE_WHEN,
+    PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY,
+    TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -58,6 +58,11 @@ pub const APOLOGISED: i64 = 10;
 pub const THANKED: i64 = 11;
 /// [`TALE_KIND`]: refused what another asked (Amendment A-63).
 pub const REFUSED: i64 = 12;
+
+/// [`TALE_KIND`]: fined another, as the head of their town (Amendment A-67).
+pub const FINED: i64 = 13;
+/// [`TALE_KIND`]: cast another out of their town.
+pub const BANISHED: i64 = 14;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -126,6 +131,8 @@ pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
 }
 
 const WITNESS_READS: &[FactType] = &[
+    SOC_MEMBER,
+    SOC_SENTENCE,
     ECON_UNPAID,
     SOC_HEAD,
     SOC_HOUSEHOLD,
@@ -318,6 +325,38 @@ impl System for Witness {
                         accounts.entry(account).or_insert_with(new).0.push(mind);
                     }
                 }
+            }
+        }
+        // What the head of a town has decided is cried through it (Amendment A-67).
+        let towns = match basis {
+            0 => Vec::new(),
+            b => view
+                .changed_since(SOC_SENTENCE, b - 1)
+                .unwrap_or_else(|| view.entities_with(SOC_SENTENCE)),
+        };
+        for town in towns {
+            let Some(head) = entity(view, FactKey::new(town, SOC_HEAD)) else {
+                continue;
+            };
+            for (judged, f) in view.read_about(town, SOC_SENTENCE) {
+                let kind = match f.value.as_vec3().filter(|_| f.provenance.tick == basis) {
+                    Some([1, _, _]) => FINED,
+                    Some([2, _, _]) => BANISHED,
+                    _ => continue,
+                };
+                let account = Account {
+                    kind,
+                    by: Some(head),
+                    to: judged,
+                    of: None,
+                };
+                let mut minds = view.holding(SOC_MEMBER, Value::Entity(town));
+                minds.retain(|m| int(view, FactKey::new(*m, LIVING_HEALTH)).is_some_and(|h| h > 0));
+                minds.push(judged);
+                minds.sort_unstable();
+                minds.dedup();
+                let deed = FactKey::pair(town, SOC_SENTENCE, judged);
+                accounts.insert(account, (minds, deed, HOUR_MS));
             }
         }
         // The dead, as they are found.

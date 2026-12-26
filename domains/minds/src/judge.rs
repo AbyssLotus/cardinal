@@ -1,0 +1,220 @@
+//! Judging (Vol. V Ch. 9 §9.3; Vol. III Ch. 9; Amendment A-67): what the head of a town makes of the
+//! wrongs they have come to believe in.
+//!
+//! Now and then the head sits and goes over what they have heard and seen done, by their own people,
+//! since they last did. They judge by what they believe, which may be wrong; by what they are like;
+//! and by how fond they are of whoever did it, which is unjust, and usual. What they decide is an
+//! intent (`society.act.judge`), the same one a player who headed a town would use.
+
+use crate::schema::*;
+use kernel::fact::{Cause, FactKey, FactType, SystemId};
+use kernel::identity::EntityId;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::time::SimClock;
+use kernel::value::Value;
+use std::collections::BTreeMap;
+
+kernel::world_rules! {
+    /// What wrongs come to before a head of ordinary temper (Amendment A-67). Without these, heads
+    /// judge no one.
+    pub struct JudgeRules in "rules.judging" {
+        /// How often a head sits, in days.
+        court_days,
+        /// How sure they must be of a deed to judge it, in hundredths of a percent.
+        sure_above,
+        /// What taking what is another's comes to, in coin.
+        took,
+        /// Striking another.
+        struck,
+        /// Striking at what is another's.
+        broke,
+        /// Setting fire to what is another's.
+        burned,
+        /// Killing another.
+        killed,
+        /// How much more it comes to for each time one was judged before, in percent.
+        again_percent,
+        /// What must come to so much, or more, is not to be paid for: one is cast out.
+        banish_above,
+    }
+}
+
+/// `society.sentence`'s kinds — Society's.
+const FINE: i64 = 1;
+const BANISH: i64 = 2;
+const FULL: i64 = 10_000;
+const HOUR_MS: u64 = 3_600_000;
+/// When in the day a head sits: at ten.
+const SITS_AT: u64 = 10 * HOUR_MS;
+
+const READS: &[FactType] = &[
+    AFFECTION,
+    DIRECTED,
+    FELT_HEADS,
+    FELT_HEALTH,
+    JUDGED,
+    MOTIVE,
+    TALE,
+    TALE_BY,
+    TALE_KIND,
+    TALE_TO,
+    WALK_SPEED,
+];
+const WRITES: &[FactType] = &[ACT_JUDGE, JUDGED];
+
+/// Heads of towns, going over what has been done.
+pub struct Judging {
+    clock: SimClock,
+    rules: JudgeRules,
+}
+
+/// What one person is to answer for.
+#[derive(Default)]
+struct Charge {
+    /// What it all comes to.
+    sum: i64,
+    /// The gravest deed: what it comes to, its tale, and whom it was done to.
+    worst: Option<(i64, EntityId, EntityId)>,
+}
+
+impl Judging {
+    /// By `rules`, on `clock`.
+    pub const fn new(clock: SimClock, rules: JudgeRules) -> Self {
+        Self { clock, rules }
+    }
+
+    fn comes_to(&self, kind: i64) -> i64 {
+        let r = &self.rules;
+        match kind {
+            1 => r.took,
+            3 => r.struck,
+            5 => r.burned,
+            6 => r.broke,
+            7 => r.killed,
+            _ => 0,
+        }
+    }
+
+    /// How hard `head` is on `who`, in percent of what one of ordinary temper with no liking for
+    /// them would be.
+    fn hardness(view: &dyn CommittedView, head: EntityId, who: EntityId) -> i64 {
+        let dials = view.read_all(FactKey::new(head, MOTIVE));
+        let dial = |which: i64| {
+            let held = dials.iter().filter_map(|f| f.value.as_vec3());
+            let mut held = held.filter(|[m, _, _]| *m == which);
+            held.next().map_or(ORDINARY, |[_, v, _]| v)
+        };
+        let hard = dial(MOTIVE_VENGEANCE) + dial(MOTIVE_ORDER);
+        let mild = dial(MOTIVE_KINDNESS) + dial(MOTIVE_COMPASSION);
+        let fond = view
+            .read(FactKey::pair(head, AFFECTION, who))
+            .and_then(|f| f.value.as_int())
+            .unwrap_or(0);
+        // The honourable let their liking count for less.
+        let swayed = fond.clamp(0, FULL) * (100 - dial(MOTIVE_HONOR)) / FULL;
+        (100 + hard - mild).clamp(0, 200) * (100 - swayed) / 100
+    }
+}
+
+impl System for Judging {
+    fn id(&self) -> SystemId {
+        SystemId::new("minds.judging")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let hour = self.clock.step(HOUR_MS).period_ticks.max(1);
+        let days = self.rules.court_days.max(1) as u64;
+        let now = self.clock.ms_at(ctx.tick());
+        if ctx.tick() % hour != 0 || now / HOUR_MS % (24 * days) != SITS_AT / HOUR_MS {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for head in view.entities_with(FELT_HEADS) {
+            let well = view.read(FactKey::new(head, FELT_HEALTH));
+            let well = well.is_some_and(|f| f.value != Value::Int(0));
+            let decides = view.read(FactKey::new(head, WALK_SPEED)).is_some()
+                && view.read(FactKey::new(head, DIRECTED)).is_none();
+            if !well || !decides {
+                continue;
+            }
+            let who = |tale, fact| match view.read(FactKey::new(tale, fact))?.value {
+                Value::Entity(e) => Some(e),
+                _ => None,
+            };
+            let mut before: BTreeMap<EntityId, i64> = BTreeMap::new();
+            for (tale, _) in view.read_about(head, JUDGED) {
+                if let Some(by) = who(tale, TALE_BY) {
+                    *before.entry(by).or_default() += 1;
+                }
+            }
+            let mut charges: BTreeMap<EntityId, Charge> = BTreeMap::new();
+            for (tale, f) in view.read_about(head, TALE) {
+                let sure = f.value.as_vec3().map_or(0, |[sure, _, _]| sure);
+                let kind = view.read(FactKey::new(tale, TALE_KIND));
+                let kind = kind.and_then(|f| f.value.as_int()).unwrap_or(0);
+                let (Some(by), Some(to)) = (who(tale, TALE_BY), who(tale, TALE_TO)) else {
+                    continue;
+                };
+                let sum = self.comes_to(kind);
+                let known = FactKey::pair(head, JUDGED, tale);
+                // Nobody is judge of what they did themself.
+                if sum <= 0
+                    || by == head
+                    || sure < self.rules.sure_above
+                    || view.read(known).is_some()
+                {
+                    continue;
+                }
+                let charge = charges.entry(by).or_default();
+                charge.sum += sum;
+                charge.worst = charge.worst.max(Some((sum, tale, to)));
+                out.push(
+                    Proposal::new(
+                        self.id(),
+                        known,
+                        ctx.basis_tick(),
+                        Change::Set(Value::Bool(true)),
+                        Cause::new("judged"),
+                    )
+                    .because(FactKey::pair(head, TALE, tale)),
+                );
+            }
+            for (by, charge) in charges {
+                let Some((_, tale, to)) = charge.worst else {
+                    continue;
+                };
+                let again = before.get(&by).copied().unwrap_or(0) * self.rules.again_percent;
+                let hard = Self::hardness(view, head, by);
+                let sum = charge.sum * (100 + again) / 100 * hard / 100;
+                if sum <= 0 {
+                    continue; // let off
+                }
+                let kind = match sum >= self.rules.banish_above {
+                    true => BANISH,
+                    false => FINE,
+                };
+                let sentence = Value::Vec3([kind, sum, to.raw() as i64]);
+                out.push(
+                    Proposal::new(
+                        self.id(),
+                        FactKey::pair(head, ACT_JUDGE, by),
+                        ctx.basis_tick(),
+                        Change::Set(sentence),
+                        Cause::new("judging"),
+                    )
+                    .because(FactKey::pair(head, TALE, tale)),
+                );
+            }
+        }
+        out
+    }
+}

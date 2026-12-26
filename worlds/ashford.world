@@ -212,6 +212,8 @@ reproached = -600
 apologised = 1800
 thanked = 600
 refused = -400
+fined = -1200
+banished = -6000
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -274,6 +276,23 @@ relief = 40
 [rules.clothes]
 dress_below_centi_c = 1500
 layer_centi_c = 1000
+
+# The head of the town sits once a week, over whatever wrongs they have come to believe in
+# (Amendment A-67). A little over a week's bread for a theft; for a killing, or for thieving on and on,
+# one is cast out for a season.
+[rules.judging]
+court_days = 7
+sure_above = 6000
+took = 10
+struck = 20
+broke = 15
+burned = 60
+killed = 200
+again_percent = 25
+banish_above = 100
+
+[rules.judgement]
+banish_days = 60
 
 # What a post nobody holds is worth (Amendment A-65).
 [rules.posts]

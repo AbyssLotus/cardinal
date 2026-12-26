@@ -308,6 +308,9 @@ pub const LINES: &[Line] = &[
         "{s} broke ground, and opened {v}",
     ),
     line(Telling, "economy.owner", "claimed", "{v} claimed {s}"),
+    line(Telling, "society.sentence", "fined", "{s} fined {a}"),
+    line(Great, "society.sentence", "banished", "{s} cast {a} out"),
+    line(Great, "society.sentence", "let_back", "{s} let {a} back in"),
     line(Great, "society.head", "chosen", "{s} chose {v} as its head"),
     line(Telling, "society.role", "took_up", "{s} took up {v}"),
     line(
@@ -461,6 +464,8 @@ pub const IGNORED: &[&str] = &[
     "resources.taken",
     "info.belief.open_post",
     "society.job.last",
+    "info.self.heads",
+    "mind.judged",
     "physical.body.stored",
     "economy.act.pay",
     "economy.coin",

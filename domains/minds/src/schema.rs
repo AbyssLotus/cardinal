@@ -163,6 +163,7 @@ pub const STYLES: &[(&str, i64)] = &[
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
     TOLD,
+    JUDGED,
     ASKED,
     ASKED_FOR,
     DUTY,
@@ -455,6 +456,12 @@ pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
 pub const ACT_PAY: FactType = FactType::new("economy.act.pay");
 /// Society: take up this job (Amendment A-65).
 pub const ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+/// Society: judge someone of one's town (Amendment A-67).
+pub const ACT_JUDGE: FactType = FactType::new("society.act.judge");
+/// Information: the town one is the head of (Amendment A-67).
+pub const FELT_HEADS: FactType = FactType::new("info.self.heads");
+/// That a head has judged a deed (Amendment A-67): a fact about the pair (mind, tale).
+pub const JUDGED: FactType = FactType::new("mind.judged");
 /// Information: a post one believes nobody holds, and the store it is worked for (Amendment A-65).
 pub const OPEN_POST: FactType = FactType::new("info.belief.open_post");
 /// Information: the town one belongs to (Amendment A-64).

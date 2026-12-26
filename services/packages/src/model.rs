@@ -46,6 +46,10 @@ pub struct WorldPackage {
     pub post_rules: Option<minds::PostRules>,
     /// How people dress against the cold (Amendment A-66), if they do.
     pub clothes_rules: Option<living::systems::ClothesRules>,
+    /// What becomes of the judged (Amendment A-67), if anyone is.
+    pub judgement_rules: Option<society::judgement::JudgementRules>,
+    /// What wrongs come to before the head of a town (Amendment A-67), if any judges.
+    pub judge_rules: Option<minds::judge::JudgeRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.

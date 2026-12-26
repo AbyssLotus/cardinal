@@ -5,7 +5,7 @@
 
 use crate::schema::{
     ACT_PAY, ACT_PAY_MUCH, BOND, COIN, DEAL, DUES, HEAD, HEALTH, HELD, HOUSEHOLD, JOB_TO, MEMBER,
-    MOTIVE, OWNER, PRICE, RELIEF, ROLE, STORED, TAKEN, UNPAID, USUAL, WORTH,
+    MOTIVE, OWNER, PRICE, RELIEF, ROLE, SENTENCE, STORED, TAKEN, UNPAID, USUAL, WORTH,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -135,6 +135,7 @@ impl System for Pricing {
 }
 
 const TILL_READS: &[FactType] = &[
+    SENTENCE,
     OWNER,
     PRICE,
     COIN,
@@ -372,6 +373,22 @@ impl System for Till {
             }
             if much.is_some() || settled.contains(&payer) || basis >= f.provenance.tick + WAITS {
                 push(key, Change::Tombstone, "considered", None);
+            }
+        }
+        // Fines (Amendment A-67): half to whoever was wronged, the rest to the town.
+        for town in fresh(SENTENCE) {
+            for (who, f) in view.read_about(town, SENTENCE) {
+                let Some([1, fine, to]) = f.value.as_vec3().filter(|_| f.provenance.tick == basis)
+                else {
+                    continue;
+                };
+                let why = Some(FactKey::pair(town, SENTENCE, who));
+                let mut paid = 0;
+                if to != 0 {
+                    let wronged = EntityId::from_raw(to as u64);
+                    paid = purses.pay(who, wronged, fine / 2, "fined", why);
+                }
+                purses.pay(who, town, fine - paid, "fined", why);
             }
         }
         let hour = self.clock.step(3_600_000).period_ticks.max(1);

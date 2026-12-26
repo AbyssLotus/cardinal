@@ -251,6 +251,10 @@ pub const ECON_PRICE: FactType = FactType::new("economy.price");
 pub const ECON_UNPAID: FactType = FactType::new("economy.unpaid");
 /// A person's household — **Society's** (Amendment A-64).
 pub const SOC_HOUSEHOLD: FactType = FactType::new("society.household");
+/// The town one is the head of (Amendment A-67).
+pub const FELT_HEADS: FactType = FactType::new("info.self.heads");
+/// What a town did about someone — **Society's** (Amendment A-67).
+pub const SOC_SENTENCE: FactType = FactType::new("society.sentence");
 /// Whether nobody holds a job — **Society's** (Amendment A-65).
 pub const SOC_JOB_OPEN: FactType = FactType::new("society.job.open");
 /// Who held a job last — **Society's** (Amendment A-65).
@@ -280,6 +284,7 @@ pub const OWNED: &[FactType] = &[
     ACT_SAY_AS,
     FELT_LONELINESS,
     OPEN_POST,
+    FELT_HEADS,
     FELT_COIN,
     FELT_HOUSEHOLD,
     FELT_TOWN,

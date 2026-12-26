@@ -144,6 +144,8 @@ pub mod schema {
     pub const JOB_TO: FactType = FactType::new("society.job.to");
     /// Who heads a town — **Society's** (A-64).
     pub const HEAD: FactType = FactType::new("society.head");
+    /// What a town did about someone — **Society's** (A-67).
+    pub const SENTENCE: FactType = FactType::new("society.sentence");
     /// Who is bound to whom — **Society's** (A-11).
     pub const BOND: FactType = FactType::new("society.bond");
     /// A body's health — **Living's** (A-10).

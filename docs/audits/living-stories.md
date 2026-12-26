@@ -112,4 +112,5 @@ Kept at the end of each step.
   and the town pays its smith and its poor.
   Posts and offices done (A-65): the work of the dead is taken up, and a town whose head dies has another.
   Clothes done (A-66), which a year-long run showed to be missing: without them the town starved in its first
+  Judgement done (A-67): the head of a town fines or casts out, by what they believe and what they are like.
   winter, too cold to harvest.
