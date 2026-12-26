@@ -51,6 +51,8 @@ pub mod schema {
     /// How much of a material a store holds, in hundredths of a unit (Amendment A-50): a fact
     /// about the pair (store, material).
     pub const HELD: FactType = FactType::new("resources.held");
+    /// What a body last took from a store: `[store, material, units]` (Amendment A-64).
+    pub const TAKEN: FactType = FactType::new("resources.taken");
     /// The size of a unit of a material kept in stores, as a body's size `[half-width,
     /// half-depth, height]`, cm (Amendment A-50): a log, a loaf, a scoop of flour. A fact on the
     /// material; world data. A material without one is not kept in stores.
@@ -114,6 +116,7 @@ pub mod schema {
         QUARRY_RATE,
         STORE,
         HELD,
+        TAKEN,
         UNIT_SIZE,
     ];
 
@@ -205,6 +208,7 @@ pub mod systems {
     ];
     const DEPOSIT_WRITES: &[FactType] = &[
         HELD,
+        crate::schema::TAKEN,
         STOCK,
         LOOSE,
         PICK_JUDGED,
@@ -485,6 +489,14 @@ pub mod systems {
                     let there = held.entry(material).or_insert(0);
                     let units = goes.min(room).min(*there / UNIT);
                     *there -= units * UNIT;
+                    if units > 0 {
+                        let took = [store.raw() as i64, material.raw() as i64, units];
+                        push(
+                            FactKey::new(picker, crate::schema::TAKEN),
+                            Change::Set(Value::Vec3(took)),
+                            "taken_from_store",
+                        );
+                    }
                     let size = view
                         .read(FactKey::new(material, UNIT_SIZE))
                         .map(|f| f.value);

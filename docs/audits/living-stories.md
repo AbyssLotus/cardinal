@@ -108,3 +108,5 @@ Kept at the end of each step.
   The long run also found that it never rained on the farm.
   Amends, grievances, revenge and scruples done (A-62): people steal, are reproached, and make it up.
   Asking, orders and kindness done (A-63): people fetch things for each other, and feed the hungry.
+- **Step 6**: money done (A-64). A fixed sum of coin goes round: bread pays the mill, the mill pays the farmer,
+  and the town pays its smith and its poor.

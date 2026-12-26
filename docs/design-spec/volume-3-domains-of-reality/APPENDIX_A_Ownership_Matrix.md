@@ -416,6 +416,16 @@ larder is its pantry: a deposit of meals Resources keeps, standing in the home. 
 the city tier it is Society's count. Never both: the rhythm lets the count go as the pantry crosses
 in, and counts the pantry back in as it leaves.
 
+## Ruling 20 — Coin moves only through the till 
+
+*Amendment A-64 (2026-12).*
+
+**Dispute:** Who may write a purse, when buying, selling, dues, gifts and inheritance all move coin?
+
+**Decision:** Economy alone, through one system. Physical Reality reports what a body put into a store, and Resources what it took; the till reads both and moves the coin. Everyone else proposes: `economy.act.pay` is an intent, open to minds and players alike.
+
+**Reason:** A sum that must never change is safest in one hand. Two systems writing one purse in one tick would each be right, and one payment would be lost.
+
 ---
 
 # Amending This Matrix

@@ -113,6 +113,13 @@ pub mod schema {
     /// The scene: people here are organisms, with bodies and minds.
     pub const SCENE: i64 = 2;
 
+    /// The household a person belongs to (Amendment A-64): what it owns is theirs to use.
+    pub const HOUSEHOLD: FactType = FactType::new("society.household");
+    /// The town a person or household belongs to (Amendment A-64).
+    pub const MEMBER: FactType = FactType::new("society.member_of");
+    /// Who heads a town (Amendment A-64).
+    pub const HEAD: FactType = FactType::new("society.head");
+
     /// Every fact type this domain owns.
     pub const OWNED: &[FactType] = &[
         RESIDENT_HOME,
@@ -132,6 +139,9 @@ pub mod schema {
         PANTRY_IN_SCENE,
         PANTRY_LEAVING,
         BOND,
+        HOUSEHOLD,
+        MEMBER,
+        HEAD,
         ROLE,
         JOB_CARRIES,
         JOB_MAKES,

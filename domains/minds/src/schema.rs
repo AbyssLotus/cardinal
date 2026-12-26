@@ -449,6 +449,12 @@ pub const ACT_WORK: FactType = FactType::new("physical.act.work");
 pub const ACT_DROP: FactType = FactType::new("physical.act.drop");
 /// Physical: what to put it into, or whose hands (Amendments A-50, A-59).
 pub const ACT_DROP_INTO: FactType = FactType::new("physical.act.drop_into");
+/// Economy: pay the store one takes from, or this person (Amendment A-64).
+pub const ACT_PAY: FactType = FactType::new("economy.act.pay");
+/// Information: how much coin one has to spend (Amendment A-64).
+pub const FELT_COIN: FactType = FactType::new("info.self.coin");
+/// Information: the household one belongs to (Amendment A-64).
+pub const FELT_HOUSEHOLD: FactType = FactType::new("info.self.household");
 /// Physical: strike this.
 pub const ACT_STRIKE: FactType = FactType::new("physical.act.strike");
 /// What recipe to make — **Economy's** intent (Appendix A, Ruling 17).

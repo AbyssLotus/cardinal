@@ -7,7 +7,7 @@ const HANDFUL: i64 = 3;
 
 impl Think {
     /// Walk up to `who`, who is here: whether one is beside them now.
-    fn beside(
+    pub(crate) fn beside(
         &self,
         mind: &Mind,
         acts: &mut Acts,

@@ -107,11 +107,15 @@ Holdings: pooled
 
 The household is where Society and Economy meet. Most production, consumption, and inheritance in a pre-industrial world clears through households, not individuals.
 
+*Amendment A-64.* A world declares who lives together. A household is known by the place it lives in. It can own things and hold a purse, and both are its members' to use.
+
 ## Settlement
 
 A persistent community bound to a location.
 
 A settlement has members, a place, internal structure, and a name that travels. It is an entity with identity: it can grow, shrink, split, absorb neighbors, and die — and its death (abandonment) is an event the chronicle records.
+
+*Amendment A-64.* A world declares its towns: each a place, with members, a head, and a purse. Economy gathers its dues and pays its poorest, as its head is inclined to.
 
 ## Role
 

@@ -22,6 +22,10 @@ use kernel::system::System;
 use kernel::time::SimClock;
 use kernel::value::Value;
 
+pub mod trade;
+
+pub use trade::TradeRules;
+
 /// Fact-type declarations owned by the Economy domain (Appendix A), and the facts of other
 /// owners it reads or proposes by id.
 pub mod schema {
@@ -68,8 +72,41 @@ pub mod schema {
     /// The next claim granted clears it.
     pub const CLAIM_REFUSED: FactType = FactType::new("economy.claim.refused");
 
+    /// How much coin a purse holds (Amendment A-64): a person's, a household's, or a town's.
+    pub const COIN: FactType = FactType::new("economy.coin");
+    /// What a unit of a material is worth, in coin, where it is neither scarce nor plentiful.
+    pub const WORTH: FactType = FactType::new("economy.worth");
+    /// How many units of a material a store usually keeps: a fact about the pair.
+    pub const USUAL: FactType = FactType::new("economy.usual");
+    /// What a unit of a material costs at a store now: a fact about the pair.
+    pub const PRICE: FactType = FactType::new("economy.price");
+    /// A request to pay (Amendment A-64): the store one is taking from, for what one takes; or, with
+    /// [`ACT_PAY_MUCH`], whoever one gives so much.
+    pub const ACT_PAY: FactType = FactType::new("economy.act.pay");
+    /// How much one gives whoever [`ACT_PAY`] names.
+    pub const ACT_PAY_MUCH: FactType = FactType::new("economy.act.pay_much");
+    /// The last bargain struck over a material: a fact about the pair (person, material), `[store,
+    /// units, coin]`, the coin what one was paid, or, below nought, what one paid.
+    pub const DEAL: FactType = FactType::new("economy.deal");
+    /// What one last took without paying: a fact about the pair (person, store), the material.
+    pub const UNPAID: FactType = FactType::new("economy.unpaid");
+    /// A town's last gathering of dues: `[taken, given to the poor, what it has]`.
+    pub const DUES: FactType = FactType::new("economy.dues");
+    /// What a town last gave one of its poor: a fact about the pair (person, town).
+    pub const RELIEF: FactType = FactType::new("economy.relief");
+
     /// Every fact type this domain owns.
     pub const OWNED: &[FactType] = &[
+        COIN,
+        WORTH,
+        USUAL,
+        PRICE,
+        ACT_PAY,
+        ACT_PAY_MUCH,
+        DEAL,
+        UNPAID,
+        DUES,
+        RELIEF,
         OWNER,
         ACT_CLAIM,
         CLAIM_REFUSED,
@@ -89,6 +126,30 @@ pub mod schema {
         RECIPE_TOOL,
         RECIPE_COUNT,
     ];
+
+    /// What a body put into stores last tick, by material: `[store, units, 0]` — **Physical
+    /// Reality's** (A-64).
+    pub const STORED: FactType = FactType::new("physical.body.stored");
+    /// What a body last took from a store: `[store, material, units]` — **Resources'** (A-64).
+    pub const TAKEN: FactType = FactType::new("resources.taken");
+    /// How much of a material a store holds — **Resources'** (A-50).
+    pub const HELD: FactType = FactType::new("resources.held");
+    /// The household a person belongs to — **Society's** (A-64).
+    pub const HOUSEHOLD: FactType = FactType::new("society.household");
+    /// The town a person or household belongs to — **Society's** (A-64).
+    pub const MEMBER: FactType = FactType::new("society.member_of");
+    /// The job a person holds — **Society's** (A-18).
+    pub const ROLE: FactType = FactType::new("society.role");
+    /// The store a job's goods go to — **Society's** (A-18).
+    pub const JOB_TO: FactType = FactType::new("society.job.to");
+    /// Who heads a town — **Society's** (A-64).
+    pub const HEAD: FactType = FactType::new("society.head");
+    /// Who is bound to whom — **Society's** (A-11).
+    pub const BOND: FactType = FactType::new("society.bond");
+    /// A body's health — **Living's** (A-10).
+    pub const HEALTH: FactType = FactType::new("living.vital.health");
+    /// A mind's motives — **Minds'** (A-51).
+    pub const MOTIVE: FactType = FactType::new("mind.motive");
 
     /// Whether a thing is burning, and how fiercely — **Physical Reality's** (A-28).
     pub const BURNING: FactType = FactType::new("physical.fire.burning");
@@ -124,6 +185,14 @@ pub mod schema {
 /// the world declares, and what is in the making. Everyone else proposes the intents to make and
 /// to claim.
 pub const RESTRICTED: &[FactType] = &[
+    schema::COIN,
+    schema::WORTH,
+    schema::USUAL,
+    schema::PRICE,
+    schema::DEAL,
+    schema::UNPAID,
+    schema::DUES,
+    schema::RELIEF,
     schema::OWNER,
     schema::CLAIM_REFUSED,
     schema::RECIPE_NEEDS,
@@ -560,6 +629,8 @@ pub mod systems {
 pub struct EconomyConfig {
     /// The world's clock.
     pub clock: SimClock,
+    /// How money moves (Amendment A-64), if there is any.
+    pub trade: Option<TradeRules>,
 }
 
 /// The Economy domain, plugged into the kernel as the owner of production.
@@ -597,10 +668,17 @@ impl Domain for EconomyDomain {
     }
 
     fn systems(&self) -> Vec<Box<dyn System>> {
-        vec![
-            Box::new(systems::Production::new(self.config.clock.ms_at(1))),
+        let clock = self.config.clock;
+        let mut systems: Vec<Box<dyn System>> = vec![
+            Box::new(systems::Production::new(clock.ms_at(1))),
             Box::new(systems::Holdings),
-        ]
+        ];
+        if let Some(rules) = self.config.trade {
+            let every = clock.step(rules.reprice_seconds.max(1) as u64 * 1000);
+            systems.push(Box::new(trade::Pricing::new(every)));
+            systems.push(Box::new(trade::Till::new(clock, rules)));
+        }
+        systems
     }
 
     fn compose(
@@ -616,7 +694,13 @@ impl Domain for EconomyDomain {
             .copied()
             .filter(|c| !matches!(c, Change::Tombstone))
             .collect();
-        let intent = fact_type == schema::ACT_MAKE || fact_type == schema::ACT_CLAIM;
+        let intent = [
+            schema::ACT_MAKE,
+            schema::ACT_CLAIM,
+            schema::ACT_PAY,
+            schema::ACT_PAY_MUCH,
+        ]
+        .contains(&fact_type);
         let changes = if intent && !wishes.is_empty() {
             &wishes[..]
         } else {
@@ -642,11 +726,16 @@ impl Domain for EconomyDomain {
             schema::OWNER,
             schema::ACT_CLAIM,
             schema::CLAIM_REFUSED,
+            schema::ACT_PAY,
+            schema::UNPAID,
         ];
         if entity.contains(&fact_type) && !matches!(v, Value::Entity(_)) {
             return Err(ValidationError::new(
                 "making and owning name a recipe, a thing, or a person",
             ));
+        }
+        if fact_type == schema::COIN && v.as_int().map_or(true, |c| c < 0) {
+            return Err(ValidationError::new("a purse holds nothing or something"));
         }
         if fact_type == schema::READY_AT && v.as_int().is_none() {
             return Err(ValidationError::new("a making is ready at a tick"));

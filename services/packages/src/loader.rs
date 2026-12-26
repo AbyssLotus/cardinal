@@ -44,6 +44,7 @@ use physical::schema::{
 use physical::{PhysicalConfig, PhysicalDomain};
 use resources::{ResourcesConfig, ResourcesDomain};
 use society::{SocietyConfig, SocietyDomain};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// Why a world package could not be loaded.
@@ -248,7 +249,33 @@ pub fn resources_config(package: &WorldPackage) -> Option<ResourcesConfig> {
 pub fn economy_config(package: &WorldPackage) -> EconomyConfig {
     EconomyConfig {
         clock: SimClock::new(package.clock.tick_ms),
+        trade: package.trade_rules,
     }
+}
+
+/// How many units of each material a store usually keeps (Amendment A-64): as many as whoever works
+/// for it keeps there, else what it starts with.
+fn usual_stocks(package: &WorldPackage) -> BTreeMap<(u64, u64), i64> {
+    let mut usual = BTreeMap::new();
+    for (store, held) in &package.stores {
+        for &(material, units) in held {
+            usual.insert((*store, material), units.max(1));
+        }
+    }
+    for job in &package.jobs {
+        let good = match job.work {
+            JobWork::Carry { material, .. } => Some(material),
+            JobWork::Make { recipe } => package
+                .recipes
+                .iter()
+                .find(|r| r.id == recipe)
+                .map(|r| r.makes),
+        };
+        if let Some(good) = good {
+            usual.insert((job.to, good), job.keep.max(1));
+        }
+    }
+    usual
 }
 
 /// Society's configuration a package declares, exactly as [`load`] configures it — or `None` if
@@ -1082,6 +1109,34 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 seeded(Value::Entity(EntityId::from_raw(owner))),
             );
         }
+        // Money (Amendment A-64): what things are worth, what is in each purse, and what each owned
+        // store asks at the start.
+        if package.trade_rules.is_some() {
+            use economy::schema as econ;
+            let id = EntityId::from_raw;
+            for &(material, coin) in &package.worth {
+                store.seed(
+                    FactKey::new(id(material), econ::WORTH),
+                    seeded(Value::Int(coin)),
+                );
+            }
+            for &(who, coin) in &package.purses {
+                store.seed(FactKey::new(id(who), econ::COIN), seeded(Value::Int(coin)));
+            }
+            for ((at, good), usual) in usual_stocks(package) {
+                let key = FactKey::pair(id(at), econ::USUAL, id(good));
+                store.seed(key, seeded(Value::Int(usual)));
+                let owned = package.owners.iter().any(|(thing, _)| *thing == at);
+                let worth = package.worth.iter().find(|(m, _)| *m == good);
+                if let (true, Some((_, worth))) = (owned, worth) {
+                    let held = FactKey::pair(id(at), resources::schema::HELD, id(good));
+                    let held = store.read(held).and_then(|f| f.value.as_int()).unwrap_or(0);
+                    let units = held / resources::schema::UNIT;
+                    let price = Value::Int(economy::trade::price(*worth, usual, units));
+                    store.seed(FactKey::pair(id(at), econ::PRICE, id(good)), seeded(price));
+                }
+            }
+        }
         for r in &package.recipes {
             let recipe = EntityId::from_raw(r.id);
             for &(material, count) in &r.needs {
@@ -1332,6 +1387,26 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 store.seed(FactKey::new(id, fact), seeded(v));
             }
         }
+        // Who lives together, and which town each belongs to (Amendment A-64).
+        for (fact, groups) in [
+            (society::schema::HOUSEHOLD, &package.households),
+            (society::schema::MEMBER, &package.towns),
+        ] {
+            for (group, members) in groups {
+                let theirs = Value::Entity(EntityId::from_raw(*group));
+                for &member in members {
+                    let member = FactKey::new(EntityId::from_raw(member), fact);
+                    store.seed(member, seeded(theirs));
+                }
+            }
+        }
+        for (town, members) in &package.towns {
+            if let Some(&head) = members.first() {
+                let head = Value::Entity(EntityId::from_raw(head));
+                let town = EntityId::from_raw(*town);
+                store.seed(FactKey::new(town, society::schema::HEAD), seeded(head));
+            }
+        }
         for &(who, job) in &package.roles {
             store.seed(
                 FactKey::new(EntityId::from_raw(who), society::schema::ROLE),
@@ -1386,7 +1461,12 @@ fn starting_knowledge(
             if units <= 0 {
                 continue;
             }
-            let held = Value::Vec3([material.raw() as i64, units, 0]);
+            let price = FactKey::pair(thing, economy::schema::PRICE, material);
+            let price = store
+                .read(price)
+                .and_then(|f| f.value.as_int())
+                .unwrap_or(0);
+            let held = Value::Vec3([material.raw() as i64, units, price]);
             out.push((FactKey::pair(mind, info::HELD, thing), held));
             for (fact, belief) in [
                 (physical::schema::MATERIAL_NUTRITION, info::NUTRITION),

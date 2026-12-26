@@ -2738,3 +2738,48 @@ fetches them. Amos and Tilly, at the mill, ask each other on the first morning.
 
 **Rationale.** A story needs people who act for each other, and a player put into one needs to be able to ask.
 `docs/audits/living-stories.md`, step 5.
+
+---
+
+## A-64 — Money (2026-12)
+
+**Edits:**
+- Vol. III Ch. 4 §4.4 (*Money*, as built)
+- Vol. III Ch. 5 §5.4 (*Household*, *Settlement*, as built)
+- Vol. III Appendix A (Ruling 20)
+- Vol. V Ch. 9 §9.3 (*Buying, and going without*; *Enough*; *Thinking better of it*)
+
+**Change.**
+- **Coin** (`economy.coin`) is in the purses of people, households and towns. The world declares it
+  (`[purses]`), and it is never made or lost: one system, the till, moves it, and only from purse to purse.
+- **Stores with owners** pay for what is brought to them and are paid for what is taken. The world declares what
+  a material is worth (`[worth]`). A store asks that much when it has as many as it usually keeps, up to twice
+  that when it has none, and less the fuller it is. It pays four fifths of what it asks.
+- **To pay is an intent** (`economy.act.pay`), a player's as much as anyone's: for what one takes from a store,
+  or so much into someone's hand. What is taken and not paid for is a theft, to whoever sees it.
+- **Households** (`[households]`) share what the household owns, and its purse.
+- **Towns** (`[towns]`) have members, a head, and a purse. Each week a town takes a share of what is over a line
+  in each purse, pays its head and whoever keeps its stores, and gives to those with least. A grasping head takes
+  more, and a kind one gives more.
+- **What the dead leave** goes to the nearest: kin or a lover, then the household, then the town.
+- **Minds** know what they have, and what things cost where they last looked. They buy what they can pay for.
+  The dearer it is for the purse they have, the less it draws them. With nothing, they forage, ask, go without,
+  or take it, at the cost of their scruples.
+
+**Found along the way:**
+- **A walk nobody meant.** One who set off, thought better of it a moment later, and lay down, was still under
+  way in the engine's eyes: they never rested, so they never rose, and starved in bed. Letting go of a goal now
+  always stops the walk.
+- **Whoever carried food ate all of it.** The bosun ate twenty fish on his way to the harbour. One stops now when
+  another would do no good.
+- **Picking at nothing.** A bush with nothing loose but something left on it was picked at for days. It is
+  worked now.
+- **A job may keep a barrel,** not only a room; and one steps off the Heron onto the quay, as off the cart.
+
+**In Ashford** (`tests/reference/tests/money.rs`): 4,620 coin among thirty purses. In sixty days there were
+about a thousand payments. The mill lives by its bread, the farmer by his wheat, the smith and the miners by
+what the town pays them. The manor spends more than it earns. Finn, Pip and Dave, who have no post, live partly
+on the town.
+
+**Rationale.** Want is the oldest reason to do anything. Without money everyone had the same.
+`docs/audits/living-stories.md`, step 6.

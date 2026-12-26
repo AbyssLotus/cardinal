@@ -138,6 +138,8 @@ A decider proposes *make this recipe*; Economy judges it (Appendix A, Ruling 17)
 
 ## Money
 
+*Amendment A-64.* The first money is a fixed sum of coin, declared by the world. Every movement of it is a transfer from one purse to another by one system, so its total never changes. Stores someone owns pay for what is brought, and are paid for what is taken, at a price that follows how full they are around a declared worth. To pay is an intent (`economy.act.pay`). What is taken from someone's store without paying is a theft.
+
 A good the world package designates as a general medium of exchange. Money obeys every rule other goods obey: it is held, transferred, conserved, and never minted implicitly.
 
 A world package may define several monies, or none — a pure barter world is architecturally identical.

@@ -27,6 +27,13 @@ use std::collections::BTreeSet;
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
 // what changed.
 const PERCEPTION_READS: &[FactType] = &[
+    crate::schema::ECON_COIN,
+    crate::schema::ECON_PRICE,
+    crate::schema::SOC_HOUSEHOLD,
+    crate::schema::SOC_MEMBER,
+    crate::schema::FELT_COIN,
+    crate::schema::FELT_HOUSEHOLD,
+    crate::schema::FELT_TOWN,
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::LIVING_RESTLESSNESS,
     crate::schema::LIVING_PRIDE,
@@ -129,6 +136,9 @@ const PERCEPTION_READS: &[FactType] = &[
     REFUSED,
 ];
 const PERCEPTION_WRITES: &[FactType] = &[
+    crate::schema::FELT_COIN,
+    crate::schema::FELT_HOUSEHOLD,
+    crate::schema::FELT_TOWN,
     crate::schema::FELT_ANGER,
     crate::schema::FELT_GRATITUDE,
     crate::schema::FELT_GUILT,
@@ -380,7 +390,10 @@ impl Perception {
             .into_iter()
             .filter_map(|(m, hundredths)| {
                 let units = hundredths / 100;
-                (units > 0).then_some(Value::Vec3([m.raw() as i64, units, 0]))
+                // And what it costs there, if anything (Amendment A-64).
+                let price = FactKey::pair(store, crate::schema::ECON_PRICE, m);
+                let price = int(view, price).unwrap_or(0);
+                (units > 0).then_some(Value::Vec3([m.raw() as i64, units, price]))
             })
             .collect();
         let key = FactKey::pair(mind, crate::schema::HELD, store);
@@ -431,6 +444,25 @@ impl Perception {
         ] {
             let level = value(view, FactKey::new(mind, body));
             self.mirror(view, ctx, out, FactKey::new(mind, felt), level, "felt");
+        }
+        // Whom one lives among, and what one has to spend (Amendment A-64).
+        let house = value(view, FactKey::new(mind, crate::schema::SOC_HOUSEHOLD));
+        let town = value(view, FactKey::new(mind, crate::schema::SOC_MEMBER));
+        let purse = |e| int(view, FactKey::new(e, crate::schema::ECON_COIN));
+        let shared = match house {
+            Some(Value::Entity(h)) => purse(h),
+            _ => None,
+        };
+        let coin = match (purse(mind), shared) {
+            (None, None) => None,
+            (mine, ours) => Some(Value::Int(mine.unwrap_or(0) + ours.unwrap_or(0))),
+        };
+        for (fact, now) in [
+            (crate::schema::FELT_HOUSEHOLD, house),
+            (crate::schema::FELT_TOWN, town),
+            (crate::schema::FELT_COIN, coin),
+        ] {
+            self.mirror(view, ctx, out, FactKey::new(mind, fact), now, "felt");
         }
         // What it feels about people (Amendment A-60): each a level, copied when it changes.
         for (theirs, mine) in crate::schema::FEELINGS {
@@ -613,6 +645,10 @@ impl Perception {
         {
             let arrived = value(view, FactKey::pair(mind, PLACE_OF, mind)) != here;
             let held = self.know_held(view, ctx, out, mind, place, arrived, "felt");
+            // Whose place it is one learns by being there (Amendment A-64).
+            let owner = value(view, FactKey::new(place, ECON_OWNER));
+            let key = FactKey::pair(mind, OWNER, place);
+            self.mirror(view, ctx, out, key, owner, "felt");
             materials.extend(held);
         }
         for &seen in now.iter().filter(|e| **e != mind) {

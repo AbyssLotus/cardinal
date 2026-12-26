@@ -48,6 +48,8 @@ const READS: &[FactType] = &[
     DUTY,
     LACKS,
     GOAL,
+    FELT_COIN,
+    FELT_HOUSEHOLD,
     ASKED_FOR,
     MOTIVE,
     STYLE,
@@ -132,8 +134,9 @@ impl Speaker<'_> {
         (now.saturating_sub(self.clock.ms_at(tick)) / 1000) as i64
     }
 
-    /// Food the mind knows of that is no one's, by what it believes: the most of it first.
-    fn food(&self) -> Option<EntityId> {
+    /// Food the mind knows of that is no one's, or that is sold, by what it believes: the most of it
+    /// first. For itself, only what it can pay for (Amendment A-64).
+    fn food(&self, for_itself: bool) -> Option<EntityId> {
         let feeds = |m: EntityId| {
             self.about(BELIEF_NUTRITION, m)
                 .and_then(|f| f.value.as_int())
@@ -141,8 +144,19 @@ impl Speaker<'_> {
         };
         let mut known: Vec<(i64, std::cmp::Reverse<EntityId>)> = Vec::new();
         for (store, f) in self.view.read_about(self.me, BELIEF_HELD) {
-            if let Some([m, units, _]) = f.value.as_vec3() {
-                if units > 0 && feeds(EntityId::from_raw(m as u64)) {
+            if let Some([m, units, price]) = f.value.as_vec3() {
+                let ours = self.own(FELT_HOUSEHOLD).map(|f| f.value);
+                let owner = self.about(BELIEF_OWNER, store).map(|f| f.value);
+                let free =
+                    owner.is_none() || owner == ours || owner == Some(Value::Entity(self.me));
+                let coin = self.own(FELT_COIN).and_then(|f| f.value.as_int());
+                let sold = price > 0 && (!for_itself || price <= coin.unwrap_or(0));
+                let open = if for_itself {
+                    free || sold
+                } else {
+                    owner.is_none() || sold
+                };
+                if open && units > 0 && feeds(EntityId::from_raw(m as u64)) {
                     known.push((units, std::cmp::Reverse(store)));
                 }
             }
@@ -151,14 +165,13 @@ impl Speaker<'_> {
             let yields = self.about(BELIEF_YIELDS, plant).map(|y| y.value);
             let units = f.value.as_int().unwrap_or(0);
             if let (Some(Value::Entity(m)), true) = (yields, units > 0) {
-                if feeds(m) {
+                if feeds(m) && self.about(BELIEF_OWNER, plant).is_none() {
                     known.push((units, std::cmp::Reverse(plant)));
                 }
             }
         }
         known
             .into_iter()
-            .filter(|(_, at)| self.about(BELIEF_OWNER, at.0).is_none())
             .filter(|(_, at)| self.about(BELIEF_PLACE_OF, at.0).is_some())
             .max()
             .map(|(_, at)| at.0)
@@ -372,7 +385,7 @@ impl Speech {
         let hunger = s.level(s.own(FELT_HUNGER));
         let eating = s.own(REASON).and_then(|f| f.value.as_int()) == Some(REASON_HUNGER);
         if let (true, false, Some(to)) = (hunger > self.hungry_above, eating, friend) {
-            if s.food().is_none() {
+            if s.food(true).is_none() {
                 said.push(say(
                     self.rules.ask_points + hunger / 10,
                     to,
@@ -398,7 +411,7 @@ impl Speech {
                     && s.seconds_since(f.provenance.tick) <= 2 * self.rules.gap_seconds
             });
             if asked.is_some() && angry < FULL / 4 {
-                if let Some(food) = s.food() {
+                if let Some(food) = s.food(false) {
                     said.push(say(2 * self.rules.ask_points, to, SAY_WHERE, Some(food)));
                 }
             }

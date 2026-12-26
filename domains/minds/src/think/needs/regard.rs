@@ -93,10 +93,13 @@ impl Think {
     /// it remembers having taken what was theirs before. One is known for it by then.
     pub(crate) fn theft(&self, mind: &Mind, thing: EntityId) -> Option<i64> {
         let owner = mind.belief_entity(BELIEF_OWNER, thing);
+        // From a store it is the stuff in it that one took (Amendment A-64).
+        let stock = mind.held(thing);
+        let same = |t: &Wrong| t.to == owner || stock.iter().any(|(m, _, _)| t.of == Some(*m));
         let before = mind
             .wrongs()
             .into_iter()
-            .filter(|t| t.kind == TALE_TOOK && t.by == Some(mind.me) && t.to == owner)
+            .filter(|t| t.kind == TALE_TOOK && t.by == Some(mind.me) && same(t))
             .count() as i64;
         Some(self.scruple(mind)? * (1 + before))
     }

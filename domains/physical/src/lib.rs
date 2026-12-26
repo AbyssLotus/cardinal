@@ -240,6 +240,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::IMPACT,
     schema::BLOW,
     schema::DID,
+    schema::STORED,
     schema::DID_TO,
     schema::SMOKE,
 ];
@@ -393,6 +394,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::IMPACT
             || fact_type == schema::BLOW
             || fact_type == schema::DID
+            || fact_type == schema::STORED
             || fact_type == schema::DID_TO
             || fact_type == schema::BURNING
             || fact_type == schema::KEPT_FIRE
@@ -615,6 +617,8 @@ impl Domain for PhysicalDomain {
             composition::compose_bounded(current, changes, 0, schema::MAX_SIZE)
         } else if fact_type == schema::GONE {
             composition::compose_bounded(current, changes, 0, i64::MAX)
+        } else if fact_type == schema::STORED {
+            composition::compose_vec3(current, changes, None)
         } else if fact_type == schema::DID_TO {
             composition::compose_entity_ref(current, changes)
         } else if fact_type == schema::IMPACT

@@ -100,7 +100,7 @@ impl Think {
         let full = mind.own_entity(REFUSED) == Some(mind.me);
         if let Some(&thing) = carrying.first() {
             if recipe.is_some() || next.is_none() || full {
-                return Some((Work::Deliver(thing), store, 1));
+                return Some((Work::Deliver(thing), mind.place_of(store)?, 1));
             }
         }
         next

@@ -14,13 +14,13 @@ impl Think {
         let mut stores: Vec<EntityId> = mind
             .stores()
             .into_iter()
-            .filter(|(_, m, _)| wanted(*m))
+            .filter(|(store, m, _)| wanted(*m) && mind.open_to(*store, *m))
             .map(|(store, _, _)| store)
             .collect();
         stores.dedup();
         stores
             .into_iter()
-            .filter(|s| !mind.gave_up_on(*s) && !mind.others_store(*s))
+            .filter(|s| !mind.gave_up_on(*s))
             .filter_map(|store| {
                 let place = mind.place_of(store)?;
                 let hops = if place == here {
@@ -91,6 +91,9 @@ impl Think {
         want: i64,
         of: Option<EntityId>,
     ) {
+        // No more than one can pay for (Amendment A-64).
+        let price = of.and_then(|m| mind.price(thing, m)).filter(|p| *p > 0);
+        let want = price.map_or(want, |p| want.min(mind.coin() / p).max(1));
         let step = mind.own(STEP);
         let code = step.as_ref().and_then(|s| s.value.as_int());
         let settled = step
@@ -140,6 +143,13 @@ impl Think {
             }
             if let Some(m) = of {
                 acts.set(ACT_PICK_OF, Value::Entity(m), why);
+                // At someone else's store, one pays, if one can (Amendment A-64).
+                if mind
+                    .price(thing, m)
+                    .is_some_and(|p| p > 0 && p <= mind.coin())
+                {
+                    acts.set(ACT_PAY, Value::Entity(thing), why);
+                }
             }
         };
         match code {
@@ -202,6 +212,11 @@ impl Think {
                 Self::settle(acts, "bare");
                 acts.give_up_on(thing);
             }
+            // Nothing loose, and more on it: work it, rather than pick at nothing (Amendment A-64).
+            Some(STEP_PICK) if same && again && work_first => {
+                acts.set(STEP, Value::Int(STEP_WORK), "working");
+                acts.set(ACT_WORK, Value::Entity(thing), "working");
+            }
             // Nothing came to hand yet, or more is wanted: again, once patient enough — once the
             // last go's yield has been seen, so no more is fetched than wanted (Amendment A-48).
             Some(STEP_TAKE | STEP_PICK) if same && again => reach(acts),
@@ -238,7 +253,7 @@ impl Think {
         let mut best: Option<(usize, EntityId, EntityId, bool)> = None;
         let mut consider = |thing: EntityId, place: EntityId, store: bool| {
             let theirs = if store {
-                mind.others_store(thing)
+                !mind.open_to(thing, material)
             } else {
                 mind.others(thing)
             };
@@ -338,7 +353,7 @@ impl Think {
                 && mind
                     .belief_int(BELIEF_TOOL_QUALITY, m)
                     .is_some_and(|q| q > 0);
-            if !fit || mind.others_store(store) || mind.gave_up_on(store) {
+            if !fit || !mind.open_to(store, m) || mind.gave_up_on(store) {
                 continue;
             }
             let Some(place) = mind.place_of(store) else {
@@ -502,9 +517,19 @@ impl Think {
             // The whole load at once (Amendment A-48): everything carried made of what this is
             // made of, and held on the same terms.
             Work::Deliver(thing) => {
-                if code != Some(STEP_DROP) || !same(thing) || settled {
+                // Into a barrel or a bin, once one stands by it (Amendment A-64).
+                let work = mind.own_int(REASON) == Some(REASON_WORK);
+                let into = mind.own_entity(WORK_TO).filter(|s| work && *s != here);
+                if into.is_some_and(|s| !self.beside(mind, acts, here, s, tick, speed)) {
+                    return;
+                }
+                let at = into.unwrap_or(thing);
+                if code != Some(STEP_DROP) || !same(at) || settled {
                     acts.set(STEP, Value::Int(STEP_DROP), "putting_down");
-                    acts.set(OBJECT, Value::Entity(thing), "putting_down");
+                    acts.set(OBJECT, Value::Entity(at), "putting_down");
+                    if let Some(s) = into {
+                        acts.set(ACT_DROP_INTO, Value::Entity(s), "putting_down");
+                    }
                     let owner = mind.belief_entity(BELIEF_OWNER, thing);
                     let stuff = mind.weakest_material(thing);
                     for t in mind.carried() {

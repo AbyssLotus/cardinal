@@ -40,6 +40,8 @@ pub struct WorldPackage {
     pub regard_rules: Option<minds::RegardRules>,
     /// What people ask of each other, and will do for each other (Amendment A-63).
     pub bidding_rules: Option<minds::BiddingRules>,
+    /// How money moves, if there is any (Amendment A-64).
+    pub trade_rules: Option<economy::TradeRules>,
     /// How restless those with a craft grow without it (Amendment A-58). Absent, they do not.
     pub purpose_rules: Option<living::purpose::PurposeRules>,
     /// What minds make of danger (Amendment A-57). Absent, nothing.
@@ -172,6 +174,14 @@ pub struct WorldPackage {
     pub roles: Vec<(u64, u64)>,
     /// Who owns what at the start: `(thing, owner)` (Amendment A-19).
     pub owners: Vec<(u64, u64)>,
+    /// What a unit of each material is worth, in coin (Amendment A-64): `(material, coin)`.
+    pub worth: Vec<(u64, i64)>,
+    /// What each purse holds at the start (Amendment A-64): `(person, household or town, coin)`.
+    pub purses: Vec<(u64, i64)>,
+    /// Who lives together (Amendment A-64): `(household, its members)`.
+    pub households: Vec<(u64, Vec<u64>)>,
+    /// The towns (Amendment A-64): `(town, its members, people and households, the head first)`.
+    pub towns: Vec<(u64, Vec<u64>)>,
     /// The rhythm residents at the city tier live by, if the world has any (Amendment A-23).
     pub residents_rules: Option<ResidentsRules>,
     /// People at the city tier: resident records, not organisms (Appendix A, Ruling 19).

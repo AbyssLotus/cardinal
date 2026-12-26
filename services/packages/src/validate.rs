@@ -225,6 +225,18 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
         must_exist(thing, thing, "the thing given an owner");
         must_exist(thing, owner, "its owner");
     }
+    for &(material, _) in &package.worth {
+        must_exist(material, material, "the material given a worth");
+    }
+    for &(who, _) in &package.purses {
+        must_exist(who, who, "the purse's holder");
+    }
+    for (group, members) in package.households.iter().chain(&package.towns) {
+        must_exist(*group, *group, "the household or town");
+        for &member in members {
+            must_exist(*group, member, "its member");
+        }
+    }
     for &(who, _) in &package.curiosity {
         must_exist(who, who, "the mind given curiosity");
     }

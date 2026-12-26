@@ -222,6 +222,8 @@ const FRONT_DOOR_WRITES: &[FactType] = &[
     physical::schema::ACT_DIG,
     economy::schema::ACT_MAKE,
     economy::schema::ACT_CLAIM,
+    economy::schema::ACT_PAY,
+    economy::schema::ACT_PAY_MUCH,
     minds::schema::DIRECTED,
     society::schema::RESIDENCY,
     information::schema::ACT_SAY,
@@ -511,6 +513,25 @@ impl City {
             Value::Entity(e(material)),
         );
         self
+    }
+
+    /// Ask `who` to buy `units` of `material` from `store`, paying what it costs (Amendment A-64).
+    pub fn buy(&mut self, who: u64, store: u64, material: u64, units: i64) -> &mut Self {
+        self.pick_of(who, store, material, units);
+        self.order(who, economy::schema::ACT_PAY, Value::Entity(e(store)));
+        self
+    }
+
+    /// Ask `who` to give `to` so much coin (Amendment A-64).
+    pub fn pay(&mut self, who: u64, to: u64, coin: i64) -> &mut Self {
+        self.order(who, economy::schema::ACT_PAY, Value::Entity(e(to)));
+        self.order(who, economy::schema::ACT_PAY_MUCH, Value::Int(coin));
+        self
+    }
+
+    /// What is in the purse of `whose` (Amendment A-64).
+    pub fn coin(&self, whose: u64) -> i64 {
+        self.int(whose, economy::schema::COIN).unwrap_or(0)
     }
 
     /// Ask `who` to put `thing` into `store`, a store thing within reach (Amendment A-50).

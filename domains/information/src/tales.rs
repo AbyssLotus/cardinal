@@ -9,8 +9,9 @@
 //! concerns, and when no one is left who believes it, it is gone.
 
 use crate::schema::{
-    ECON_OWNER, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE,
-    PHYS_MOBILE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
+    ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO,
+    PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, TALE, TALE_BY, TALE_KIND, TALE_OF,
+    TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -125,6 +126,9 @@ pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
 }
 
 const WITNESS_READS: &[FactType] = &[
+    ECON_UNPAID,
+    SOC_HEAD,
+    SOC_HOUSEHOLD,
     PHYS_DID,
     PHYS_DID_TO,
     PHYS_MOBILE,
@@ -173,7 +177,15 @@ impl Witness {
             let owner = entity(view, FactKey::pair(mind, OWNER, to)).or_else(|| {
                 entity(view, FactKey::new(to, ECON_OWNER)).filter(|o| *o == mind || mind == doer)
             })?;
-            (owner, Some(to))
+            // What is a household's, or a town's, is someone's there: whoever it falls to first, or
+            // whoever heads it (Amendment A-64).
+            let head = entity(view, FactKey::new(owner, SOC_HEAD));
+            let living = |e: &EntityId| int(view, FactKey::new(*e, LIVING_HEALTH)) != Some(0);
+            let first = || {
+                let household = view.holding(SOC_HOUSEHOLD, Value::Entity(owner));
+                household.into_iter().find(living)
+            };
+            (head.or_else(first).unwrap_or(owner), Some(to))
         };
         if whom == doer {
             return None;
@@ -278,6 +290,33 @@ impl System for Witness {
                         .or_insert_with(|| (Vec::new(), deed, same))
                         .0
                         .push(mind);
+                }
+            }
+        }
+        // What was taken from a store and not paid for, as whoever saw it believes whose it was
+        // (Amendment A-64).
+        let takers = match basis {
+            0 => Vec::new(),
+            b => view
+                .changed_since(ECON_UNPAID, b - 1)
+                .unwrap_or_else(|| view.entities_with(ECON_UNPAID)),
+        };
+        for doer in takers {
+            for (store, f) in view.read_about(doer, ECON_UNPAID) {
+                let (Value::Entity(what), true) = (f.value, f.provenance.tick == basis) else {
+                    continue;
+                };
+                let deed = FactKey::pair(doer, ECON_UNPAID, store);
+                let mut minds = view.holding(IN_SIGHT, Value::Entity(doer));
+                minds.push(doer);
+                for mind in minds {
+                    let account = Self::makes_of(view, mind, doer, DID_TAKE, store);
+                    if let Some(account) = account {
+                        let of = Some(what);
+                        let new = || (Vec::new(), deed, same);
+                        let account = Account { of, ..account };
+                        accounts.entry(account).or_insert_with(new).0.push(mind);
+                    }
                 }
             }
         }

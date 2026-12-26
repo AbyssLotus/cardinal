@@ -215,8 +215,8 @@ fn those_in_a_store_room_know_what_it_holds() {
         .collect();
     assert_eq!(
         believed,
-        vec![Value::Vec3([APPLE_STUFF as i64, 1, 0])],
-        "one apple in the kitchen"
+        vec![Value::Vec3([APPLE_STUFF as i64, 1, 4])],
+        "one apple in the kitchen, and dear, being the last"
     );
 }
 

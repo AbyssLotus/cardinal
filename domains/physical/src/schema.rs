@@ -477,6 +477,10 @@ pub const DID: FactType = FactType::new("physical.body.did");
 /// To whom, or to what, a body did what [`DID`] says.
 pub const DID_TO: FactType = FactType::new("physical.body.did_to");
 
+/// What a body last put into a store (Amendment A-64): a fact about the pair (body, material),
+/// `[store, units, 0]`.
+pub const STORED: FactType = FactType::new("physical.body.stored");
+
 /// [`DID`]: took the thing up.
 pub const DID_TAKE: i64 = 1;
 /// [`DID`]: put something into the hands of the body.

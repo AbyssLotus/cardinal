@@ -191,6 +191,12 @@ pub const ACT_SAY_OF: FactType = FactType::new("info.act.say_of");
 pub const ACT_SAY_AS: FactType = FactType::new("info.act.say_as");
 /// How lonely a mind feels (Amendment A-61): a level.
 pub const FELT_LONELINESS: FactType = FactType::new("info.self.loneliness");
+/// How much coin one has to spend (Amendment A-64): one's own and one's household's.
+pub const FELT_COIN: FactType = FactType::new("info.self.coin");
+/// The household one belongs to.
+pub const FELT_HOUSEHOLD: FactType = FactType::new("info.self.household");
+/// The town one belongs to.
+pub const FELT_TOWN: FactType = FactType::new("info.self.town");
 /// How lonely a mind is — **Living Systems'**.
 pub const LIVING_LONELINESS: FactType = FactType::new("living.vital.loneliness");
 /// That a body lies down to rest — **Living Systems'**.
@@ -234,6 +240,18 @@ pub const TALE_OF: FactType = FactType::new("info.tale.of");
 pub const TALE_WHEN: FactType = FactType::new("info.tale.when");
 /// What a body last did to someone or to what is someone's — **Physical Reality's** (A-59).
 pub const PHYS_DID: FactType = FactType::new("physical.body.did");
+/// A purse — **Economy's** (Amendment A-64).
+pub const ECON_COIN: FactType = FactType::new("economy.coin");
+/// What a material costs at a store — **Economy's** (Amendment A-64).
+pub const ECON_PRICE: FactType = FactType::new("economy.price");
+/// What one last took from a store without paying, of the pair — **Economy's** (Amendment A-64).
+pub const ECON_UNPAID: FactType = FactType::new("economy.unpaid");
+/// A person's household — **Society's** (Amendment A-64).
+pub const SOC_HOUSEHOLD: FactType = FactType::new("society.household");
+/// Who heads a town — **Society's** (Amendment A-64).
+pub const SOC_HEAD: FactType = FactType::new("society.head");
+/// A person's town — **Society's** (Amendment A-64).
+pub const SOC_MEMBER: FactType = FactType::new("society.member_of");
 /// To whom, or to what — **Physical Reality's**.
 pub const PHYS_DID_TO: FactType = FactType::new("physical.body.did_to");
 
@@ -248,6 +266,9 @@ pub const OWNED: &[FactType] = &[
     ACT_SAY_OF,
     ACT_SAY_AS,
     FELT_LONELINESS,
+    FELT_COIN,
+    FELT_HOUSEHOLD,
+    FELT_TOWN,
     FELT_ANGER,
     FELT_GRATITUDE,
     FELT_GUILT,

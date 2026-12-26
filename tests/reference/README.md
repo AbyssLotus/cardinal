@@ -57,6 +57,7 @@ something Ashford lacks grows Ashford.
 | `talk.rs` | a tale told is believed as far as its teller; misheard, it falls on whom one was ready to blame; the hungry ask, and are told; loneliness (A-61) |
 | `amends.rs` | sorry eases anger and guilt; a reproach settles guilt; the conscientious give back, the vengeful strike back, the scrupulous leave alone; whom a death is laid on (A-62) |
 | `bidding.rs` | a friend brings what one asks and comes along until told to stop; a stranger will not; hardly anyone strikes for another; the kind feed the hungry (A-63) |
+| `money.rs` | coin is never made or lost; a loaf is paid for, and the last ones are dear; a household shares its purse; an unpaid loaf is a theft; the hungry buy or steal; the dead leave what they had; a town gathers dues and helps its poorest (A-64) |
 | `purpose.rs` | restlessness without one's craft, and work that draws the more for it (A-58) |
 
 `src/generate.rs` builds a city on top of Ashford for the commuting test and the city bench:

@@ -294,6 +294,7 @@ mod tests {
             "physical.act.strike",
             "economy.act.make",
             "economy.act.claim",
+            "economy.act.pay",
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",

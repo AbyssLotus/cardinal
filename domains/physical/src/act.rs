@@ -130,6 +130,7 @@ const ACT_WRITES: &[FactType] = &[
     crate::schema::BLOW,
     crate::schema::DID,
     crate::schema::DID_TO,
+    crate::schema::STORED,
     WHOLE_SHAPE,
     ACT_IGNITE,
     BURNING,
@@ -884,6 +885,8 @@ impl System for Act {
         let mut blows: BTreeMap<EntityId, (i64, FactKey)> = BTreeMap::new();
         // Grams put into each body's hands this tick (Amendment A-59).
         let mut handed: BTreeMap<EntityId, i64> = BTreeMap::new();
+        // How many units of a material each body puts into a store this tick (Amendment A-64).
+        let mut put: BTreeMap<(EntityId, EntityId), (EntityId, i64)> = BTreeMap::new();
         // Units put into stores this tick, as (store, material): delivered once all else is done.
         let mut stored: Vec<(EntityId, EntityId)> = Vec::new();
 
@@ -1255,6 +1258,8 @@ impl System for Act {
                         );
                         push(thing, POSITION, Change::Tombstone, "stored");
                         stored.push((store, material));
+                        *put.entry((body, material)).or_insert((store, 0)) =
+                            (store, put.get(&(body, material)).map_or(0, |(_, n)| *n) + 1);
                         succeeded = true;
                         continue;
                     }
@@ -1689,6 +1694,16 @@ impl System for Act {
                     "pushed",
                 );
             }
+        }
+        // And who put it there, for whoever pays them for it (Amendment A-64).
+        for ((body, material), (store, units)) in put {
+            out.push(Proposal::new(
+                self.id(),
+                FactKey::pair(body, crate::schema::STORED, material),
+                ctx.basis_tick(),
+                Change::Set(Value::Vec3([store.raw() as i64, units, 0])),
+                Cause::new("put_in_store"),
+            ));
         }
         // Each unit put into a store is delivered to it, to be taken in next tick (A-26, A-50).
         for (store, material) in stored {

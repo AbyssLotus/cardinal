@@ -14,6 +14,7 @@ use crate::model::{
     TravelSpec, WaterSpec, WorldPackage,
 };
 use crate::version::{EngineReq, Version};
+use economy::TradeRules;
 use information::tales::TaleRules;
 use information::talk::TalkRules;
 use information::MemoryRules;
@@ -60,6 +61,7 @@ const RULE_TABLES: &[&str] = &[
     MemoryRules::SECTION,
     SafetyRules::SECTION,
     PurposeRules::SECTION,
+    TradeRules::SECTION,
     BiddingRules::SECTION,
     RegardRules::SECTION,
     SpeechRules::SECTION,
@@ -289,6 +291,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut curiosity: Vec<(u64, i64)> = Vec::new();
     let mut likes: Vec<(u64, u64, i64)> = Vec::new();
     let mut home: Vec<(u64, u64)> = Vec::new();
+    let mut worth: Vec<(u64, i64)> = Vec::new();
+    let mut purses: Vec<(u64, i64)> = Vec::new();
+    let mut households: Vec<(u64, Vec<u64>)> = Vec::new();
+    let mut towns: Vec<(u64, Vec<u64>)> = Vec::new();
     let mut regrow_step: Option<u64> = None;
     let mut dependence_fade: Option<i64> = None;
     let mut hunger_per_hour: Option<i64> = None;
@@ -1011,6 +1017,20 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 };
                 fires.push((thing, fierce, kept));
             }
+            "worth" => worth.push((parse_num(key, line_no)?, parse_num(value, line_no)?)),
+            "purses" => purses.push((parse_num(key, line_no)?, parse_num(value, line_no)?)),
+            "households" | "towns" => {
+                let members = value
+                    .split(',')
+                    .map(|t| parse_num(t.trim(), line_no))
+                    .collect::<Result<Vec<u64>, _>>()?;
+                let list = if section == "towns" {
+                    &mut towns
+                } else {
+                    &mut households
+                };
+                list.push((parse_num(key, line_no)?, members));
+            }
             "knows" => {
                 let mind: u64 = parse_num(key, line_no)?;
                 let things = value
@@ -1577,6 +1597,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let bidding_rules = table(BiddingRules::SECTION)
         .map(BiddingRules::from_table)
         .transpose()?;
+    let trade_rules = table(TradeRules::SECTION)
+        .map(TradeRules::from_table)
+        .transpose()?;
     let purpose_rules = table(PurposeRules::SECTION)
         .map(PurposeRules::from_table)
         .transpose()?;
@@ -1593,6 +1616,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         memory_rules,
         safety_rules,
         purpose_rules,
+        trade_rules,
         bidding_rules,
         regard_rules,
         speech_rules,
@@ -1683,6 +1707,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         curiosity,
         likes,
         home,
+        worth,
+        purses,
+        households,
+        towns,
         hunger,
         dependence,
         fatigue,

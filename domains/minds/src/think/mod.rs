@@ -23,10 +23,11 @@ use crate::schema::{
     STEP_DIG, STEP_MEND, STEP_WORK,
 };
 use crate::schema::{
-    ACT_DROP_INTO, ACT_STRIKE, AFFECTION, ASKED, DUTY, FELT_ANGER, FELT_GUILT, FELT_LONELINESS,
-    HEARD, IN_EARSHOT, LACKS, MOTIVE_SOCIABILITY, MOTIVE_VENGEANCE, REASON_AMENDS, REASON_BIDDING,
-    REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
-    REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TOLD,
+    ACT_DROP_INTO, ACT_PAY, ACT_STRIKE, AFFECTION, ASKED, DUTY, FELT_ANGER, FELT_COIN, FELT_GUILT,
+    FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, LACKS, MOTIVE_SOCIABILITY,
+    MOTIVE_VENGEANCE, REASON_AMENDS, REASON_BIDDING, REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW,
+    REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY,
+    TALE_KIND, TALE_OF, TALE_TO, TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -160,6 +161,8 @@ const THINK_READS: &[FactType] = &[
     DUTY,
     LACKS,
     HEARD,
+    FELT_COIN,
+    FELT_HOUSEHOLD,
     TOLD,
     ASKED,
     IN_EARSHOT,
@@ -235,6 +238,7 @@ const THINK_WRITES: &[FactType] = &[
     ACT_DROP,
     ACT_DROP_INTO,
     ACT_STRIKE,
+    ACT_PAY,
     DUTY,
     LACKS,
     ACT_MAKE,
@@ -418,6 +422,11 @@ impl Think {
 
         let Some(goal) = mind.own_entity(GOAL) else {
             // Uncommitted: take the best option if it beats staying put; else, if tired, rest.
+            // One who set off and thought better of it at once is still walking (Amendment A-64):
+            // nobody rests, nor does anything else, on the way to where they no longer mean to go.
+            if best.is_none() && mind.own_entity(GOING_TO).is_some() {
+                acts.clear(TRAVEL_TO, "no_longer_wanted");
+            }
             if let Some(best) = best {
                 self.adopt(&mut acts, best, speed);
             } else if sleepy {
@@ -439,7 +448,20 @@ impl Think {
             step.filter(|s| matches!(s.value.as_int(), Some(STEP_PICK | STEP_TAKE | STEP_CONSUME)));
         let hurt = options.first().is_some_and(|o| o.reason == REASON_SAFETY);
         if let (Some(REASON_DOSE | REASON_HUNGER), Some(got), false) = (reason, got, hurt) {
-            if mind.to_eat_in_hand(mind.own_entity(ABOUT)).is_some() {
+            // One goes on eating while another does some good, however much is in hand: whoever
+            // carries a catch does not eat it all at a sitting (Amendment A-64).
+            let more = |thing| {
+                let fed = mind.fed_by(thing);
+                let hunger = mind.own_level(FELT_HUNGER, self.clock, tick).unwrap_or(0);
+                got.value != Value::Int(STEP_CONSUME)
+                    || reason != Some(REASON_HUNGER)
+                    || tick < got.provenance.tick + FEEL_TICKS
+                    || self.relief(hunger, fed, 1) > 0
+            };
+            if mind
+                .to_eat_in_hand(mind.own_entity(ABOUT))
+                .is_some_and(more)
+            {
                 self.fetch(&mind, &mut acts, here, goal, tick, speed);
                 return;
             }

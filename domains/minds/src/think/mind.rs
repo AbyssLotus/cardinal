@@ -273,6 +273,19 @@ impl Mind<'_> {
             .collect()
     }
 
+    /// How much eating `thing` would ease, by what the mind believes it is made of.
+    pub(crate) fn fed_by(&self, thing: EntityId) -> i64 {
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing))
+            .into_iter()
+            .filter_map(|m| match m.value {
+                Value::Entity(m) => self.belief_int(BELIEF_NUTRITION, m),
+                _ => None,
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
     /// Something the mind believes it carries that would meet a need (Amendments A-13, A-16): made
     /// of `about`, or, with none given, of anything that feeds. The lowest id.
     pub(crate) fn to_eat_in_hand(&self, about: Option<EntityId>) -> Option<EntityId> {
@@ -315,7 +328,41 @@ impl Mind<'_> {
     /// (Amendment A-26).
     pub(crate) fn others(&self, thing: EntityId) -> bool {
         self.belief_entity(BELIEF_OWNER, thing)
-            .is_some_and(|owner| owner != self.me && Some(owner) != self.own_entity(HOME))
+            .is_some_and(|owner| {
+                owner != self.me
+                    && Some(owner) != self.own_entity(HOME)
+                    && Some(owner) != self.own_entity(FELT_HOUSEHOLD)
+            })
+    }
+
+    /// What a unit of `material` costs the mind at `store`, by what it last saw there (Amendment
+    /// A-64): nothing, if the store is its own or its household's; `None` if it is someone else's and
+    /// nothing is sold there.
+    pub(crate) fn price(&self, store: EntityId, material: EntityId) -> Option<i64> {
+        if !self.others(store) {
+            return Some(0);
+        }
+        self.view
+            .read_all(FactKey::pair(self.me, BELIEF_HELD, store))
+            .into_iter()
+            .filter_map(|f| f.value.as_vec3())
+            .find(|[m, _, _]| *m == material.raw() as i64)
+            .map(|[_, _, price]| price)
+            .filter(|price| *price > 0)
+    }
+
+    /// What the mind has to spend (Amendment A-64).
+    pub(crate) fn coin(&self) -> i64 {
+        self.own_int(FELT_COIN).unwrap_or(0)
+    }
+
+    /// Whether the mind may take `material` from `store`: it is its own, or it can pay; or, where
+    /// nothing is sold, its own work names the store.
+    pub(crate) fn open_to(&self, store: EntityId, material: EntityId) -> bool {
+        match self.price(store, material) {
+            Some(price) => price <= self.coin(),
+            None => !self.others_store(store),
+        }
     }
 
     /// What `thing` is worth to the mind: how much it likes the best of what it believes the thing
@@ -383,7 +430,11 @@ impl Mind<'_> {
         about: Option<EntityId>,
         worth: impl Fn(i64, i64) -> i64,
     ) -> Option<EntityId> {
-        let held = self.held(store);
+        let mut held = self.held(store);
+        // What one can pay for, if there is any; else whatever there is (Amendment A-64).
+        if held.iter().any(|(m, _, _)| self.open_to(store, *m)) {
+            held.retain(|(m, _, _)| self.open_to(store, *m));
+        }
         if let Some(substance) = about {
             return held
                 .iter()

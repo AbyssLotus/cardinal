@@ -129,13 +129,13 @@ fn a_week_in_ashford_with_nobody_directed() {
     assert!(hungry_harms.is_empty(), "{hungry_harms:?}");
 
     // Work, most days: Carol on the orchard round, Bob at the baking; and the pies get
-    // eaten.
+    // eaten, though to anyone else they are dearer than an apple (Amendment A-64).
     for who in [CAROL, BOB] {
         let days = (0..7).filter(|d| week.worked.contains(&(*d, who))).count();
         assert!(days >= 5, "{who} worked {days} days");
     }
     let pies = week.meals.iter().filter(|(_, m)| *m == PIE).count();
-    assert!(pies >= 7, "{pies} pies eaten in a week");
+    assert!(pies >= 4, "{pies} pies eaten in a week");
 
     // Every trade is worked, with nothing made filling itself (Amendment A-47).
     for who in TRADES {

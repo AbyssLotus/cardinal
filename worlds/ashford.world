@@ -258,6 +258,17 @@ duty_points = 600
 lasts_seconds = 21600               # six hours
 kind_points = 300
 
+# How money moves (Amendment A-64).
+[rules.trade]
+reprice_seconds = 3600
+buy_percent = 80
+dues_days = 7
+dues_percent = 25                   # a quarter of what a purse has over the line, under an ordinary head
+dues_above = 150
+wage = 40
+relief_below = 40
+relief = 40
+
 [rules.purpose]                     # what days without one's craft do (A-58)
 rise_per_day = 1500                 # one with a craft grows 15% more restless each day away from it
 ease_per_hour = 1000                # and an hour at it settles most of a day
@@ -321,6 +332,7 @@ part_below = 3000                   # both this cool: they part
 156 = 150
 157 = 150               # and the workshop at the end of it
 140 = 100               # the cart, in Alice's yard: no walls, so one steps down from it (A-61)
+500 = 13                # the Heron, moored, her gangway down: one steps off her onto the quay (A-64)
 200 = 12                # the cottage
 600 = 14                # the farm
 602 = 600               # the far field
@@ -401,7 +413,6 @@ part_below = 3000                   # both this cool: they part
 400 = 12                # the mine
 401 = 12
 402 = 12
-500 = 13                # the Heron, moored
 510 = 13                # the harbour gate, well, and stables
 511 = 13
 512 = 13
@@ -1327,6 +1338,86 @@ part_below = 3000                   # both this cool: they part
 623 = 2081              # the kiln is Kit's, the forge the smith's, the sawpit Lena's
 624 = 2070
 622 = 2083
+
+# Stores that are someone's (Amendment A-64): what is brought to them is paid for, and what is taken.
+102 = 101               # Alice's cellar, kitchen, crate and flour bin are the house's
+103 = 101
+3102 = 101
+123 = 101
+604 = 604               # the mill and its shelf are the miller's household's
+3109 = 604
+3101 = 305              # the hall and its pantry are the manor's
+301 = 305
+3103 = 2030             # the rider's provisions, and the farmer's larder, are their own
+3108 = 2060
+3106 = 500              # the Heron's stores, and the barrel her catch is sold from
+3107 = 500
+402 = 10                # the forge cabin and the woodpile are the town's
+112 = 10
+
+# ---- Money (Amendment A-64) ------------------------------------------------------------------
+# What a unit of a material is worth, in coin, where it is neither scarce nor plentiful.
+[worth]
+704 = 2                 # an apple
+706 = 3                 # a scoop of flour
+707 = 7                 # a pie
+709 = 5                 # a loaf
+710 = 4                 # smoked fish
+720 = 4                 # fresh fish
+717 = 1                 # a sheaf of wheat
+700 = 3                 # a log
+703 = 3                 # a block of granite
+715 = 3                 # ore
+716 = 3
+719 = 2                 # charcoal
+702 = 20                # an iron bar
+718 = 20                # a copper bar
+
+# Who lives together: what the household owns is theirs to use, and so is its purse.
+[households]
+101 = 2001, 2002, 2003, 2005, 2014, 2010    # Alice, Bob, Carol, Erin, Gwen, and the cat
+305 = 2015, 2016                            # the steward and Ned, at the manor
+402 = 2070, 2080, 2081                      # Bram, Jory and Kit, in the forge cabin
+500 = 2050, 2051                            # the Heron's captain and bosun
+604 = 2062, 2063                            # the miller and his daughter
+
+# The towns: who and which households belong to each, its head first.
+[towns]
+10 = 2015, 2001, 2002, 2003, 2004, 2005, 2011, 2013, 2014, 2016, 2050, 2051, 2052, 2060, 2062, 2063, 2070, 2080, 2081, 2082, 2083, 2084, 101, 305, 402, 500, 604
+
+# What each purse holds at the start. Coin is never made or lost: it only changes hands.
+[purses]
+10 = 1500               # Ashford's own
+101 = 200
+305 = 400
+402 = 100
+500 = 200
+604 = 300
+2001 = 60
+2002 = 60
+2003 = 60
+2004 = 40               # Dave
+2005 = 60
+2011 = 60               # Pip
+2013 = 60
+2014 = 60
+2015 = 150
+2016 = 80
+2030 = 150              # Perrin
+2040 = 60
+2041 = 60
+2050 = 150
+2051 = 60
+2052 = 80
+2060 = 100
+2062 = 150
+2063 = 60
+2070 = 60
+2080 = 60
+2081 = 60
+2082 = 60
+2083 = 60
+2084 = 60
 
 [curiosity]
 2011 = 100              # the courier wonders what lies past the doors he sees
