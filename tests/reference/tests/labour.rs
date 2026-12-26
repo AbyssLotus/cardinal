@@ -27,6 +27,8 @@ const MINE_MOUTH: u64 = 400;
 const HILL: u64 = 12;
 const IRON_SEAM: u64 = 3120;
 const WHEAT_FIELD: u64 = 3123;
+const REED_HALL: u64 = 4001;
+const ASHFORD: u64 = 10;
 const WHEAT: u64 = 717;
 const IRON_ORE: u64 = 715;
 const CLAY: u64 = 713;
@@ -224,6 +226,23 @@ impl System for Knock {
             Cause::new("knocked"),
         )]
     }
+}
+
+#[test]
+fn nobody_waits_about_for_someone_who_is_not_there() {
+    // Amos watches his daughter walk off across the open town, and longs for her more every hour.
+    // The last he saw of her was out there, so he goes to look; but he does not stand about where
+    // she is not, nor go back all day. He grinds. (Amendment A-68)
+    let mut city = City::from(well_fed(with_tick_seconds(600)));
+    city.run(24);
+    city.go(MILLER, ASHFORD, 140).go(BAKER, ASHFORD, 140);
+    city.run(12);
+    city.go(BAKER, REED_HALL, 140).run(3);
+    city.release(MILLER);
+    city.run(2 * 144);
+    assert_eq!(city.room_of(BAKER), REED_HALL);
+    let flour = made_by(&city, MILLER, 0);
+    assert!(flour >= 6, "{flour} scoops ground");
 }
 
 /// The wheat blighted before dawn on the first day, and all grown again at this tick; and Wilf, by

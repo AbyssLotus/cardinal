@@ -2900,6 +2900,9 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
   nearly starved in every run with coin in hand.
 - **A stranger may come to belong.** A person of no town who takes up a post in one is of that town from then on,
   unless it cast them out. Perrin, a rider passing through, belonged nowhere, could hold no post, and starved.
+- **One is with someone only if one can see or hear them**, and whoever goes to look for a loved one and finds nobody
+  lets it rest for a while. The miller, whose daughter had walked out of sight, waited where he last saw her for days on
+  end while she waited for him elsewhere; and with neither at work, Ashford had no bread from late November.
 - **Giving up fades.** What one gave up on, one tries again once the memory of it is trusted no more than half, as
   with any other memory. The farmer who gave up a field in a drought never went back to it, though it stood full
   from August to November.

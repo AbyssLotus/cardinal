@@ -318,6 +318,9 @@ pub const FELT_GUILT: FactType = FactType::new("info.self.guilt");
 pub const FELT_GRIEF: FactType = FactType::new("info.self.grief");
 /// Who could hear it, were it to speak (Amendment A-61).
 pub const IN_EARSHOT: FactType = FactType::new("info.in_earshot");
+/// What a mind sees now — **Information's**: whoever it longs for is with it only if it can see or
+/// hear them (Amendment A-68).
+pub const IN_SIGHT: FactType = FactType::new("info.in_sight");
 /// The last thing someone said to it.
 pub const HEARD: FactType = FactType::new("info.heard");
 /// How fond it is of someone (Amendment A-11).

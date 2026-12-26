@@ -24,7 +24,7 @@ use crate::schema::{
 };
 use crate::schema::{
     ACT_DROP_INTO, ACT_PAY, ACT_STRIKE, ACT_TAKE_POST, AFFECTION, ASKED, DUTY, FELT_ANGER,
-    FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, LACKS,
+    FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, IN_SIGHT, LACKS,
     MOTIVE_SOCIABILITY, MOTIVE_STATUS, MOTIVE_VENGEANCE, OPEN_POST, REASON_AMENDS, REASON_BIDDING,
     REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
     REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TOLD,
@@ -173,6 +173,7 @@ const THINK_READS: &[FactType] = &[
     TOLD,
     ASKED,
     IN_EARSHOT,
+    IN_SIGHT,
     AFFECTION,
     crate::schema::FELT_RESTLESSNESS,
     FELT_HEAT,
@@ -500,6 +501,9 @@ impl Think {
             }
             if reason == Some(REASON_COMPANY) {
                 Self::nobody_here(&mind, &mut acts, goal);
+            }
+            if reason == Some(REASON_NEED) {
+                Self::not_there(&mind, &mut acts, goal);
             }
             Self::settle(&mut acts, "arrived");
             return;
