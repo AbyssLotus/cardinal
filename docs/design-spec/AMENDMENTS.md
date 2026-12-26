@@ -2909,6 +2909,9 @@ has over others, and so the first that can be abused. `docs/audits/living-storie
 - **Work looks again at what was bare.** A source last seen with nothing on it is worth another look once that
   memory is trusted less than half. Before, Wilf saw the field bare in a dry July, and the mill then went seventy
   days without wheat while two hundred sheaves stood.
+- **So does whoever fetches from a shelf.** Wren found the mill sold out on the first day, and Jess the salt house
+  with no salt boiled yet; neither ever looked again, and the two towns traded nothing after that. The shelf one's
+  work takes from, seen without the goods, is now worth another look once that memory is as old.
 - **One can mend what one holds**, and not with itself. Nell, whose pick wore with the quarrying, used to set out
   to mend it with itself, day and night, and the mill's stone wore away for want of granite.
 

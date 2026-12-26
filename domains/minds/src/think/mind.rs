@@ -407,6 +407,23 @@ impl Mind<'_> {
             .collect()
     }
 
+    /// When the mind last learned what `store` holds; 0 if it knows of nothing there.
+    pub(crate) fn held_seen(&self, store: EntityId) -> u64 {
+        self.held(store)
+            .iter()
+            .map(|(_, _, seen)| *seen)
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Whether `place` is, to the mind, somewhere goods are kept: neither what bears them nor
+    /// ground they are dug from.
+    pub(crate) fn shelf(&self, place: EntityId) -> bool {
+        [BELIEF_YIELDS, BELIEF_GROUND]
+            .iter()
+            .all(|fact| self.belief_entity(*fact, place).is_none())
+    }
+
     /// Every store the mind believes holds anything, and what: `(store, material, units)`.
     pub(crate) fn stores(&self) -> Vec<(EntityId, EntityId, i64)> {
         self.view

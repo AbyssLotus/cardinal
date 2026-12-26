@@ -162,6 +162,12 @@ impl Think {
     pub(crate) fn work(&self, mind: &Mind, acts: &mut Acts, here: EntityId, tick: u64, speed: i64) {
         let Some((next, place, want)) = self.work_next(mind, here, tick) else {
             Self::settle(acts, "work_done");
+            // Come to fetch, and nothing kept there at all: let it rest a while (Amendment A-68).
+            if let Some(from) = mind.own_entity(WORK_FROM).filter(|f| mind.shelf(*f)) {
+                if mind.place_of(from) == Some(here) && mind.held(from).is_empty() {
+                    acts.give_up_on(from);
+                }
+            }
             return;
         };
         // What it waits for, it may ask whoever is by to bring (Amendment A-63).

@@ -1,9 +1,10 @@
 //! The second town (Amendment A-68): Fenwick, down in the fens, and the way between the two.
 
 use economy::schema::COIN;
-use kernel::fact::{FactKey, FactType};
+use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
-use kernel::system::CommittedView;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
 use living::schema::HEALTH;
 use physical::schema::{CONTAINED_IN, FALL_HEIGHT};
@@ -19,6 +20,7 @@ const REED_HALL: u64 = 4001;
 const MILL: u64 = 604;
 const MILLSIDE: u64 = 14;
 const KITCHEN: u64 = 103;
+const SALT_HOUSE: u64 = 4003;
 const BREAD: u64 = 709;
 const SALT: u64 = 724;
 const HOUR: u64 = 12;
@@ -89,6 +91,68 @@ fn a_carrier_buys_in_one_town_and_sells_in_the_other() {
     }
     assert!(most > before.0, "bread came to the reed hall");
     assert!(coin(&city, MILL) > before.1, "and the mill was paid");
+}
+
+/// Eight of each good come to each shelf at this tick.
+struct Stock(Vec<(u64, u64)>, u64);
+
+impl System for Stock {
+    fn id(&self) -> SystemId {
+        SystemId::new("test.stock")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        &[]
+    }
+    fn writes(&self) -> &'static [FactType] {
+        &[physical::schema::RESOURCE_HELD]
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, _view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let come = ctx.tick() == self.1;
+        let shelves = self.0.iter().filter(|_| come);
+        shelves
+            .map(|(store, good)| {
+                Proposal::new(
+                    self.id(),
+                    FactKey::pair(e(*store), physical::schema::RESOURCE_HELD, e(*good)),
+                    ctx.basis_tick(),
+                    Change::Set(Value::Int(800)),
+                    Cause::new("stocked"),
+                )
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn a_carrier_who_found_the_shelf_bare_goes_back_to_look() {
+    // On the first day the mill's bread is sold out before Wren gets there, and the salt house has
+    // only peat. Nobody tells either of them when that changes; but what they remember grows old,
+    // and within the week bread has come down and salt has gone up. (Amendment A-68)
+    let mut pkg = with_tick_seconds(300);
+    pkg.minds.retain(|(m, _)| [WREN, JESS].contains(m));
+    let mut later = Vec::new();
+    for (store, good) in [(MILL, BREAD), (SALT_HOUSE, SALT)] {
+        let shelf = pkg.stores.iter_mut().find(|(s, _)| *s == store).unwrap();
+        shelf.1.retain(|(m, _)| *m != good);
+        later.push((store, good));
+    }
+    let mut city = City::from(pkg);
+    city.attach(Box::new(Stock(later, 2 * 24 * HOUR)));
+    city.run(2 * 24 * HOUR);
+    // What the reed hall began with is all there is.
+    let first = units(&city, REED_HALL, BREAD);
+    assert_eq!(units(&city, KITCHEN, SALT), 0);
+    let (mut bread, mut salt) = (0, 0);
+    for _ in 0..5 * 24 * HOUR {
+        city.run(1);
+        bread = bread.max(units(&city, REED_HALL, BREAD));
+        salt = salt.max(units(&city, KITCHEN, SALT));
+    }
+    assert!(bread > first, "bread came to the reed hall");
+    assert!(salt > 0, "salt came to Alice's kitchen");
 }
 
 #[test]

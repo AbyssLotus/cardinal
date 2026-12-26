@@ -297,6 +297,16 @@ impl Think {
                 consider(store, place, true);
             }
         }
+        // So is the shelf one's work takes from, last seen without any (Amendment A-68): but not
+        // while one stands by it and can see.
+        if let Some(store) = within.filter(|w| mind.shelf(*w)) {
+            let old = self.trust(mind.view.tick(), mind.held_seen(store)) < HALF_TRUSTED;
+            let none = !mind.held(store).iter().any(|(m, _, _)| *m == material);
+            match mind.place_of(store) {
+                Some(place) if none && old && place != here => consider(store, place, true),
+                _ => {}
+            }
+        }
         for (thing, place) in mind.view.read_about(mind.me, BELIEF_PLACE_OF) {
             if let Value::Entity(place) = place.value {
                 let piece = thing != mind.me
