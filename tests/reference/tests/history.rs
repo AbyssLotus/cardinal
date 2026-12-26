@@ -101,6 +101,38 @@ fn a_death_can_be_walked_back_to_what_led_to_it() {
 }
 
 #[test]
+fn a_meal_bought_can_be_walked_back_to_the_hunger_it_was_bought_for() {
+    // So can one that was stolen: both start with a hand in the store (Amendment A-68).
+    let pkg = with_tick_seconds(300);
+    let (names, tick_ms) = (pkg.names.clone(), pkg.clock.tick_ms);
+    let mut city = City::from(pkg);
+    let mut narrator = Narrator::new(names, tick_ms, city.store(), Weight::Everyday);
+    let mut history = narrator.history();
+    let mut meals = Vec::new();
+    for _ in 0..288 {
+        city.chronicle.clear();
+        city.run(1);
+        narrator.learn(&city.chronicle);
+        for id in history.watch(&city.chronicle) {
+            let event = history.event(id).unwrap();
+            if narrator.say(event).unwrap() == "Dave bought fish" {
+                let why = narrator.why(&history, event, 1);
+                let because = why.iter().map(|(_, id)| history.event(*id).unwrap());
+                meals.push(
+                    because
+                        .map(|e| narrator.say(e).unwrap())
+                        .collect::<Vec<_>>(),
+                );
+            }
+        }
+    }
+    assert!(!meals.is_empty(), "Dave bought fish");
+    for why in meals {
+        assert!(why.iter().any(|w| w.contains("was hungry")), "{why:?}");
+    }
+}
+
+#[test]
 fn a_history_keeps_what_led_to_what_it_keeps_and_lets_the_rest_go() {
     let pkg = with_tick_seconds(300);
     let names = pkg.names.clone();

@@ -481,7 +481,6 @@ pub const IGNORED: &[&str] = &[
     "physical.travel.speed",
     "physical.water.level",
     "resources.loose",
-    "resources.taken",
     "info.belief.open_post",
     "society.job.last",
     "info.self.heads",

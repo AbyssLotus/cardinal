@@ -1565,6 +1565,7 @@ impl System for Act {
             // holds — by that material's unit; in the store room, or within reach of the store
             // thing. A store holding none of it refuses.
             if let Some(deposit) = entity_at(view, body, ACT_PICK) {
+                from.set(Some(FactKey::new(body, ACT_PICK)));
                 push(body, ACT_PICK, Change::Tombstone, "considered");
                 let near = container_of(view, body) == Some(deposit)
                     || self.within_reach(view, body, deposit);
