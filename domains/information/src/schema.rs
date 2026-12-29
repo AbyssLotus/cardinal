@@ -125,6 +125,9 @@ pub const HARDNESS: FactType = FactType::new("info.belief.hardness");
 /// Whether the holder believes a place is walled (Amendment A-45): a fact about a pair. `false`:
 /// open ground, walked into and out of anywhere along its edge.
 pub const WALLED: FactType = FactType::new("info.belief.walled");
+/// Where the holder believes an opening, or a place, lies within the place that holds it (Amendment
+/// A-70): a fact about a pair, a point in that place's own frame. By it one judges how far a way is.
+pub const LIES_AT: FactType = FactType::new("info.belief.lies_at");
 
 /// What the holder believes a place's ground is made of (Amendment A-45): a fact about a pair,
 /// learned by standing on it.
@@ -309,6 +312,7 @@ pub const OWNED: &[FactType] = &[
     HELD,
     FIXTURE,
     WALLED,
+    LIES_AT,
     GROUND,
     INTEGRITY,
     OWNER,

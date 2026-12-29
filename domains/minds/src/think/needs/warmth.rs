@@ -9,7 +9,6 @@ impl Think {
         let mind = w.mind;
         let here = w.here;
         let tick = w.tick;
-        let r = &self.rules;
         // Warmth: the colder it feels, the more a place remembered warmer than here is worth — a
         // little cold borne, much not: its urgency doubles every so far below the line (Amendment
         // A-52).
@@ -19,7 +18,7 @@ impl Think {
                     continue;
                 };
                 let gain = warm - w.air_here.unwrap_or(warm);
-                let Some(route) = mind.route(here, place) else {
+                let Some(effort) = mind.effort_to(place) else {
                     continue;
                 };
                 if gain <= 0 {
@@ -33,7 +32,6 @@ impl Think {
                     .entry(place)
                     .or_default()
                     .push((REASON_WARMTH, points));
-                let effort = r.hop_cost * route.len() as i64;
                 if points > effort {
                     w.options.push(Choice::new(
                         place,

@@ -40,7 +40,7 @@ impl Think {
             let Some(place) = mind.place_of(thing) else {
                 continue;
             };
-            let Some(hops) = w.hops_to(place) else {
+            let Some(effort) = w.effort_to(place) else {
                 continue;
             };
             let damage = 10_000 - whole;
@@ -48,7 +48,6 @@ impl Think {
             let points = w
                 .weights
                 .weigh(REASON_REPAIR, r.repair_value * share / 10_000);
-            let effort = r.hop_cost * hops;
             w.options.push(Choice::new(
                 thing,
                 REASON_REPAIR,
@@ -67,7 +66,7 @@ impl Think {
             return false;
         };
         let need = mind.hardness(stuff).unwrap_or(0);
-        if matches!(self.tool_for(mind, here, need), Hand::Lacking) {
+        if matches!(self.tool_for(mind, need), Hand::Lacking) {
             return false;
         }
         mind.carried()
@@ -103,7 +102,7 @@ impl Think {
             return;
         }
         let need = mind.hardness(stuff).unwrap_or(0);
-        match self.tool_for(mind, here, need) {
+        match self.tool_for(mind, need) {
             Hand::Ready => {}
             Hand::Fetch(tool) => {
                 self.get(mind, acts, here, tool, tick, speed, FEEL_TICKS, 1, None);

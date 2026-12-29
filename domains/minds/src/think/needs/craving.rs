@@ -6,7 +6,6 @@ impl Think {
     /// Offer what this need asks for.
     pub(crate) fn weigh_craving(&self, w: &mut Weighing) {
         let mind = w.mind;
-        let here = w.here;
         let r = &self.rules;
         // Needs that arose, met by a dose: things believed made of the substance, wherever they
         // are believed to be — in hand, or in a place a way is known to (Amendment A-13).
@@ -31,17 +30,16 @@ impl Think {
                 let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, thing) else {
                     continue;
                 };
-                let Some(hops) = w.hops_to(place) else {
+                let Some(effort) = w.effort_to(place) else {
                     continue;
                 };
-                let choice =
-                    Choice::new(thing, REASON_DOSE, points, r.hop_cost * hops, Some(place));
+                let choice = Choice::new(thing, REASON_DOSE, points, effort, Some(place));
                 w.options.push(choice.about(substance));
             }
             // And stores believed to hold it (Amendment A-50).
-            for (store, hops) in self.stores_with(mind, here, |m| m == substance) {
+            for (store, effort) in self.stores_with(mind, |m| m == substance) {
                 let place = mind.place_of(store);
-                let choice = Choice::new(store, REASON_DOSE, points, r.hop_cost * hops, place);
+                let choice = Choice::new(store, REASON_DOSE, points, effort, place);
                 w.options.push(choice.about(substance));
             }
         }

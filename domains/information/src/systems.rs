@@ -76,6 +76,7 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
+    crate::schema::LIES_AT,
     crate::schema::GROUND,
     crate::schema::INTEGRITY,
     crate::schema::PHYS_HARDNESS,
@@ -122,6 +123,7 @@ const PERCEPTION_READS: &[FactType] = &[
     PHYS_IN_VIEW,
     PHYS_SEEN_WHOLE,
     PHYS_CONTAINED_IN,
+    crate::schema::PHYS_POSITION,
     PHYS_LEADS_TO,
     PHYS_PORTAL_OPEN,
     PHYS_TEMPERATURE,
@@ -165,6 +167,7 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::HARDNESS,
     crate::schema::FIXTURE,
     crate::schema::WALLED,
+    crate::schema::LIES_AT,
     crate::schema::GROUND,
     crate::schema::INTEGRITY,
     OWNER,
@@ -283,6 +286,7 @@ const BELIEVED_OF: &[(FactType, FactType)] = &[
     (crate::schema::LOOSE, crate::schema::RES_LOOSE),
     (crate::schema::INTEGRITY, crate::schema::PHYS_INTEGRITY),
     (crate::schema::WALLED, crate::schema::PHYS_ENCLOSED),
+    (crate::schema::LIES_AT, crate::schema::PHYS_POSITION),
     (OWNER, ECON_OWNER),
     (OPEN, PHYS_PORTAL_OPEN),
     (crate::schema::PERIL_OF, crate::schema::PHYS_SMOKE),
@@ -317,6 +321,21 @@ fn about_fact(belief: FactKey) -> Option<FactKey> {
 }
 
 impl Perception {
+    /// Where an opening or a place lies within what holds it (Amendment A-70).
+    fn know_where(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        out: &mut Vec<Proposal>,
+        mind: EntityId,
+        thing: EntityId,
+        why: &'static str,
+    ) {
+        let lies = value(view, FactKey::new(thing, crate::schema::PHYS_POSITION));
+        let key = FactKey::pair(mind, crate::schema::LIES_AT, thing);
+        self.mirror(view, ctx, out, key, lies, why);
+    }
+
     fn propose(
         &self,
         ctx: &TickContext,
@@ -597,6 +616,7 @@ impl Perception {
                 == Some(Value::Bool(true));
             let key = FactKey::pair(mind, crate::schema::WALLED, place);
             self.mirror(view, ctx, out, key, Some(Value::Bool(walled)), "felt");
+            self.know_where(view, ctx, out, mind, place, "felt");
             // Under a floor or a pavement there is no ground to know of.
             let paved = value(view, FactKey::new(place, crate::schema::PHYS_PAVED))
                 == Some(Value::Bool(true));
@@ -759,6 +779,7 @@ impl Perception {
                     == Some(Value::Bool(true));
                 let key = FactKey::pair(mind, crate::schema::WALLED, seen);
                 self.mirror(view, ctx, out, key, Some(Value::Bool(walled)), "seen");
+                self.know_where(view, ctx, out, mind, seen, "seen");
             }
             // Whose it is (Amendment A-19).
             let owner = value(view, FactKey::new(seen, ECON_OWNER));
@@ -785,6 +806,7 @@ impl Perception {
                 out.push(self.propose(ctx, key, Change::Remove(Value::Entity(*m)), "seen"));
             }
             if let Some(leads) = value(view, FactKey::new(seen, PHYS_LEADS_TO)) {
+                self.know_where(view, ctx, out, mind, seen, "seen");
                 self.mirror(
                     view,
                     ctx,

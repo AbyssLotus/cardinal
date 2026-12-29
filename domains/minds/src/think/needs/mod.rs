@@ -45,13 +45,9 @@ pub(crate) struct Weighing<'a> {
 }
 
 impl Weighing<'_> {
-    /// The openings on the way to `place`: none to where the mind is, or to its own hand.
-    pub(crate) fn hops_to(&self, place: EntityId) -> Option<i64> {
-        if place == self.here || place == self.mind.me {
-            Some(0)
-        } else {
-            self.mind.route(self.here, place).map(|r| r.len() as i64)
-        }
+    /// What the way to `place` costs a choice (Amendment A-70).
+    pub(crate) fn effort_to(&self, place: EntityId) -> Option<i64> {
+        self.mind.effort_to(place)
     }
 }
 

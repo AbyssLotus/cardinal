@@ -212,11 +212,11 @@ impl Think {
         let Some(place) = w.mind.belief_entity(BELIEF_PLACE_OF, who) else {
             return;
         };
-        let (true, Some(hops)) = (points > 0, w.hops_to(place)) else {
+        let (true, Some(effort)) = (points > 0, w.effort_to(place)) else {
             return;
         };
         let points = w.weights.weigh(reason, points);
-        let choice = Choice::new(who, reason, points, self.rules.hop_cost * hops, Some(place));
+        let choice = Choice::new(who, reason, points, effort, Some(place));
         w.options.push(match about {
             Some(about) => choice.about(about),
             None => choice,

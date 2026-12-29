@@ -11,8 +11,8 @@
 //! the belief goes when it has grown old, true or not.
 
 use crate::schema::{
-    AFFECTION, FIXTURE, GROUND, HELD, INTEGRITY, IN_SIGHT, LEADS_TO, LOOSE, MADE_OF, OPEN, OWNER,
-    PLACE_OF, STOCK, WALLED, WARMTH_OF, YIELDS,
+    AFFECTION, FIXTURE, GROUND, HELD, INTEGRITY, IN_SIGHT, LEADS_TO, LIES_AT, LOOSE, MADE_OF, OPEN,
+    OWNER, PLACE_OF, STOCK, WALLED, WARMTH_OF, YIELDS,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -26,11 +26,11 @@ use std::collections::BTreeSet;
 const OF_A_THING: &[FactType] = &[PLACE_OF, MADE_OF, OWNER, INTEGRITY];
 /// What a mind believes only of places, ways, and what stands fixed: its map, which it keeps.
 const OF_THE_MAP: &[FactType] = &[
-    LEADS_TO, OPEN, WALLED, GROUND, WARMTH_OF, FIXTURE, YIELDS, STOCK, LOOSE, HELD,
+    LEADS_TO, LIES_AT, OPEN, WALLED, GROUND, WARMTH_OF, FIXTURE, YIELDS, STOCK, LOOSE, HELD,
 ];
 const READS: &[FactType] = &[
-    PLACE_OF, MADE_OF, OWNER, INTEGRITY, LEADS_TO, OPEN, WALLED, GROUND, WARMTH_OF, FIXTURE,
-    YIELDS, STOCK, LOOSE, HELD, IN_SIGHT, AFFECTION,
+    PLACE_OF, MADE_OF, OWNER, INTEGRITY, LEADS_TO, LIES_AT, OPEN, WALLED, GROUND, WARMTH_OF,
+    FIXTURE, YIELDS, STOCK, LOOSE, HELD, IN_SIGHT, AFFECTION,
 ];
 
 const DAY_MS: u64 = 86_400_000;

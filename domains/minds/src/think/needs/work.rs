@@ -14,7 +14,9 @@ impl Think {
         // to do for it — at the worth the world gives work, less the way to where it happens.
         if let Some(job) = mind.own_entity(WORK_ROLE) {
             if let Some((next, place, _)) = self.work_next(mind, here, tick) {
-                if let Some(hops) = w.hops_to(place) {
+                // The walk its work asks of one is part of the work, and no reason not to do it: one
+                // weighed it when one took the post (Amendment A-70).
+                if let Some((effort, _)) = mind.way_to(place) {
                     // Its worth grows with how restless one is for it (Amendment A-58), as
                     // hunger's does.
                     let restless = mind
@@ -31,7 +33,7 @@ impl Think {
                     let points = w.weights.weigh(REASON_WORK, worth);
                     let at = (place != mind.me).then_some(place);
                     w.options
-                        .push(Choice::new(job, REASON_WORK, points, r.hop_cost * hops, at));
+                        .push(Choice::new(job, REASON_WORK, points, effort, at));
                 }
             }
         }

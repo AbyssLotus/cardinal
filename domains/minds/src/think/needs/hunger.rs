@@ -9,7 +9,6 @@ impl Think {
     /// Offer what this need asks for.
     pub(crate) fn weigh_hunger(&self, w: &mut Weighing) {
         let mind = w.mind;
-        let here = w.here;
         let tick = w.tick;
         let r = &self.rules;
         // Hunger (Amendment A-16): food believed in hand or somewhere a way is known to, and
@@ -71,7 +70,7 @@ impl Think {
             let Some(place) = mind.belief_entity(BELIEF_PLACE_OF, target) else {
                 continue;
             };
-            let Some(hops) = w.hops_to(place) else {
+            let Some(way) = w.effort_to(place) else {
                 continue;
             };
             // How many there are to eat: a thing is one; a tree or a patch, what it bears.
@@ -81,7 +80,7 @@ impl Think {
                 .unwrap_or(1);
             let worth = self.relief(hunger, fed_by(target), units) * doubt / 10_000;
             let points = w.weights.weigh(REASON_HUNGER, worth);
-            let effort = r.hop_cost * hops + scruple;
+            let effort = way + scruple;
             w.options.push(Choice::new(
                 target,
                 REASON_HUNGER,
@@ -92,7 +91,7 @@ impl Think {
         }
         // Stores believed to hold food, by the food in each that would do most good
         // (Amendments A-50, A-52).
-        for (store, hops) in self.stores_with(mind, here, feeds) {
+        for (store, way) in self.stores_with(mind, feeds) {
             let best = mind
                 .held(store)
                 .into_iter()
@@ -111,7 +110,7 @@ impl Think {
                 .min()
                 .unwrap_or(0);
             let dear = COIN_POINTS * price / (mind.coin() + 1);
-            let effort = r.hop_cost * hops + dear;
+            let effort = way + dear;
             w.options
                 .push(Choice::new(store, REASON_HUNGER, points, effort, place));
         }
@@ -124,15 +123,15 @@ impl Think {
             if units <= 0 || !feeds(m) || mind.open_to(store, m) || mind.gave_up_on(store) {
                 continue;
             }
-            let hops = mind.place_of(store).and_then(|p| w.hops_to(p));
-            let (Some(hops), Some(scruple)) = (hops, self.theft(mind, store)) else {
+            let way = mind.place_of(store).and_then(|p| w.effort_to(p));
+            let (Some(way), Some(scruple)) = (way, self.theft(mind, store)) else {
                 continue;
             };
             let fed = mind.belief_int(BELIEF_NUTRITION, m).unwrap_or(0);
             let points = w
                 .weights
                 .weigh(REASON_HUNGER, self.relief(hunger, fed, units));
-            let effort = r.hop_cost * hops + scruple;
+            let effort = way + scruple;
             let place = mind.place_of(store);
             w.options
                 .push(Choice::new(store, REASON_HUNGER, points, effort, place));

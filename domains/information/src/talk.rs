@@ -213,6 +213,7 @@ const HEARING_READS: &[FactType] = &[
     WALLED,
     OPEN,
     LEADS_TO,
+    LIES_AT,
     NUTRITION,
     HARDNESS,
     TOOL_QUALITY,
@@ -242,6 +243,7 @@ const HEARING_WRITES: &[FactType] = &[
     WALLED,
     OPEN,
     LEADS_TO,
+    LIES_AT,
     NUTRITION,
     HARDNESS,
     TOOL_QUALITY,
@@ -249,7 +251,7 @@ const HEARING_WRITES: &[FactType] = &[
 
 /// Whether a belief is one that is passed on by telling, and so may be told of and seen at once.
 pub fn told_of(fact: FactType) -> bool {
-    HEARING_WRITES[HEARING_WRITES.len() - 12..].contains(&fact)
+    HEARING_WRITES[HEARING_WRITES.len() - 13..].contains(&fact)
 }
 
 /// What is said is heard (Amendment A-61).
@@ -363,7 +365,7 @@ impl Hearing {
         say(
             thing,
             &[
-                PLACE_OF, MADE_OF, OWNER, YIELDS, STOCK, LOOSE, HELD, FIXTURE, WALLED,
+                PLACE_OF, MADE_OF, OWNER, YIELDS, STOCK, LOOSE, HELD, FIXTURE, WALLED, LIES_AT,
             ],
         );
         let here = entity(view, FactKey::pair(speaker, PLACE_OF, speaker));
@@ -371,7 +373,7 @@ impl Hearing {
         for (from, to) in [(here, Some(thing)), (here, place)] {
             if let (Some(from), Some(to)) = (from, to) {
                 for by in Self::way(view, speaker, from, to) {
-                    say(by, &[PLACE_OF, LEADS_TO, OPEN, WALLED]);
+                    say(by, &[PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED]);
                 }
             }
         }

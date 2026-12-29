@@ -293,6 +293,9 @@ pub const BELIEF_STOCK: FactType = FactType::new("info.belief.stock");
 pub const BELIEF_MADE_OF: FactType = FactType::new("info.belief.made_of");
 /// Where the mind believes an opening leads (a fact about a pair).
 pub const BELIEF_LEADS_TO: FactType = FactType::new("info.belief.leads_to");
+/// Where the mind believes an opening, or a place, lies within the place that holds it (Amendment
+/// A-70; a fact about a pair).
+pub const BELIEF_LIES_AT: FactType = FactType::new("info.belief.lies_at");
 /// How warm the mind found a place (a fact about a pair).
 pub const BELIEF_WARMTH_OF: FactType = FactType::new("info.belief.warmth_of");
 /// How warm the mind's body feels.

@@ -333,6 +333,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             trust_half_age_seconds: r.trust_half_age_seconds,
             retry_seconds: r.retry_seconds,
             hop_cost: r.hop_cost,
+            walk_cost_per_hour: r.walk_cost_per_hour,
             routine_value: r.routine_value,
             switch_margin: r.switch_margin,
             tired_above: r.tired_above,
@@ -1519,6 +1520,9 @@ fn starting_knowledge(
                 FactKey::pair(mind, info::WALLED, thing),
                 Value::Bool(walled),
             ));
+            if let Some(lies) = read(thing, POSITION) {
+                out.push((FactKey::pair(mind, info::LIES_AT, thing), lies));
+            }
             if let Some(ground) = ancestry(store, thing, CONTAINED_IN)
                 .into_iter()
                 .find_map(|p| read(p, physical::schema::GROUND))
@@ -1555,6 +1559,9 @@ fn starting_knowledge(
         }
         if let Some(leads) = read(thing, LEADS_TO) {
             out.push((FactKey::pair(mind, info::LEADS_TO, thing), leads));
+            if let Some(lies) = read(thing, POSITION) {
+                out.push((FactKey::pair(mind, info::LIES_AT, thing), lies));
+            }
             let open = !matches!(read(thing, PORTAL_OPEN), Some(Value::Bool(false)));
             out.push((FactKey::pair(mind, info::OPEN, thing), Value::Bool(open)));
         }

@@ -45,11 +45,10 @@ impl Think {
             let Some(place) = mind.place_of(store) else {
                 continue;
             };
-            let Some(hops) = w.hops_to(place) else {
+            let Some(effort) = w.effort_to(place) else {
                 continue;
             };
             let points = w.weights.weigh(REASON_POST, worth);
-            let effort = self.rules.hop_cost * hops;
             w.options
                 .push(Choice::new(job, REASON_POST, points, effort, Some(place)));
         }

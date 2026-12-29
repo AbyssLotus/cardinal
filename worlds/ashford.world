@@ -164,6 +164,7 @@ cold_below_centi_c = 2300           # body heat below which a mind feels cold
 retry_seconds = 14400               # a way that proved shut is not tried again for four hours (A-61)
 trust_half_age_seconds = 172800     # a two-day-old memory is trusted half as much as a fresh one
 hop_cost = 20                       # what each opening on the way costs a choice
+walk_cost_per_hour = 200            # and what each hour of walking there does (A-70)
 routine_value = 300                 # what keeping a routine is worth
 switch_margin = 100                 # how much better a new choice must be to change one's mind
 tired_above = 7000                  # tired: rests when it has nowhere to be; routines can wait

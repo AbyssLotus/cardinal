@@ -424,3 +424,37 @@ fn a_walk_takes_as_long_however_long_the_ticks_are() {
         );
     }
 }
+
+#[test]
+fn a_long_walk_costs_a_choice_more_than_a_short_one() {
+    // The charcoal burner on the Hill, hungry, thinks of the bread at the mill; Bob of the kitchen
+    // next door. What walking costs weighs on the one and not on the other (Amendment A-70).
+    let score = |who: u64, cost: i64| -> i64 {
+        let mut pkg = with_tick_seconds(60);
+        pkg.minds_rules.as_mut().unwrap().walk_cost_per_hour = cost;
+        for (_, known) in pkg.knows.iter_mut().filter(|(m, _)| *m == 2081) {
+            known.retain(|thing| *thing != 3113); // nor of the bushes by the cabin
+        }
+        pkg.hunger.retain(|h| h.0 != who);
+        pkg.hunger.push((who, 9_000));
+        let mut city = City::from(pkg);
+        while city.read(who, minds::schema::REASON)
+            != Some(Value::Int(minds::schema::REASON_HUNGER))
+        {
+            city.run(1);
+            assert!(city.tick < 12 * 60, "{who} goes to eat");
+        }
+        let score = city.read(who, minds::schema::SCORE);
+        println!(
+            "{who} {cost}: {score:?} {:?} t{}",
+            city.read(who, minds::schema::GOAL),
+            city.tick
+        );
+        score.and_then(|v| v.as_int()).unwrap()
+    };
+    // Some seventeen minutes on foot, at 600 an hour.
+    let far = score(2081, 0) - score(2081, 600);
+    let near = score(BOB, 0) - score(BOB, 600);
+    assert!((130..=210).contains(&far), "{far}");
+    assert!((0..=10).contains(&near), "{near}");
+}

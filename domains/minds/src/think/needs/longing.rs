@@ -29,14 +29,13 @@ impl Think {
                 }
                 continue;
             }
-            let Some(route) = mind.route(here, place) else {
+            let Some(effort) = mind.effort_to(place) else {
                 continue;
             };
             w.presence
                 .entry(place)
                 .or_default()
                 .push((REASON_NEED, points));
-            let effort = r.hop_cost * route.len() as i64;
             w.options
                 .push(Choice::new(place, REASON_NEED, points, effort, Some(place)));
         }

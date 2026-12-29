@@ -76,17 +76,17 @@ impl Think {
                     return Some((0, m));
                 }
                 let (_, place) = self.source_of(mind, w.here, m, None, None)?;
-                Some((w.hops_to(place)?, m))
+                Some((w.effort_to(place)?, m))
             })
             .min();
-        let Some((hops, food)) = food else {
+        let Some((effort, food)) = food else {
             return;
         };
         let kind = mind.dial(MOTIVE, MOTIVE_KINDNESS) + mind.dial(MOTIVE, MOTIVE_COMPASSION);
         for who in hungry {
             let near = 5_000 + mind.fondness(who) - 2 * mind.feels(FELT_ANGER, who, self.clock);
             let points = r.kind_points * kind / (2 * ORDINARY) * near / 10_000;
-            let points = points - self.rules.hop_cost * hops;
+            let points = points - effort;
             self.offer(w, who, REASON_KINDNESS, points, Some(food));
         }
     }

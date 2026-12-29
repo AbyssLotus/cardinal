@@ -604,6 +604,8 @@ pub struct MindsRules {
     pub retry_seconds: u64,
     /// What each opening on the way costs a choice.
     pub hop_cost: i64,
+    /// What each hour of walking there costs it (Amendment A-70).
+    pub walk_cost_per_hour: i64,
     /// What keeping a routine is worth.
     pub routine_value: i64,
     /// How much better a new choice must be before a mind abandons the one it has made.

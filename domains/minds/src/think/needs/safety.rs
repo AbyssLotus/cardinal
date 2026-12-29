@@ -48,9 +48,9 @@ impl Think {
             alarm = alarm.max(heat);
         }
         if alarm > 0 {
-            for (place, hops) in mind.near(here, r.flee_hops) {
+            for (place, _) in mind.near(here, r.flee_hops) {
                 let gain = alarm - self.alarm(w, &r, self.peril(w, place));
-                let effort = self.rules.hop_cost * hops;
+                let effort = mind.effort_to(place).unwrap_or(0);
                 if gain > effort {
                     w.options
                         .push(Choice::new(place, REASON_SAFETY, gain, effort, Some(place)));

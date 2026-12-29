@@ -2,10 +2,11 @@
 //! goods come from and go to, the way there, and how the thing is made.
 
 use crate::schema::{
-    ECON_RECIPE_AT, ECON_RECIPE_MAKES, ECON_RECIPE_NEEDS, FIXTURE, HARDNESS, LEADS_TO, NUTRITION,
-    OPEN, PHYS_CONTAINED_IN, PHYS_ENCLOSED, PHYS_HARDNESS, PHYS_LEADS_TO, PHYS_NUTRITION,
-    PHYS_PORTAL_OPEN, PHYS_SOLID, PLACE_OF, RECIPE_AT, RECIPE_MAKES, RECIPE_NEEDS, RES_STOCK,
-    RES_YIELD, SOC_JOB_FROM, SOC_JOB_MAKES, SOC_JOB_TO, SOC_ROLE, STOCK, WALLED, YIELDS,
+    ECON_RECIPE_AT, ECON_RECIPE_MAKES, ECON_RECIPE_NEEDS, FIXTURE, HARDNESS, LEADS_TO, LIES_AT,
+    NUTRITION, OPEN, PHYS_CONTAINED_IN, PHYS_ENCLOSED, PHYS_HARDNESS, PHYS_LEADS_TO,
+    PHYS_NUTRITION, PHYS_PORTAL_OPEN, PHYS_POSITION, PHYS_SOLID, PLACE_OF, RECIPE_AT, RECIPE_MAKES,
+    RECIPE_NEEDS, RES_STOCK, RES_YIELD, SOC_JOB_FROM, SOC_JOB_MAKES, SOC_JOB_TO, SOC_ROLE, STOCK,
+    WALLED, YIELDS,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::hierarchy::ancestry;
@@ -29,12 +30,14 @@ const READS: &[FactType] = &[
     PHYS_LEADS_TO,
     PHYS_NUTRITION,
     PHYS_PORTAL_OPEN,
+    PHYS_POSITION,
     PHYS_SOLID,
     RES_STOCK,
     RES_YIELD,
     // What one knows of it already.
     PLACE_OF,
     LEADS_TO,
+    LIES_AT,
     OPEN,
     WALLED,
     YIELDS,
@@ -51,6 +54,7 @@ const READS: &[FactType] = &[
 const WRITES: &[FactType] = &[
     PLACE_OF,
     LEADS_TO,
+    LIES_AT,
     OPEN,
     WALLED,
     YIELDS,
@@ -169,6 +173,9 @@ impl System for Apprenticeship {
             for &place in &places {
                 let walled = value(place, PHYS_ENCLOSED) == Some(Value::Bool(true));
                 shown.insert(FactKey::pair(who, WALLED, place), Value::Bool(walled));
+                if let Some(lies) = value(place, PHYS_POSITION) {
+                    shown.insert(FactKey::pair(who, LIES_AT, place), lies);
+                }
                 for opening in view.holding(PHYS_LEADS_TO, Value::Entity(place)) {
                     let Some(from) = entity(opening, PHYS_CONTAINED_IN) else {
                         continue;
@@ -178,6 +185,9 @@ impl System for Apprenticeship {
                     shown.insert(about(PLACE_OF), Value::Entity(from));
                     shown.insert(about(LEADS_TO), Value::Entity(place));
                     shown.insert(about(OPEN), Value::Bool(open));
+                    if let Some(lies) = value(opening, PHYS_POSITION) {
+                        shown.insert(about(LIES_AT), lies);
+                    }
                 }
             }
             for (about, v) in shown {

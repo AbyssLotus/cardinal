@@ -47,7 +47,7 @@ impl Think {
             }
         }
         // A place is worth a look the longer ago one last looked: things grow, and are brought.
-        for (place, hops) in mind.near(w.here, AFIELD) {
+        for (place, _) in mind.near(w.here, AFIELD) {
             let last = [BELIEF_WARMTH_OF, GAVE_UP_ON]
                 .into_iter()
                 .filter_map(|fact| mind.view.read(FactKey::pair(mind.me, fact, place)))
@@ -57,7 +57,7 @@ impl Think {
             let hope = changed.max(ask.get(&place).copied().unwrap_or(0));
             let points = points * hope / 10_000;
             if points > 0 {
-                let effort = r.hop_cost * hops;
+                let effort = mind.effort_to(place).unwrap_or(0);
                 w.options.push(Choice::new(
                     place,
                     REASON_FORAGE,

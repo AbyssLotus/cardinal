@@ -2957,3 +2957,30 @@ asleep; he used to come sixty times in four hours.
 **Rationale.** The same city at any resolution (A-1). It was also why Ashford went hungry in winter: see
 `docs/audits/living-stories.md`, section 6. In the same world, from day 231 to 260, the miller ground 207 times with
 the walk mended, against 19 before; from the first day to the 260th, 1,948 times against 1,535.
+
+---
+
+## A-70 — How far a way is (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*How far a way is*, *Working*)
+- `worlds/ashford.world`, `[rules.minds]`: `walk_cost_per_hour`
+
+**Change.**
+- **A journey costs a choice the time it takes**, besides so much for every opening on the way (`hop_cost`). A step
+  over open country used to weigh the same as a step into the next room, however far it was, so that people walked
+  five kilometres to a warmer place, or for a handful of berries. Each world says what an hour on foot costs.
+- **People know where things lie.** Whoever knows an opening or a place knows, besides where it leads, whereabouts in
+  its place it is (`info.belief.lies_at`). It is learned, told, shown and kept with the rest of one's map. The way is
+  measured by that and by how fast one walks. What one does not know of it, one does not count.
+- **The walk one's own work asks is part of the work**, and no reason not to do it. It counts when one looks for a
+  post. The carriers between the towns would not have set out otherwise.
+- **What is no use to one is set down.** Whoever lost a post with an armful of barley used to carry it for good.
+- **What is cut and lies loose is gathered** by whoever's work takes from that place, before more is cut.
+- **A field is no sheaf.** A deposit is believed made of what it yields, and was counted a loose piece of it: a
+  farmer reaped at a bare field all day.
+
+**Tests:** `tests/reference/tests/movement.rs` (the charcoal burner, hungry, and the bread at the mill; Bob, and the
+kitchen next door), `labour.rs` (a sheaf let fall in a bare field; a sheaf in the arms of one it is no use to).
+
+**Rationale.** People weighed the world by its doors, which is right in a house and wrong in a country.

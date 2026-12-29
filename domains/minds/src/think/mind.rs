@@ -10,6 +10,12 @@ pub(crate) struct Mind<'a> {
     pub(crate) shut: BTreeSet<EntityId>,
     /// The tick up to which what it gave up on is old enough to try again (Amendment A-68).
     pub(crate) tries_again: u64,
+    /// What each opening on a way costs, and each hour of walking (Amendment A-70).
+    pub(crate) hop_cost: i64,
+    pub(crate) walk_cost_per_hour: i64,
+    /// Every place it knows a way to from where it stands, and what going there costs: for the
+    /// openings on the way, and for the walk. Worked out once a thought, when first asked.
+    pub(crate) reach: OnceCell<BTreeMap<EntityId, (i64, i64)>>,
 }
 
 impl Mind<'_> {
@@ -173,6 +179,89 @@ impl Mind<'_> {
             .view
             .read_all(FactKey::pair(self.me, BELIEF_MADE_OF, thing));
         !made.is_empty() && made.iter().all(|m| m.value == Value::Entity(material))
+    }
+
+    /// What going from where it stands to `place` costs a choice (Amendment A-70): so much for each
+    /// opening on the way, and so much for each hour of walking, as far as the mind can judge it by
+    /// where it believes the openings and the places on the way to lie. Nothing where it is, or to its
+    /// own hand; `None` if it knows no way.
+    pub(crate) fn effort_to(&self, place: EntityId) -> Option<i64> {
+        self.way_to(place).map(|(openings, walk)| openings + walk)
+    }
+
+    /// [`Self::effort_to`], for the openings on the way and for the walk apart.
+    pub(crate) fn way_to(&self, place: EntityId) -> Option<(i64, i64)> {
+        let here = self.here()?;
+        if place == here || place == self.me {
+            return Some((0, 0));
+        }
+        self.reach
+            .get_or_init(|| self.efforts(here))
+            .get(&place)
+            .copied()
+    }
+
+    /// What going from `here` to each place the mind knows a way to costs, by the way of
+    /// [`Self::route`].
+    fn efforts(&self, here: EntityId) -> BTreeMap<EntityId, (i64, i64)> {
+        let ways = self.ways();
+        let lies = |thing| {
+            self.view
+                .read(FactKey::pair(self.me, BELIEF_LIES_AT, thing))
+                .and_then(|f| f.value.as_vec3())
+        };
+        let far = |a: [i64; 3], b: [i64; 3]| {
+            let sq: i128 = (0..2).map(|i| ((a[i] - b[i]) as i128).pow(2)).sum();
+            kernel::fixed::isqrt(sq as u128) as i64
+        };
+        let speed = self.own_int(WALK_SPEED).unwrap_or(0);
+        let cost = |hops: i64, cm: i64| {
+            let walk = if speed > 0 {
+                (cm as i128 * self.walk_cost_per_hour as i128 / (speed as i128 * 3_600)) as i64
+            } else {
+                0
+            };
+            (self.hop_cost * hops, walk)
+        };
+        let mut efforts = BTreeMap::new();
+        let mut seen: BTreeSet<EntityId> = BTreeSet::from([here]);
+        // How many openings, how far, and where in the place one comes to be, if one can tell.
+        let mut queue: VecDeque<(EntityId, i64, i64, Option<[i64; 3]>)> =
+            VecDeque::from([(here, 0, 0, None)]);
+        while let Some((place, hops, cm, at)) = queue.pop_front() {
+            for &(by, next) in ways.get(&place).into_iter().flatten() {
+                if !seen.insert(next) {
+                    continue;
+                }
+                let (walked, stands) = if by == place {
+                    // Out over the edge of open ground: the same spot, in the frame around it.
+                    let spot = lies(place).map(|o| {
+                        let at = at.unwrap_or([0; 3]);
+                        [o[0] + at[0], o[1] + at[1], o[2] + at[2]]
+                    });
+                    (0, spot)
+                } else {
+                    let to = lies(by);
+                    let walked = at.zip(to).map_or(0, |(a, b)| far(a, b));
+                    // In over the edge of open ground, to the middle of it; or through an opening,
+                    // to the one that leads back.
+                    let stands = if by == next {
+                        Some([0; 3])
+                    } else {
+                        ways.get(&next)
+                            .into_iter()
+                            .flatten()
+                            .find(|(back, to)| *to == place && *back != next)
+                            .and_then(|(back, _)| lies(*back))
+                    };
+                    (walked, stands)
+                };
+                let (hops, cm) = (hops + 1, cm + walked);
+                efforts.insert(next, cost(hops, cm));
+                queue.push_back((next, hops, cm, stands));
+            }
+        }
+        efforts
     }
 
     /// The openings on the shortest way the mind believes leads from `from` to `to` (empty when
@@ -384,6 +473,25 @@ impl Mind<'_> {
             })
             .max()
             .unwrap_or(0)
+    }
+
+    /// Whether `thing` is what the mind's work carries, makes, or makes something of.
+    pub(crate) fn works_with(&self, thing: EntityId) -> bool {
+        let carries = self.own_entity(WORK_CARRIES);
+        let recipe = self.own_entity(WORK_MAKES);
+        let makes = recipe.and_then(|r| self.belief_entity(BELIEF_RECIPE_MAKES, r));
+        let needs = recipe.is_some_and(|r| {
+            self.view
+                .read_all(FactKey::pair(self.me, BELIEF_RECIPE_NEEDS, r))
+                .into_iter()
+                .filter_map(|f| f.value.as_vec3())
+                .any(|[m, _, _]| self.made_of(thing, EntityId::from_raw(m as u64)))
+        });
+        needs
+            || [carries, makes]
+                .into_iter()
+                .flatten()
+                .any(|m| self.made_of(thing, m))
     }
 
     /// Whether the mind believes `thing` is made of `material`.

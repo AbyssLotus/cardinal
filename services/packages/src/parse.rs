@@ -227,6 +227,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut trust_half_age_seconds: Option<u64> = None;
     let mut retry_seconds: Option<u64> = None;
     let mut hop_cost: Option<i64> = None;
+    let mut walk_cost_per_hour: Option<i64> = None;
     let mut routine_value: Option<i64> = None;
     let mut switch_margin: Option<i64> = None;
     let mut minds: Vec<(u64, i64)> = Vec::new();
@@ -592,6 +593,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                     trust_half_age_seconds = Some(parse_num(value, line_no)?)
                 }
                 "hop_cost" => hop_cost = Some(parse_num(value, line_no)?),
+                "walk_cost_per_hour" => walk_cost_per_hour = Some(parse_num(value, line_no)?),
                 "routine_value" => routine_value = Some(parse_num(value, line_no)?),
                 "switch_margin" => switch_margin = Some(parse_num(value, line_no)?),
                 "tired_above" => tired_above = Some(parse_num(value, line_no)?),
@@ -1462,6 +1464,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "rules.minds.trust_half_age_seconds",
             )?,
             hop_cost: require(hop_cost, "rules.minds.hop_cost")?,
+            walk_cost_per_hour: require(walk_cost_per_hour, "rules.minds.walk_cost_per_hour")?,
             routine_value: require(routine_value, "rules.minds.routine_value")?,
             switch_margin: require(switch_margin, "rules.minds.switch_margin")?,
             tired_above: require(tired_above, "rules.minds.tired_above")?,

@@ -41,7 +41,7 @@ impl Think {
             if place == w.here || anger(who) > 0 || mind.gave_up_on(who) {
                 continue;
             }
-            let Some(hops) = w.hops_to(place) else {
+            let Some(effort) = w.effort_to(place) else {
                 continue;
             };
             let trust = self.trust(w.tick, at.provenance.tick);
@@ -49,7 +49,6 @@ impl Think {
             let worth = points * trust / 10_000 * (10_000 + fond) / 20_000;
             let points = w.weights.weigh(REASON_COMPANY, worth);
             if points > 0 {
-                let effort = r.hop_cost * hops;
                 w.options.push(Choice::new(
                     place,
                     REASON_COMPANY,

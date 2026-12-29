@@ -6,7 +6,6 @@ impl Think {
     /// Offer what this need asks for.
     pub(crate) fn weigh_routine(&self, w: &mut Weighing) {
         let mind = w.mind;
-        let here = w.here;
         let tick = w.tick;
         let r = &self.rules;
         // Routines: where the world says this mind belongs at this hour.
@@ -26,7 +25,7 @@ impl Think {
             let Some(place) = mind.place_of(target) else {
                 continue;
             };
-            let Some(route) = mind.route(here, place) else {
+            let Some(effort) = mind.effort_to(place) else {
                 continue;
             };
             if place == target {
@@ -35,7 +34,6 @@ impl Think {
                     .or_default()
                     .push((REASON_ROUTINE, points));
             }
-            let effort = r.hop_cost * route.len() as i64;
             w.options.push(Choice::new(
                 target,
                 REASON_ROUTINE,

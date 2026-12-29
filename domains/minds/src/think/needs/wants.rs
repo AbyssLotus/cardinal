@@ -2,25 +2,22 @@
 
 use crate::think::*;
 
+/// What being rid of something one has no use for is worth: little, so that anything else comes first.
+const BURDEN: i64 = 10;
+
 impl Think {
     /// Offer what this need asks for.
     pub(crate) fn weigh_wants(&self, w: &mut Weighing) {
         let mind = w.mind;
         let here = w.here;
-        let r = &self.rules;
         // Wants (Amendment A-19): what it owns, to keep at home; what no one owns, made of
         // something it likes, to claim.
         if let Some((thing, _, place, worth)) = self.want_next(mind, here) {
-            if let Some(hops) = w.hops_to(place) {
+            if let Some(effort) = w.effort_to(place) {
                 let points = w.weights.weigh(REASON_WANT, worth);
                 let at = (place != mind.me).then_some(place);
-                w.options.push(Choice::new(
-                    thing,
-                    REASON_WANT,
-                    points,
-                    r.hop_cost * hops,
-                    at,
-                ));
+                w.options
+                    .push(Choice::new(thing, REASON_WANT, points, effort, at));
             }
         }
     }
@@ -54,6 +51,17 @@ impl Think {
                 _ if unowned(thing) => return Some((thing, Work::Claim(thing), here, worth)),
                 _ => {}
             }
+        }
+        // What was got for work one no longer has is nobody's, and no use to one: one sets it down
+        // (Amendment A-70), rather than carry it about for good.
+        let burden = mind.carried().into_iter().find(|t| {
+            unowned(*t)
+                && mind.fed_by(*t) <= 0
+                && mind.tool_quality(*t) <= 0
+                && !mind.works_with(*t)
+        });
+        if let Some(thing) = burden {
+            return Some((thing, Work::Deliver(thing), here, BURDEN));
         }
         let mut best: Option<(i64, EntityId, EntityId, i64)> = None;
         // Where the mind believes its openings lead, gathered once: a place it knows as one is
@@ -100,10 +108,10 @@ impl Think {
             if worth <= 0 {
                 continue;
             }
-            let Some(route) = mind.route(here, place) else {
+            let Some(effort) = mind.effort_to(place) else {
                 continue;
             };
-            let score = worth - self.rules.hop_cost * route.len() as i64;
+            let score = worth - effort;
             // Best first; among equals, the lower id.
             if best.map_or(true, |b| score > b.0 || (score == b.0 && thing < b.1)) {
                 best = Some((score, thing, place, worth));

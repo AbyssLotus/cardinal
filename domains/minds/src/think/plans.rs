@@ -14,7 +14,6 @@ impl Think {
     pub(crate) fn stores_with(
         &self,
         mind: &Mind,
-        here: EntityId,
         wanted: impl Fn(EntityId) -> bool,
     ) -> Vec<(EntityId, i64)> {
         let mut stores: Vec<EntityId> = mind
@@ -29,12 +28,7 @@ impl Think {
             .filter(|s| !mind.gave_up_on(*s))
             .filter_map(|store| {
                 let place = mind.place_of(store)?;
-                let hops = if place == here {
-                    0
-                } else {
-                    mind.route(here, place)?.len() as i64
-                };
-                Some((store, hops))
+                Some((store, mind.effort_to(place)?))
             })
             .collect()
     }
@@ -248,8 +242,9 @@ impl Think {
     /// The nearest source of `material` the mind believes in: a deposit believed to bear it and
     /// not bare, a store believed to hold it (Amendment A-50), or a thing believed made of it and
     /// nothing else — a piece, not a fixture, an opening or a place (Amendment A-45) — lying in a
-    /// place a way is known to; only at `within` if given, never in `not_in`, and never what the
-    /// mind is working on. Ties go to the lower id.
+    /// place a way is known to; only at `within` if given — or lying loose beside it, already cut and
+    /// let fall (Amendment A-70) — never in `not_in`, and never what the mind is working on. Ties go
+    /// to what is loose there, and then to the lower id.
     pub(crate) fn source_of(
         &self,
         mind: &Mind,
@@ -258,8 +253,9 @@ impl Think {
         within: Option<EntityId>,
         not_in: Option<EntityId>,
     ) -> Option<(Work, EntityId)> {
-        let mut best: Option<(usize, EntityId, EntityId, bool)> = None;
-        let mut consider = |thing: EntityId, place: EntityId, store: bool| {
+        let mut best: Option<((i64, bool, EntityId), EntityId, bool)> = None;
+        let beside = within.and_then(|w| mind.belief_entity(BELIEF_PLACE_OF, w));
+        let mut consider = |thing: EntityId, place: EntityId, store: bool, piece: bool| {
             let theirs = if store {
                 !mind.open_to(thing, material)
             } else {
@@ -274,15 +270,17 @@ impl Think {
             {
                 return;
             }
-            if within.is_some_and(|w| thing != w && place != w) {
+            let loose = piece && beside == Some(place);
+            if within.is_some_and(|w| thing != w && place != w && !loose) {
                 return;
             }
-            let Some(route) = mind.route(here, place) else {
+            let Some(effort) = mind.effort_to(place) else {
                 return; // in someone's hand, or nowhere a way is known to
             };
-            let key = (route.len(), thing, place, store);
-            if best.map_or(true, |b| (key.0, key.1) < (b.0, b.1)) {
-                best = Some(key);
+            // At the place one's work takes from, what is already cut comes before what is not.
+            let key = (effort, within.is_some() && !piece, thing);
+            if best.map_or(true, |b| key < b.0) {
+                best = Some((key, place, store));
             }
         };
         // One last seen bare may bear again since: once that memory is trusted less than half, it is
@@ -294,12 +292,12 @@ impl Think {
         for (deposit, yields) in mind.view.read_about(mind.me, BELIEF_YIELDS) {
             let bears = yields.value == Value::Entity(material) && bears(deposit);
             if let (true, Some(place)) = (bears, mind.belief_entity(BELIEF_PLACE_OF, deposit)) {
-                consider(deposit, place, false);
+                consider(deposit, place, false, false);
             }
         }
         for (store, m, _) in mind.stores() {
             if let (true, Some(place)) = (m == material, mind.place_of(store)) {
-                consider(store, place, true);
+                consider(store, place, true, false);
             }
         }
         // So is the shelf one's work takes from, last seen without any (Amendment A-68): but not
@@ -308,7 +306,7 @@ impl Think {
             let old = self.trust(mind.view.tick(), mind.held_seen(store)) < HALF_TRUSTED;
             let none = !mind.held(store).iter().any(|(m, _, _)| *m == material);
             match mind.place_of(store) {
-                Some(place) if none && old && place != here => consider(store, place, true),
+                Some(place) if none && old && place != here => consider(store, place, true, false),
                 _ => {}
             }
         }
@@ -318,13 +316,15 @@ impl Think {
                     && mind.made_only_of(thing, material)
                     && !mind.fixture(thing)
                     && !mind.knows_as_place(thing)
+                    // A field of wheat is made of wheat, but is no sheaf of it.
+                    && mind.belief_entity(BELIEF_YIELDS, thing).is_none()
                     && mind.belief_entity(BELIEF_LEADS_TO, thing).is_none();
                 if piece {
-                    consider(thing, place, false);
+                    consider(thing, place, false, true);
                 }
             }
         }
-        if let Some((_, thing, place, store)) = best {
+        if let Some(((_, _, thing), place, store)) = best {
             let work = if store {
                 Work::Take(thing, material)
             } else {
@@ -334,7 +334,7 @@ impl Think {
         }
         // Nothing of it known to take or pick: dig it, where the ground is made of it (Amendment
         // A-45) — the nearest such place a way is known to, the lowest id among equals.
-        let mut ground: Option<(usize, EntityId)> = None;
+        let mut ground: Option<(i64, EntityId)> = None;
         for (place, made) in mind.view.read_about(mind.me, BELIEF_GROUND) {
             if made.value != Value::Entity(material)
                 || Some(place) == not_in
@@ -343,14 +343,9 @@ impl Think {
             {
                 continue;
             }
-            let hops = if place == here {
-                Some(0)
-            } else {
-                mind.route(here, place).map(|r| r.len())
-            };
-            if let Some(hops) = hops {
-                if ground.map_or(true, |g| (hops, place) < g) {
-                    ground = Some((hops, place));
+            if let Some(effort) = mind.effort_to(place) {
+                if ground.map_or(true, |g| (effort, place) < g) {
+                    ground = Some((effort, place));
                 }
             }
         }
@@ -361,7 +356,7 @@ impl Think {
     /// soft enough; else a tool it carries, believed no softer; else the nearest it knows of that
     /// is not someone else's, to fetch first — lying somewhere, or held in a store (Amendment
     /// A-50).
-    pub(crate) fn tool_for(&self, mind: &Mind, here: EntityId, need: i64) -> Hand {
+    pub(crate) fn tool_for(&self, mind: &Mind, need: i64) -> Hand {
         if need <= self.rules.bare_hand_hardness {
             return Hand::Ready;
         }
@@ -371,7 +366,7 @@ impl Think {
         if mind.carried().into_iter().any(fits) {
             return Hand::Ready;
         }
-        let mut best: Option<(usize, EntityId, Option<EntityId>)> = None;
+        let mut best: Option<(i64, EntityId, Option<EntityId>)> = None;
         for (store, m, _) in mind.stores() {
             let fit = mind.hardness(m).is_some_and(|h| h >= need)
                 && mind
@@ -383,14 +378,9 @@ impl Think {
             let Some(place) = mind.place_of(store) else {
                 continue;
             };
-            let hops = if place == here {
-                Some(0)
-            } else {
-                mind.route(here, place).map(|r| r.len())
-            };
-            if let Some(hops) = hops {
-                if best.map_or(true, |b| (hops, store) < (b.0, b.1)) {
-                    best = Some((hops, store, Some(m)));
+            if let Some(effort) = mind.effort_to(place) {
+                if best.map_or(true, |b| (effort, store) < (b.0, b.1)) {
+                    best = Some((effort, store, Some(m)));
                 }
             }
         }
@@ -410,14 +400,9 @@ impl Think {
             {
                 continue;
             }
-            let hops = if place == here {
-                Some(0)
-            } else {
-                mind.route(here, place).map(|r| r.len())
-            };
-            if let Some(hops) = hops {
-                if best.map_or(true, |b| (hops, tool) < (b.0, b.1)) {
-                    best = Some((hops, tool, None));
+            if let Some(effort) = mind.effort_to(place) {
+                if best.map_or(true, |b| (effort, tool) < (b.0, b.1)) {
+                    best = Some((effort, tool, None));
                 }
             }
         }
@@ -463,7 +448,7 @@ impl Think {
                     .and(mind.belief_entity(BELIEF_YIELDS, thing))
                     .and_then(|m| mind.hardness(m))
                     .unwrap_or(0);
-                match self.tool_for(mind, here, need) {
+                match self.tool_for(mind, need) {
                     Hand::Ready => self.get(
                         mind,
                         acts,
@@ -511,7 +496,7 @@ impl Think {
                     .belief_entity(BELIEF_GROUND, ground)
                     .and_then(|m| mind.hardness(m))
                     .unwrap_or(0);
-                match self.tool_for(mind, here, need) {
+                match self.tool_for(mind, need) {
                     // A tick's digging at a time, once the last has told (Amendment A-48).
                     Hand::Ready => {
                         if code != Some(STEP_DIG) || settled {

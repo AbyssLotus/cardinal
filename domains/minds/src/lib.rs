@@ -270,6 +270,7 @@ mod tests {
                 trust_half_age_seconds: 86_400,
                 retry_seconds: 14_400,
                 hop_cost: 20,
+                walk_cost_per_hour: 200,
                 routine_value: 300,
                 switch_margin: 100,
                 tired_above: 7_000,

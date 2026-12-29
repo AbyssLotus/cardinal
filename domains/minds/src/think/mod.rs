@@ -7,13 +7,13 @@
 
 use crate::schema::{
     ABOUT, ACT_CLAIM, ACT_CONSUME, ACT_DROP, ACT_MAKE, ACT_OPEN, ACT_PICK, ACT_PICK_UP_TO,
-    ACT_TAKE, AT, BELIEF_LEADS_TO, BELIEF_MADE_OF, BELIEF_NUTRITION, BELIEF_OWNER, BELIEF_PLACE_OF,
-    BELIEF_RECIPE_AT, BELIEF_RECIPE_MAKES, BELIEF_RECIPE_NEEDS, BELIEF_STOCK, BELIEF_WARMTH_OF,
-    BELIEF_YIELDS, BLOCKED, CURIOSITY, DIRECTED, FELT_BODY_HEAT, FELT_FATIGUE, FELT_HEALTH,
-    FELT_HUNGER, FELT_NEED, FELT_NEED_MET_BY, GAVE_UP_ON, GOAL, GOING_TO, HOME, LIKES, MET_BY_DOSE,
-    MET_BY_PRESENCE, OBJECT, REASON, REASON_CURIOSITY, REASON_DOSE, REASON_HUNGER, REASON_NEED,
-    REASON_ROUTINE, REASON_WANT, REASON_WARMTH, REASON_WORK, REFUSED, REST, RESTING, ROUTINE,
-    SCORE, STEP, STEP_APPROACH, STEP_CLAIM, STEP_CONSUME, STEP_DROP, STEP_FETCH, STEP_GO,
+    ACT_TAKE, AT, BELIEF_LEADS_TO, BELIEF_LIES_AT, BELIEF_MADE_OF, BELIEF_NUTRITION, BELIEF_OWNER,
+    BELIEF_PLACE_OF, BELIEF_RECIPE_AT, BELIEF_RECIPE_MAKES, BELIEF_RECIPE_NEEDS, BELIEF_STOCK,
+    BELIEF_WARMTH_OF, BELIEF_YIELDS, BLOCKED, CURIOSITY, DIRECTED, FELT_BODY_HEAT, FELT_FATIGUE,
+    FELT_HEALTH, FELT_HUNGER, FELT_NEED, FELT_NEED_MET_BY, GAVE_UP_ON, GOAL, GOING_TO, HOME, LIKES,
+    MET_BY_DOSE, MET_BY_PRESENCE, OBJECT, REASON, REASON_CURIOSITY, REASON_DOSE, REASON_HUNGER,
+    REASON_NEED, REASON_ROUTINE, REASON_WANT, REASON_WARMTH, REASON_WORK, REFUSED, REST, RESTING,
+    ROUTINE, SCORE, STEP, STEP_APPROACH, STEP_CLAIM, STEP_CONSUME, STEP_DROP, STEP_FETCH, STEP_GO,
     STEP_MAKE, STEP_OPEN, STEP_PICK, STEP_TAKE, TEMPERAMENT, TRAVEL_SPEED, TRAVEL_TO, VIA,
     WALK_SPEED, WORK_CARRIES, WORK_FROM, WORK_HOURS, WORK_KEEP, WORK_MAKES, WORK_ROLE, WORK_TO,
 };
@@ -44,6 +44,7 @@ use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::SimClock;
 use kernel::value::Value;
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod acts;
@@ -94,6 +95,8 @@ pub struct MindRules {
     pub retry_seconds: u64,
     /// What each opening on the way costs a choice: the effort of going somewhere.
     pub hop_cost: i64,
+    /// And what each hour of walking there does (Amendment A-70).
+    pub walk_cost_per_hour: i64,
     /// What keeping a routine is worth.
     pub routine_value: i64,
     /// How much better a new choice must be before a mind abandons the one it has made.
@@ -220,6 +223,7 @@ const THINK_READS: &[FactType] = &[
     RESTING,
     BELIEF_PLACE_OF,
     BELIEF_LEADS_TO,
+    BELIEF_LIES_AT,
     BELIEF_WARMTH_OF,
     FELT_BODY_HEAT,
     GOING_TO,
@@ -344,6 +348,9 @@ impl Think {
             me,
             shut,
             tries_again: self.tries_again(ctx.tick()),
+            hop_cost: self.rules.hop_cost,
+            walk_cost_per_hour: self.rules.walk_cost_per_hour,
+            reach: OnceCell::new(),
         };
         // The dead do not think (Amendment A-10).
         if mind.own_int(FELT_HEALTH) == Some(0) {
@@ -569,6 +576,9 @@ impl Think {
                 me: acts.me,
                 shut: BTreeSet::new(),
                 tries_again: 0,
+                hop_cost: 0,
+                walk_cost_per_hour: 0,
+                reach: OnceCell::new(),
             },
             &choice,
         );

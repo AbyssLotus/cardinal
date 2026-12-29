@@ -14,7 +14,9 @@ use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
 use minds::schema::GAVE_UP_ON;
-use packages::model::{BodySpec, ContainmentSpec, JobSpec, JobWork, MadeOfSpec, PositionSpec};
+use packages::model::{
+    BodySpec, ContainmentSpec, Flag, FlagSpec, JobSpec, JobWork, MadeOfSpec, PositionSpec,
+};
 use packages::WorldPackage;
 use physical::schema::{CONTAINED_IN, INTEGRITY, MADE_OF};
 use reference::id::*;
@@ -520,4 +522,77 @@ fn after_a_gale_carol_mends_her_crate_from_the_woodpile() {
     assert!(torn >= 1_000, "the gale tore at it: {torn}");
     assert!(logs >= 1, "logs stacked on the woodpile");
     assert!(whole_again, "whole again");
+}
+
+/// A sheaf of wheat, in `place` — a field, or someone's hand — at `at`.
+fn a_sheaf(pkg: &mut WorldPackage, place: u64, at: [i64; 2]) -> u64 {
+    let sheaf = 9_700;
+    pkg.containment.push(ContainmentSpec {
+        child_id: sheaf,
+        parent_id: place,
+    });
+    pkg.positions.push(PositionSpec {
+        entity_id: sheaf,
+        x: at[0],
+        y: at[1],
+        z: Some(0),
+    });
+    pkg.bodies.push(BodySpec {
+        entity_id: sheaf,
+        half_width: 10,
+        half_depth: 10,
+        height: 10,
+    });
+    pkg.made_of.push(MadeOfSpec {
+        object_id: sheaf,
+        material_id: WHEAT,
+    });
+    pkg.flags.push(FlagSpec {
+        entity_id: sheaf,
+        flags: vec![Flag::Mobile],
+    });
+    sheaf
+}
+
+#[test]
+fn what_was_cut_and_left_lying_is_gathered_first() {
+    // The field is bare and nothing grows, but a sheaf someone let fall lies in it. Wilf's work is
+    // to bring wheat from there to the mill, and he brings that one (Amendment A-70).
+    const FIELD: u64 = 600;
+    let mut pkg = well_fed(with_tick_seconds(60));
+    pkg.post_rules = None;
+    pkg.roles.retain(|(who, _)| *who == FARMER); // and nobody grinds it
+    let field = pkg.deposits.iter_mut().find(|d| d.id == WHEAT_FIELD);
+    let field = field.expect("the wheat");
+    (field.stock, field.per_day) = (0, 0);
+    pkg.stores.retain(|(store, _)| *store != MILL);
+    pkg.stores.push((MILL, Vec::new()));
+    let sheaf = a_sheaf(&mut pkg, FIELD, [1_200, 300]);
+    tell(&mut pkg, FARMER, &[sheaf]);
+    let mut city = City::from(pkg);
+    city.run(14 * 60);
+    assert_ne!(city.room_of(sheaf), FIELD, "it does not lie there still");
+    assert_eq!(lying_in(&city, MILL, WHEAT), 1);
+}
+
+#[test]
+fn what_is_no_use_to_one_is_set_down() {
+    // Erin has a sheaf in her arms, and no work that wants it: she does not carry it about for good
+    // (Amendment A-70). Wilf, whose work it is, keeps his till he is on his way to the mill.
+    let holds_on = |who: u64| {
+        let mut pkg = well_fed(with_tick_seconds(60));
+        pkg.post_rules = None;
+        let sheaf = a_sheaf(&mut pkg, who, [0, 0]);
+        let mut city = City::from(pkg);
+        let mut hours = 0;
+        while hours < 24 && city.read(sheaf, CONTAINED_IN) == Some(Value::Entity(e(who))) {
+            city.run(60);
+            hours += 1;
+        }
+        (hours, lying_in(&city, MILL, WHEAT) > 0)
+    };
+    let (hours, _) = holds_on(ERIN);
+    assert!(hours < 12, "she held it for {hours} hours");
+    let (_, brought) = holds_on(FARMER);
+    assert!(brought, "he brought his to the mill");
 }

@@ -12,8 +12,8 @@
 //! seam. What others believe of them stays theirs.
 
 use crate::schema::{
-    FELT_FATIGUE, FELT_HUNGER, HELD, LEADS_TO, NUTRITION, OPEN, OWNER, PHYS_CONTAINED_IN,
-    PHYS_LEADS_TO, PHYS_NUTRITION, PHYS_PORTAL_OPEN, PLACE_OF, RES_HELD,
+    FELT_FATIGUE, FELT_HUNGER, HELD, LEADS_TO, LIES_AT, NUTRITION, OPEN, OWNER, PHYS_CONTAINED_IN,
+    PHYS_LEADS_TO, PHYS_NUTRITION, PHYS_PORTAL_OPEN, PHYS_POSITION, PLACE_OF, RES_HELD,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -54,6 +54,7 @@ const SEAM_READS: &[FactType] = &[
     PHYS_HAS_PORTAL,
     PHYS_LEADS_TO,
     PHYS_PORTAL_OPEN,
+    PHYS_POSITION,
     PHYS_NUTRITION,
     PANTRY,
     LARDER,
@@ -62,6 +63,7 @@ const SEAM_READS: &[FactType] = &[
 const SEAM_WRITES: &[FactType] = &[
     PLACE_OF,
     LEADS_TO,
+    LIES_AT,
     OPEN,
     FELT_HUNGER,
     FELT_FATIGUE,
@@ -148,6 +150,9 @@ impl Seam {
             known.insert(FactKey::pair(me, PLACE_OF, o), Value::Entity(host));
             known.insert(FactKey::pair(me, LEADS_TO, o), Value::Entity(to));
             known.insert(FactKey::pair(me, OPEN, o), Value::Bool(open));
+            if let Some(lies) = view.read(FactKey::new(o, PHYS_POSITION)) {
+                known.insert(FactKey::pair(me, LIES_AT, o), lies.value);
+            }
         }
         // The household's pantry: in the scene the meals it holds, at the city tier the larder it
         // will be (Amendment A-50).
