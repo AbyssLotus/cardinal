@@ -108,11 +108,9 @@ pub struct MindRules {
     /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51): the
     /// cold one will feel there, against the cold one feels now.
     pub cold_cost_percent: i64,
-    /// How far below the cold line, in centidegrees, the urgency of warmth doubles (Amendment
-    /// A-52): a little cold is borne, much is not.
-    pub warmth_doubling_centi_c: i64,
-    /// How urgent warmth is one doubling below the line.
-    pub warmth_urgency: i64,
+    /// Body heat at which the cold does harm, centidegrees: as urgent as hunger is at its worst
+    /// (Amendment A-73).
+    pub cold_harms_centi_c: i64,
     /// How far, in hundredths of a percent, the urgency of hunger and of fatigue doubles
     /// (Amendment A-52).
     pub urgency_doubling: i64,
@@ -360,7 +358,7 @@ impl Think {
             return; // it does not know where it is: nothing to decide from
         };
         let tick = ctx.tick();
-        let (mut options, stay) = self.options(&mind, here, tick);
+        let (mut options, stay, had_here) = self.options(&mind, here, tick);
         let mut acts = Acts {
             ctx,
             me,
@@ -392,7 +390,8 @@ impl Think {
         );
         let sleepy = tired || (night && fatigue > self.rules.rested_below);
         // Staying with what one is doing holds as a choice in hand does (Amendment A-52): a rival
-        // must beat it by the switch margin and a share of its worth.
+        // must beat it by the switch margin and a share of its worth. What is done right here gives
+        // up nothing of it (Amendment A-73).
         let persistence = mind.dial(STYLE, STYLE_PERSISTENCE);
         let hold = |worth: i64| {
             if worth <= 0 {
@@ -403,9 +402,12 @@ impl Think {
             }
         };
         let best = options
-            .first()
-            .cloned()
-            .filter(|o| o.score > stay + hold(stay));
+            .iter()
+            .find(|o| {
+                let kept = if o.place == Some(here) { had_here } else { 0 };
+                o.score > stay + hold(stay - kept)
+            })
+            .cloned();
 
         if mind.own(RESTING).map(|f| f.value) == Some(Value::Bool(true)) {
             // Resting: get up for something worth more than the tiredness that keeps one down

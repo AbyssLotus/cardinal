@@ -37,6 +37,9 @@ pub(crate) struct Weighing<'a> {
     pub(crate) presence: BTreeMap<EntityId, Vec<(i64, i64)>>,
     /// What staying put is worth.
     pub(crate) stay: i64,
+    /// How much of that one has anywhere here, whatever one does here (Amendment A-73): company,
+    /// not a post one keeps.
+    pub(crate) had_here: i64,
     /// How far below the cold line it feels, and how urgent that is.
     pub(crate) cold: i64,
     pub(crate) chill: i64,
@@ -52,13 +55,19 @@ impl Weighing<'_> {
 }
 
 impl Think {
-    /// What the mind could do, best first, and what staying put is worth (Amendment A-51).
+    /// What the mind could do, best first, what staying put is worth (Amendment A-51), and how much
+    /// of that it has whatever it does here (Amendment A-73).
     ///
     /// Each need offers its candidates, each with its lead need's points and the way there. Every
     /// need's points are weighed by the mind's motives. Then each candidate also scores the
     /// presence needs — warmth, habit, longing — met where it goes; of the candidates for one
     /// target, the best is kept.
-    pub(crate) fn options(&self, mind: &Mind, here: EntityId, tick: u64) -> (Vec<Choice>, i64) {
+    pub(crate) fn options(
+        &self,
+        mind: &Mind,
+        here: EntityId,
+        tick: u64,
+    ) -> (Vec<Choice>, i64, i64) {
         let r = &self.rules;
         let cold = mind
             .own_int(FELT_BODY_HEAT)
@@ -71,8 +80,9 @@ impl Think {
             options: Vec::new(),
             presence: BTreeMap::new(),
             stay: 0,
+            had_here: 0,
             cold,
-            chill: urgency(cold, r.warmth_doubling_centi_c, r.warmth_urgency),
+            chill: self.chill(cold),
             air_here: mind.belief_int(BELIEF_WARMTH_OF, here),
         };
         let w = &mut weighing;
@@ -110,13 +120,14 @@ impl Think {
                     .then(|| mind.view.read(FactKey::pair(mind.me, BELIEF_WARMTH_OF, at)))
                     .flatten()
                     .and_then(|felt| {
-                        let loss = w.air_here? - felt.value.as_int()?;
-                        let worth = w.chill as i128 * loss as i128 / 100
+                        let there = felt.value.as_int()?;
+                        let here = w.air_here?;
+                        let worth = w.chill as i128 * self.spared(there, here) as i128 / 10_000
                             * self.trust(tick, felt.provenance.tick) as i128
                             / 10_000
                             * cold_cost as i128
                             / 100;
-                        (loss > 0).then_some(worth as i64)
+                        (here > there).then_some(worth as i64)
                     });
                 if let Some(worth) = colder {
                     if !o.parts.iter().any(|(r, _)| *r == REASON_WARMTH) {
@@ -131,6 +142,11 @@ impl Think {
             ) {
                 o.lead_by_points();
             }
+            // What one has by being here one has while doing this here (Amendment A-73): it counted
+            // for this place from everywhere else, and must not vanish on coming to it.
+            if o.place == Some(here) {
+                o.effort -= w.had_here;
+            }
             o.rescore();
         }
 
@@ -144,6 +160,38 @@ impl Think {
             .sort_by(|a, b| b.score.cmp(&a.score).then(a.target.cmp(&b.target)));
         let mut targets: BTreeSet<EntityId> = BTreeSet::new();
         w.options.retain(|o| targets.insert(o.target));
-        (weighing.options, weighing.stay)
+        (weighing.options, weighing.stay, weighing.had_here)
+    }
+
+    /// How urgent it is to be warmer, `cold` centidegrees of body heat below where one first feels
+    /// it: on the one scale of hunger and tiredness (Amendment A-73). Cold first felt weighs as
+    /// hunger first felt does, and where the cold does harm, as much as hunger at its worst.
+    fn chill(&self, cold: i64) -> i64 {
+        let r = &self.rules;
+        self.bitterness(cold)
+            .min(urgency(10_000, r.urgency_doubling, r.urgency_points))
+    }
+
+    /// [`Self::chill`], with no end to it: past where the cold does harm, colder is worse still.
+    fn bitterness(&self, cold: i64) -> i64 {
+        let r = &self.rules;
+        if cold <= 0 {
+            return 0;
+        }
+        let to_harm = (r.cold_below_centi_c - r.cold_harms_centi_c).max(1) as i128;
+        let felt = r.hungry_above as i128;
+        let share = felt + cold as i128 * (10_000 - felt) / to_harm;
+        urgency(share as i64, r.urgency_doubling, r.urgency_points)
+    }
+
+    /// The share of what the cold of air at `colder` does to one that air at `warmer` spares, in
+    /// hundredths of a percent (Amendment A-73): each by how urgent the cold would become to one
+    /// who stayed in it. A room a few degrees above a freezing yard spares one most of it.
+    pub(crate) fn spared(&self, colder: i64, warmer: i64) -> i64 {
+        let ends = |air: i64| self.bitterness(self.rules.cold_below_centi_c - air) as i128;
+        if warmer <= colder || ends(colder) <= 0 {
+            return 0;
+        }
+        (10_000 - ends(warmer) * 10_000 / ends(colder)) as i64
     }
 }

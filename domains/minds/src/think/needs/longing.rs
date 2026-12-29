@@ -26,6 +26,7 @@ impl Think {
             if place == here {
                 if Self::with(mind, object) {
                     w.stay += points;
+                    w.had_here += points;
                 }
                 continue;
             }

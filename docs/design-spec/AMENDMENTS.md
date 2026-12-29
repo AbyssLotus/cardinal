@@ -3025,3 +3025,30 @@ A-28).
 **Rationale.** Of the burns in Ashford's year, most were the baker's at her own oven and the salt carrier's at the salt pan:
 they stood where the work is done, in under a fifth of a fire's heat, and lost a tenth of their health an hour.
 
+---
+
+## A-73 — Cold on the one scale (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Cold and hunger*)
+- `worlds/ashford.world`, `[rules.minds]`: `cold_harms_centi_c`, in place of `warmth_doubling_centi_c` and
+  `warmth_urgency` (Amendment A-52)
+
+**Change.**
+- **Cold is as urgent as hunger, and no more.** Cold first felt weighs what hunger first felt does. Body heat at which
+  the cold does harm weighs what hunger at its worst does, and it goes no higher. It used to double every half degree
+  without end and be multiplied by every degree to be gained.
+- **A warmer place is worth the share of the cold it spares one.** That share compares how bitter the cold would
+  become to one who stayed in each air. A room a few degrees above a freezing yard is worth most of what there is to
+  gain, though it is cold too. So is the cost of going somewhere colder while cold (Amendment A-51).
+- **What one has by being here, one has while doing something here.** Company and the nearness of a loved one count
+  for staying (Amendment A-51). They now count as much for what is done on the spot, which need not beat them, nor
+  the margin that keeps one from leaving them. A post is not such a thing: whoever keeps a gate gives it up by going
+  to eat across the yard.
+
+**Tests:** `tests/reference/tests/motives.rs` (the hungry in a hard frost; a lonely man, a friend, and an apple tree);
+`needs.rs`, `minds.rs` (Erin and the cold, as before).
+
+**Rationale.** In winter people set out for food, turned back for warmth on the way, and set out again once warm, until
+they starved. Three degrees above any harm, the cold was worth hundreds of thousands of points; starving was worth six
+thousand.

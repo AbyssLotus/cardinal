@@ -35,6 +35,7 @@ impl Think {
                 }
                 (SAY_FOLLOW, _) if mind.belief_entity(BELIEF_PLACE_OF, asker) == Some(w.here) => {
                     w.stay += points;
+                    w.had_here += points;
                 }
                 (SAY_FOLLOW, _) => self.offer(w, asker, REASON_FOLLOW, points, None),
                 _ => {}

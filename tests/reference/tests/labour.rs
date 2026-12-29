@@ -399,20 +399,6 @@ fn nothing_made_fills_itself() {
     }
 }
 
-/// How many things made of `material` lie in `place`, at most, over `days` at ten-minute ticks;
-/// and the city at the end.
-fn most_in(days: u64, watch: &[(u64, u64)]) -> (Vec<usize>, City) {
-    let mut city = City::from(with_tick_seconds(600));
-    let mut most = vec![0; watch.len()];
-    for _ in 0..days * 144 {
-        city.run(1);
-        for (i, (place, material)) in watch.iter().enumerate() {
-            most[i] = most[i].max(lying_in(&city, *place, *material));
-        }
-    }
-    (most, city)
-}
-
 #[test]
 fn the_hill_folk_keep_the_forge_and_the_mill_supplied() {
     // A working day at minute ticks (a mind takes a go a tick: at ten-minute ticks a lump of ore
@@ -445,9 +431,15 @@ fn the_hill_folk_keep_the_forge_and_the_mill_supplied() {
 #[test]
 fn the_steward_fetches_the_manors_bread_from_the_mill() {
     // The pantry no longer fills itself: the steward walks to the mill for bread and brings it
-    // to the hall, and Ned and he eat it.
-    let (most, _city) = most_in(2, &[(HALL, BREAD)]);
-    assert!(most[0] >= 2, "bread in the hall: {}", most[0]);
+    // to the hall, and Ned and he eat it — a loaf, perhaps, before the next has come.
+    let mut city = City::from(with_tick_seconds(600));
+    let mut brought = 0;
+    for _ in 0..2 * 144 {
+        let before = lying_in(&city, HALL, BREAD);
+        city.run(1);
+        brought += lying_in(&city, HALL, BREAD).saturating_sub(before);
+    }
+    assert!(brought >= 2, "bread brought to the hall: {brought}");
     let _ = STEWARD;
 }
 

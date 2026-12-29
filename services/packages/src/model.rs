@@ -639,10 +639,9 @@ pub struct MindsRules {
     /// How much going somewhere colder while cold counts against a choice, as a percent of the
     /// warmth the way back would be worth, for a mind of ordinary foresight (Amendment A-51).
     pub cold_cost_percent: i64,
-    /// How far below the cold line, in centidegrees, the urgency of warmth doubles (A-52).
-    pub warmth_doubling_centi_c: i64,
-    /// How urgent warmth is one doubling below the line.
-    pub warmth_urgency: i64,
+    /// Body heat at which the cold does harm, centidegrees: as urgent as hunger is at its worst
+    /// (Amendment A-73).
+    pub cold_harms_centi_c: i64,
     /// How far, in hundredths of a percent, hunger's and fatigue's urgency doubles (A-52).
     pub urgency_doubling: i64,
     /// How urgent hunger or fatigue is at one doubling.

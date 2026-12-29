@@ -27,7 +27,9 @@ impl Think {
             .iter()
             .any(|f| matches!(f.value, Value::Entity(who) if anger(who) == 0))
         {
-            w.stay += w.weights.weigh(REASON_COMPANY, points);
+            let points = w.weights.weigh(REASON_COMPANY, points);
+            w.stay += points;
+            w.had_here += points;
             return;
         }
         // Whomever one knows, where one last knew them to be; the fonder the better.

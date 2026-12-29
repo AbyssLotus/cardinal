@@ -259,8 +259,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut repair_below: Option<i64> = None;
     let mut commitment_percent: Option<i64> = None;
     let mut cold_cost_percent: Option<i64> = None;
-    let mut warmth_doubling: Option<i64> = None;
-    let mut warmth_urgency: Option<i64> = None;
+    let mut cold_harms: Option<i64> = None;
     let mut urgency_doubling: Option<i64> = None;
     let mut urgency_points: Option<i64> = None;
     let mut motives: Vec<(u64, Vec<(i64, i64)>)> = Vec::new();
@@ -608,8 +607,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "repair_below" => repair_below = Some(parse_num(value, line_no)?),
                 "commitment_percent" => commitment_percent = Some(parse_num(value, line_no)?),
                 "cold_cost_percent" => cold_cost_percent = Some(parse_num(value, line_no)?),
-                "warmth_doubling_centi_c" => warmth_doubling = Some(parse_num(value, line_no)?),
-                "warmth_urgency" => warmth_urgency = Some(parse_num(value, line_no)?),
+                "cold_harms_centi_c" => cold_harms = Some(parse_num(value, line_no)?),
                 "urgency_doubling" => urgency_doubling = Some(parse_num(value, line_no)?),
                 "urgency_points" => urgency_points = Some(parse_num(value, line_no)?),
                 "tired_margin" => tired_margin = Some(parse_num(value, line_no)?),
@@ -1481,11 +1479,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             repair_below: require(repair_below, "rules.minds.repair_below")?,
             commitment_percent: require(commitment_percent, "rules.minds.commitment_percent")?,
             cold_cost_percent: require(cold_cost_percent, "rules.minds.cold_cost_percent")?,
-            warmth_doubling_centi_c: require(
-                warmth_doubling,
-                "rules.minds.warmth_doubling_centi_c",
-            )?,
-            warmth_urgency: require(warmth_urgency, "rules.minds.warmth_urgency")?,
+            cold_harms_centi_c: require(cold_harms, "rules.minds.cold_harms_centi_c")?,
             urgency_doubling: require(urgency_doubling, "rules.minds.urgency_doubling")?,
             urgency_points: require(urgency_points, "rules.minds.urgency_points")?,
         }),

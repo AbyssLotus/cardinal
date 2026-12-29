@@ -10,21 +10,21 @@ impl Think {
         let here = w.here;
         let tick = w.tick;
         // Warmth: the colder it feels, the more a place remembered warmer than here is worth — a
-        // little cold borne, much not: its urgency doubles every so far below the line (Amendment
-        // A-52).
+        // little cold borne, much not (Amendments A-52, A-73).
         if w.cold > 0 {
             for (place, felt) in mind.view.read_about(mind.me, BELIEF_WARMTH_OF) {
                 let (Some(warm), true) = (felt.value.as_int(), place != here) else {
                     continue;
                 };
-                let gain = warm - w.air_here.unwrap_or(warm);
+                let air = w.air_here.unwrap_or(warm);
+                let gain = self.spared(air, warm);
                 let Some(effort) = mind.effort_to(place) else {
                     continue;
                 };
                 if gain <= 0 {
                     continue;
                 }
-                let worth = w.chill as i128 * gain as i128 / 100
+                let worth = w.chill as i128 * gain as i128 / 10_000
                     * self.trust(tick, felt.provenance.tick) as i128
                     / 10_000;
                 let points = w.weights.weigh(REASON_WARMTH, worth as i64);

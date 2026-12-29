@@ -126,8 +126,9 @@ fn a_meal_bought_can_be_walked_back_to_the_hunger_it_was_bought_for() {
             }
         }
     }
-    // What is bought for the work one took on is no meal, and says so.
-    meals.retain(|why| !why.iter().any(|w| w.contains("set to work")));
+    // What is bought for the work one took on, or for whoever asked for it, is no meal, and says so.
+    let other = ["set to work", "set out to bring"];
+    meals.retain(|why| !why.iter().any(|w| other.iter().any(|o| w.contains(o))));
     assert!(!meals.is_empty(), "someone bought something to eat");
     for why in meals {
         assert!(why.iter().any(|w| w.contains("was hungry")), "{why:?}");

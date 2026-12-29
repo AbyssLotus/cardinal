@@ -422,7 +422,10 @@ fn the_cold_gets_erin_up_and_indoors() {
         p.fatigue.push((ERIN, 9_500));
         p.clothes_rules = None; // bare (Amendment A-66)
     });
-    let rests = sleeps(&mut city, ERIN, 5 * HOUR);
+    let mut rests = Vec::new();
+    while rests.len() < 2 && city.tick < 7 * HOUR {
+        rests.extend(sleeps(&mut city, ERIN, 1));
+    }
     let (_, true, _) = rests[0] else {
         panic!("{rests:?}")
     };
@@ -430,7 +433,10 @@ fn the_cold_gets_erin_up_and_indoors() {
         panic!("{rests:?}")
     };
     assert_eq!(*why, Cause::new("called_away"));
-    assert!(up < 5 * HOUR, "the cold woke her at hour {}", up / HOUR);
+    assert!(up < 7 * HOUR, "the cold woke her at hour {}", up / HOUR);
+    // Chilled, and nowhere near the cold that does harm (Amendment A-73).
+    let body = city.int(ERIN, living::schema::BODY_HEAT).unwrap();
+    assert!(body > 1_600, "{body}");
     // Indoors within the hour: the kitchen, or the bedroom above it if the open front door has
     // let the kitchen go cold (Amendment A-37). (By breakfast she may be out at the tree: hunger
     // is felt from 15%, Amendment A-52.)
@@ -464,7 +470,7 @@ fn a_tired_guard_lets_his_routine_wait() {
         Some(Value::Bool(true))
     );
     let mut called = None;
-    for _ in 0..5 * HOUR {
+    for _ in 0..6 * HOUR {
         city.run(1);
         if called.is_none() && city.store().read(FactKey::new(e(GUARD), GOAL)).is_some() {
             called = Some(city.tick);

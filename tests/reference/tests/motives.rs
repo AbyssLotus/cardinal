@@ -267,3 +267,71 @@ fn people_eat_by_day_and_sleep_through_the_night() {
         );
     }
 }
+
+/// Those of the town, the Hill and the farms who eat what they go and get.
+const HUNGRY: [u64; 18] = [
+    2001, 2002, 2003, 2011, 2030, 2060, 2061, 2062, 2063, 2070, 2080, 2081, 2082, 2084, 4102, 4104,
+    4105, 4107,
+];
+
+/// Ashford fifteen degrees colder than its spring, everybody in [`HUNGRY`] two thirds starved.
+fn frost() -> City {
+    let mut pkg = with_tick_seconds(300);
+    for region in &mut pkg.regions {
+        region.temperature_centi_c -= 1_500;
+    }
+    pkg.hunger.retain(|(who, _)| !HUNGRY.contains(who));
+    pkg.hunger.extend(HUNGRY.map(|who| (who, 6_500)));
+    City::from(pkg)
+}
+
+#[test]
+fn the_hungry_in_a_frost_do_not_swing_between_food_and_warmth() {
+    // Cold and hunger are weighed on one scale (Amendment A-73). Those who set out to eat eat, and
+    // then get warm; they used to turn back for warmth on the way, and set out again once warm.
+    let mut city = frost();
+    let mut last = std::collections::BTreeMap::new();
+    let mut turns = 0;
+    for _ in 0..2 * 288 {
+        let from = city.chronicle.len();
+        city.run(1);
+        for c in &city.chronicle[from..] {
+            let why = c.cause().event().to_string();
+            if c.fact_type() == GOAL
+                && matches!(c.change(), Change::Set(_))
+                && HUNGRY.contains(&c.subject().raw())
+                && ["cold", "hungry"].contains(&why.as_str())
+            {
+                let before = last.insert(c.subject(), why.clone());
+                turns += u32::from(before.is_some_and(|b| b != why));
+            }
+        }
+    }
+    assert!(turns <= 70, "{turns} turns");
+}
+
+#[test]
+fn good_company_does_not_keep_one_from_the_food_beside_one() {
+    // Finn, by the apple tree with Erin, is lonely to the bone and glad of her; and he grows
+    // hungry. What her company is worth to him he has while he eats there too (Amendment A-73): it
+    // does not hold him back from the apples beside them until he is all but starved.
+    let mut city = ashford(|p| {
+        p.minds.retain(|(who, _)| [FINN, ERIN].contains(who));
+        p.hunger.retain(|(who, _)| ![FINN, ERIN].contains(who));
+        p.living_rules.as_mut().unwrap().hunger_per_hour = 2_000;
+        let company = p.company_rules.as_mut().unwrap();
+        company.rise_per_day = 24 * 40_000;
+        company.ease_per_hour = -40_000; // and talk settles none of it
+    });
+    let ate = |city: &City| {
+        let now = city.chronicle.iter().rev();
+        now.take_while(|c| c.tick() == city.tick)
+            .any(|c| c.subject() == e(FINN) && c.cause().event() == "ate")
+    };
+    while !ate(&city) && city.tick < 6 * HOUR {
+        city.run(1);
+    }
+    assert_eq!(city.room_of(FINN), city.room_of(ERIN));
+    // A fifth of the way to starving every hour: hungry within the first.
+    assert!(city.tick < 2 * HOUR, "ate after {} minutes", city.tick);
+}
