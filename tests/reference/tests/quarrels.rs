@@ -6,9 +6,10 @@
 
 use information::schema::{AFFECTION, PROMISED, TALE, TALE_BY, TALE_KIND, TALE_TO};
 use information::tales::{
-    FORSOOK, GAVE, INHERITED, INSULTED, OUTDONE, PLEADED, RICHER, STRUCK, THREATENED, TOOK, WON,
+    FORSOOK, GAVE, INHERITED, INSULTED, LIED, OUTDONE, PLEADED, RICHER, STRUCK, THREATENED, TOOK,
+    WON,
 };
-use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP, THREATEN};
+use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP, TELL, THREATEN};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
@@ -544,10 +545,11 @@ fn a_tale_is_forgotten_soonest_by_those_it_is_not_about_and_then_is_gone() {
 
 #[test]
 fn those_with_little_honour_lay_what_others_did_on_whom_they_hate() {
-    // Dave has struck Erin. Alice takes Bob's lamp before her, while Finn sleeps; and he wakes.
+    // Dave has struck Erin. Alice takes Bob's lamp before her, while the others sleep; and Finn
+    // wakes.
     let blames = |honour: i64| {
         let rules = with_tick_seconds(60);
-        let mut city = together(&[ALICE, ERIN, DAVE, FINN], |p| {
+        let mut city = together(&[ALICE, ERIN, DAVE, FINN, BOB], |p| {
             p.minds = rules
                 .minds
                 .iter()
@@ -563,7 +565,10 @@ fn those_with_little_honour_lay_what_others_did_on_whom_they_hate() {
             p.routines.clear();
         });
         city.strike(DAVE, ERIN).run(6);
-        city.rest(FINN, true).rest(DAVE, true).run(3);
+        for who in [FINN, DAVE, BOB] {
+            city.rest(who, true);
+        }
+        city.run(3);
         city.take(ALICE, LAMP).run(6);
         city.rest(FINN, false).run(3);
         city.release(ERIN);
@@ -572,4 +577,102 @@ fn those_with_little_honour_lay_what_others_did_on_whom_they_hate() {
     };
     assert_eq!(blames(5), [0, 1]);
     assert_eq!(blames(60), [1, 0]);
+}
+
+#[test]
+fn whoever_is_caught_lying_about_someone_does_not_try_it_again() {
+    // Dave has struck Erin. She tells Finn that it was Dave who took the lamp; and then Bob wakes.
+    let lies_to_bob = |dave_hears: bool| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, ERIN, DAVE, FINN, BOB], |p| {
+            p.minds = rules
+                .minds
+                .iter()
+                .filter(|m| m.0 == ERIN)
+                .copied()
+                .collect();
+            p.speech_rules = rules.speech_rules;
+            p.talk_rules.as_mut().unwrap().garble_percent = 0;
+            p.motives = vec![(ERIN, vec![(MOTIVE_HONOR, 5)])];
+            p.safety_rules = None;
+            p.roles.clear();
+            p.post_rules = None;
+            p.routines.clear();
+        });
+        city.strike(DAVE, ERIN).run(6);
+        for who in [FINN, DAVE, BOB] {
+            city.rest(who, true);
+        }
+        city.run(3);
+        city.take(ALICE, LAMP).run(6);
+        city.rest(FINN, false).rest(DAVE, !dave_hears).run(3);
+        city.release(ERIN);
+        city.run(2 * HOUR);
+        assert_eq!(tales(&city, DAVE, LIED, ERIN, DAVE) > 0, dave_hears);
+        assert_eq!(feels(&city, DAVE, ANGER, ERIN) > 0, dave_hears);
+        city.rest(DAVE, true).rest(BOB, false);
+        city.run(2 * HOUR);
+        // He may overhear her have it out with Alice, too: what matters is whether she lies to him.
+        tales(&city, BOB, TOOK, DAVE, BOB)
+    };
+    assert_eq!(lies_to_bob(false), 1);
+    assert_eq!(lies_to_bob(true), 0);
+}
+
+#[test]
+fn what_others_said_is_forgotten_before_what_they_did() {
+    let mut city = together(&[ALICE, BOB, ERIN], |p| {
+        let tales = p.tale_rules.as_mut().unwrap();
+        (tales.words_days, tales.remember_days) = (1, 5);
+    });
+    city.strike(BOB, ALICE).run(6);
+    city.say(BOB, INSULT, ALICE, 0).run(4);
+    let knows = |city: &City, who| [STRUCK, INSULTED].map(|k| tales(city, who, k, BOB, ALICE));
+    assert_eq!(knows(&city, ERIN), [1, 1]);
+    city.run(30 * HOUR);
+    assert_eq!(knows(&city, ERIN), [1, 0]);
+    assert_eq!(knows(&city, ALICE), [1, 1], "it was said to her");
+}
+
+#[test]
+fn nobody_steps_in_over_what_is_long_past_however_lately_they_heard_of_it() {
+    // Alice strikes Bob while Finn, a friend of both, is asleep; Erin tells him of it `later`.
+    let steps_in = |later: u64| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, BOB, ERIN, FINN], |p| {
+            p.minds = rules
+                .minds
+                .iter()
+                .filter(|m| m.0 == FINN)
+                .copied()
+                .collect();
+            p.speech_rules = rules.speech_rules;
+            p.talk_rules.as_mut().unwrap().garble_percent = 0;
+            p.motives = vec![(FINN, vec![(MOTIVE_KINDNESS, 80), (MOTIVE_COMPASSION, 80)])];
+            p.kin = vec![
+                (FINN, ALICE, 9_500),
+                (FINN, BOB, 9_500),
+                (FINN, ERIN, 9_500),
+            ];
+            p.roles.clear();
+            p.post_rules = None;
+            p.routines.clear();
+        });
+        city.rest(FINN, true).run(3);
+        city.strike(ALICE, BOB).run(6);
+        let blow = city.store().entities_with(TALE_KIND).into_iter().find(|t| {
+            let kind = city.store().read(FactKey::new(*t, TALE_KIND));
+            kind.map(|f| f.value) == Some(Value::Int(STRUCK))
+        });
+        city.run(later * HOUR);
+        city.rest(FINN, false).run(3);
+        assert_eq!(tales(&city, FINN, STRUCK, ALICE, BOB), 0, "he slept");
+        city.say(ERIN, TELL, FINN, blow.unwrap().raw()).run(3);
+        assert_eq!(tales(&city, FINN, STRUCK, ALICE, BOB), 1);
+        city.release(FINN);
+        city.run(HOUR);
+        tales(&city, BOB, PLEADED, FINN, BOB)
+    };
+    assert_eq!(steps_in(1), 1);
+    assert_eq!(steps_in(30), 0);
 }

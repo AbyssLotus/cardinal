@@ -210,6 +210,8 @@ fn a_lie_is_found_out_by_whoever_knows_better_and_the_liar_is_believed_less() {
     let (city, _) = after(BOB);
     assert!(thinks_erin_lied(&city, BOB), "he saw who it was");
     assert_eq!(theft(&city, BOB, DAVE), None);
+    let angry = FactKey::pair(e(BOB), ANGER, e(ERIN));
+    assert!(city.store().read(angry).is_none(), "it is not his quarrel");
     let (city, _) = after(DAVE);
     assert!(thinks_erin_lied(&city, DAVE), "he did not");
     let (mut fooled, tale) = after(FINN);

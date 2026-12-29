@@ -30,6 +30,8 @@ kernel::world_rules! {
         remember_days,
         /// How many days, by one who did it or had it done to them.
         concern_days,
+        /// How long one remembers what others said to each other, in days (Amendment A-94).
+        words_days,
     }
 }
 
@@ -417,6 +419,14 @@ impl System for Witness {
     }
 }
 
+/// Whether a tale of `kind` is of nothing more than words (Amendment A-94).
+const fn only_said(kind: i64) -> bool {
+    matches!(
+        kind,
+        REPROACHED | APOLOGISED | THANKED | REFUSED | INSULTED | PLEADED | THREATENED
+    )
+}
+
 /// Accounts of deeds: who has each, what it follows from, and for how many milliseconds more of the
 /// same is the same deed.
 pub(crate) type Accounts = BTreeMap<Account, (Vec<EntityId>, FactKey, u64)>;
@@ -539,6 +549,8 @@ impl System for Oblivion {
                 let kind = int(view, FactKey::new(tale, TALE_KIND));
                 let days = if concerns || matches!(kind, Some(KILLED | DIED)) {
                     self.rules.concern_days
+                } else if kind.is_some_and(only_said) {
+                    self.rules.words_days.min(self.rules.remember_days)
                 } else {
                     self.rules.remember_days
                 };

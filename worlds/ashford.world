@@ -198,6 +198,7 @@ flee_hops = 2                       # and out of danger is a room or two away
 same_hours = 12                     # the same again within half a day is the same deed
 remember_days = 20                  # what does not concern one is forgotten in three weeks
 concern_days = 90                   # what does, in a season
+words_days = 3                      # and what others said to each other, in days (A-94)
 
 [rules.blows]
 harm_percent = 25                   # a fist from someone 40% strong costs 5% of health; a hammer, more

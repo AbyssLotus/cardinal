@@ -34,6 +34,7 @@ const READS: &[FactType] = &[
     HEARD,
     AFFECTION,
     TALE,
+    TALE_WHEN,
     TALE_KIND,
     TALE_BY,
     TALE_TO,
@@ -134,6 +135,18 @@ impl Speaker<'_> {
             .max()
             .filter(|(angry, _)| *angry > 0)
             .map(|(_, who)| who.0)
+    }
+    /// Whether it knows that it was caught lying about `whom` (Amendment A-92).
+    fn caught_lying_about(&self, whom: EntityId) -> bool {
+        self.view
+            .read_about(self.me, TALE)
+            .into_iter()
+            .any(|(t, _)| {
+                let kind = self.view.read(FactKey::new(t, TALE_KIND));
+                kind.map(|f| f.value) == Some(Value::Int(TALE_LIED))
+                    && self.of_tale(t, TALE_BY) == Some(self.me)
+                    && self.of_tale(t, TALE_TO) == Some(whom)
+            })
     }
     fn seconds_since(&self, tick: u64) -> i64 {
         let now = self.clock.ms_at(self.view.tick());
@@ -310,6 +323,13 @@ impl Speech {
                 .filter(|g| *g != to && *g != whom && Some(*g) != by);
             laid_on = other.filter(|g| anger(*g) > by.map_or(0, anger));
         }
+        // Caught lying about someone, one does not try it with them again while one remembers.
+        if laid_on.is_some_and(|other| s.caught_lying_about(other)) {
+            laid_on = None;
+            if by == Some(s.me) {
+                return None;
+            }
+        }
         Some(Saying {
             worth: worth * sure / FULL / (times + 1),
             to,
@@ -471,8 +491,12 @@ impl Speech {
             .view
             .read_about(s.me, TALE)
             .into_iter()
-            .filter_map(|(t, f)| {
-                if s.seconds_since(f.provenance.tick) > SAY_AGAIN {
+            .filter_map(|(t, _)| {
+                // By when it was done: to be told of it again does not make it new.
+                let when = s.view.read(FactKey::new(t, TALE_WHEN));
+                let when = when.and_then(|f| f.value.as_int()).unwrap_or(0);
+                let now = s.clock.ms_at(s.view.tick()) as i64;
+                if (now - when) / 1000 > SAY_AGAIN {
                     return None; // it has blown over, for all one knows
                 }
                 let kind = s.view.read(FactKey::new(t, TALE_KIND))?.value.as_int()?;

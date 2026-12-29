@@ -111,7 +111,7 @@ impl Norms {
             INHERITED => self.inherited,
             RICHER => self.richer,
             THREATENED => self.threatened,
-            23 => self.lied,
+            LIED => self.lied,
             CLEARED => self.cleared,
             _ => 0,
         }
@@ -152,7 +152,11 @@ kernel::world_rules! {
 
 /// Between these are words said to someone, and sentences passed.
 const fn said(kind: i64) -> bool {
-    (kind >= REPROACHED && kind <= 14) || kind == INSULTED || kind == PLEADED || kind == THREATENED
+    (kind >= REPROACHED && kind <= 14)
+        || kind == INSULTED
+        || kind == PLEADED
+        || kind == THREATENED
+        || kind == LIED
 }
 
 kernel::world_rules! {
@@ -194,6 +198,8 @@ const WON: i64 = 16;
 const OUTDONE: i64 = 17;
 const INHERITED: i64 = 20;
 const RICHER: i64 = 21;
+/// A lie about someone (Amendment A-92).
+const LIED: i64 = 23;
 /// Whoever the tale is by did not do what was thought (Amendment A-93).
 const CLEARED: i64 = 24;
 /// Words said to frighten someone (Amendment A-91).

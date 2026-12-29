@@ -347,6 +347,8 @@ pub const TALE_TO: FactType = FactType::new("info.tale.to");
 pub const TALE_OF: FactType = FactType::new("info.tale.of");
 /// [`TALE_KIND`]: took what is another's.
 pub const TALE_TOOK: i64 = 1;
+/// When what a tale tells of was done, in milliseconds — **Information's**.
+pub const TALE_WHEN: FactType = FactType::new("info.tale.when");
 /// [`TALE_KIND`]: struck another.
 pub const TALE_STRUCK: i64 = 3;
 /// [`TALE_KIND`]: set fire to what is another's.
@@ -363,6 +365,8 @@ pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23];
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
 pub const TALE_THREATENED: i64 = 22;
+/// [`TALE_KIND`]: lied about them (Amendment A-92).
+pub const TALE_LIED: i64 = 23;
 /// [`TALE_KIND`]: spoke up for someone (Amendment A-83).
 pub const TALE_PLEADED: i64 = 19;
 /// [`TALE_KIND`]: killed.

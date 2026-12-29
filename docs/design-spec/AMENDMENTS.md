@@ -3211,7 +3211,7 @@ killed four people in Ashford in a month.
 - Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
 - `worlds/ashford.world`: `[rules.quarrels]`: `plead_above`; `[norms]`: `pleaded`
 
-**Change.** Whoever is fond of two people, and learned within the day that one wronged, reproached or insulted the other,
+**Change.** Whoever is fond of two people, and knows that within the day one wronged, reproached or insulted the other,
 speaks up to one for the other. It takes away some of their anger: the more, the fonder they are of whoever says it, and
 the less, the more vengeful they are.
 
@@ -3358,7 +3358,9 @@ judges a threat.
 - Whoever has little honour lays a wrong they tell of on whom they are angriest with, if they are angrier with them than
   with whoever did it: not only their own wrongs (Amendment A-62), but anyone's.
 - Whoever it is laid on, and whoever saw who did it, knows it for a lie when they hear it. That is a wrong of its own,
-  told of like any other. They learn nothing else from it.
+  told of like any other. They learn nothing else from it. It counts as words, not as a deed: nobody takes it up for
+  another, and it does not add up with others.
+- Whoever was caught lying about someone does not lie about them again while they remember it.
 - Whoever believes that someone has lied believes them by `liar_percent` less, as long as they remember it.
 
 **Tests:** `talk.rs` (Erin's lie, told to Bob, who saw, to Dave, whom it is laid on, and to Finn, who slept);
@@ -3385,3 +3387,20 @@ cleared is told of in its turn.
 **Tests:** `talk.rs` (Finn, told by Erin that it was Dave, and by Bob that it was Alice).
 
 **Rationale.** One believed both, and stayed angry with someone who had done nothing.
+
+---
+
+## A-94 — Words are soon forgotten (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (tales)
+- `worlds/ashford.world`, `[rules.tales]`: `words_days`
+
+**Change.** A reproach, an apology, thanks, a refusal, an insult, a plea or a threat between others is forgotten after
+`words_days`. Those it was between remember it as they do a deed. And whoever steps in between two people (Amendment
+A-83) goes by when the deed was done, not by when they last heard of it.
+
+**Tests:** `quarrels.rs` (Erin, who heard Bob insult Alice and saw him strike her; a plea a day late).
+
+**Rationale.** Told again of an old quarrel, people stepped in again, and that was one more tale to tell. In one world of
+three it never stopped growing, until a day took ten times as long to work out.
