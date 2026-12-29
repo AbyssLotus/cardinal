@@ -3397,7 +3397,7 @@ cleared is told of in its turn.
 - `worlds/ashford.world`, `[rules.tales]`: `words_days`
 
 **Change.** A reproach, an apology, thanks, a refusal, an insult, a plea or a threat between others is forgotten after
-`words_days`. Those it was between remember it as they do a deed. And whoever steps in between two people (Amendment
+`words_days`. Those it was between remember it as they do a deed, all but a plea. And whoever steps in between two people (Amendment
 A-83) goes by when the deed was done, not by when they last heard of it.
 
 **Tests:** `quarrels.rs` (Erin, who heard Bob insult Alice and saw him strike her; a plea a day late).

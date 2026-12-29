@@ -547,7 +547,10 @@ impl System for Oblivion {
                     .any(|fact| entity(view, FactKey::new(tale, *fact)) == Some(mind));
                 // A death is remembered as what was done to oneself is (Amendment A-63).
                 let kind = int(view, FactKey::new(tale, TALE_KIND));
-                let days = if concerns || matches!(kind, Some(KILLED | DIED)) {
+                // Nothing more comes of a good word: it has done what it does.
+                let days = if kind == Some(PLEADED) {
+                    self.rules.words_days
+                } else if concerns || matches!(kind, Some(KILLED | DIED)) {
                     self.rules.concern_days
                 } else if kind.is_some_and(only_said) {
                     self.rules.words_days.min(self.rules.remember_days)

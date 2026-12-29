@@ -484,6 +484,9 @@ impl Speech {
     /// wronged by them, or having gone for them (Amendment A-83).
     fn plead(&self, s: &Speaker, to: EntityId) -> Option<Saying> {
         let r = self.quarrels?;
+        if Self::lately(s, TALE_PLEADED, to) {
+            return None;
+        }
         if s.fond(to) < r.plead_above {
             return None;
         }
@@ -510,9 +513,6 @@ impl Speech {
                 (other != s.me && other != to && fond >= r.plead_above).then_some((fond, other))
             });
         let (fond, other) = quarrels.max()?;
-        if Self::lately(s, TALE_PLEADED, to) {
-            return None;
-        }
         // The kind and the feeling step in; the rest let them be.
         let kind = s.dial(MOTIVE, MOTIVE_KINDNESS) + s.dial(MOTIVE, MOTIVE_COMPASSION);
         Some(Saying {

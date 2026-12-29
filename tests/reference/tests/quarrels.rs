@@ -632,6 +632,11 @@ fn what_others_said_is_forgotten_before_what_they_did() {
     city.run(30 * HOUR);
     assert_eq!(knows(&city, ERIN), [1, 0]);
     assert_eq!(knows(&city, ALICE), [1, 1], "it was said to her");
+    // A good word even she forgets.
+    city.say(ERIN, PLEAD, ALICE, BOB).run(4);
+    assert_eq!(tales(&city, ALICE, PLEADED, ERIN, ALICE), 1);
+    city.run(30 * HOUR);
+    assert_eq!(tales(&city, ALICE, PLEADED, ERIN, ALICE), 0);
 }
 
 #[test]
