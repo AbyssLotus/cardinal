@@ -114,7 +114,7 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **The way back** *(Amendment A-71)*. Whoever goes through an opening knows, light or dark, that it is there, where it leads, and that it leads back; whoever crosses open ground knows what it lies in, though it never stopped there.
 
-**Cold and hunger** *(Amendment A-73)*. The cold is weighed on the scale of hunger and tiredness: first felt, as hunger first felt is; at the body heat where it does harm, as hunger at its worst. A warmer place is worth the share of that cold it spares a mind. So one who sets out to eat eats, and then gets warm. What a mind has by being where it is, its company or a loved one, it has while it does something there; only leaving gives that up.
+**Cold and hunger** *(Amendment A-73)*. The cold is weighed on the scale of hunger and tiredness: first felt, as hunger first felt is; at the body heat where it does harm, as hunger at its worst. A warmer place is worth the share of that cold it spares a mind. So one who sets out to eat eats, and then gets warm. What a mind has by being where it is, its company or a loved one, it has while it does something there; only leaving gives that up. At a store it looks among what would feed it for what it can pay for, and never at what it cannot eat *(Amendment A-76)*.
 
 **No way there** *(Amendment A-74)*. A mind that finds no way to a place leaves be, for some hours, whatever it believes is there, and turns to what it can reach.
 

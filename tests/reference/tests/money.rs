@@ -19,6 +19,7 @@ const CABIN: u64 = 402;
 const TOWN: u64 = 10;
 const HOUSE: u64 = 101;
 const BREAD: u64 = 709;
+const WHEAT: u64 = 717;
 const ORE: u64 = 715;
 
 /// Ashford with nobody deciding for themselves: what they are like, and who is kin to whom, stands.
@@ -221,7 +222,7 @@ fn coin_can_be_given_to_anyone_but_no_more_than_one_has() {
 
 /// Dave alone in the mill among twelve loaves, hungry, with `coin` and so much `honor`: what he has
 /// after six hours, whether he took any without paying, and how many loaves are left.
-fn a_hungry_dave(coin: i64, honor: i64, hunger: i64) -> (i64, bool, i64) {
+fn a_hungry_dave(coin: i64, honor: i64, hunger: i64, sheaves: i64) -> (i64, bool, i64) {
     let mut pkg = with_tick_seconds(60);
     pkg.minds.retain(|m| m.0 == DAVE);
     pkg.motives = vec![(DAVE, vec![(MOTIVE_HONOR, honor)])];
@@ -234,6 +235,7 @@ fn a_hungry_dave(coin: i64, honor: i64, hunger: i64) -> (i64, bool, i64) {
     stock(&mut pkg, MILL, BREAD, 12);
     bring(&mut pkg, &[DAVE], MILL);
     purse(&mut pkg, DAVE, coin);
+    stock(&mut pkg, MILL, WHEAT, sheaves);
     let mut city = City::from(pkg);
     city.run(6 * 60);
     let took = took_from_the_mill(&city, DAVE);
@@ -242,15 +244,19 @@ fn a_hungry_dave(coin: i64, honor: i64, hunger: i64) -> (i64, bool, i64) {
 
 #[test]
 fn the_hungry_buy_if_they_can_and_steal_if_they_must() {
-    let (left, took, loaves) = a_hungry_dave(40, 50, 1_200);
+    let (left, took, loaves) = a_hungry_dave(40, 50, 1_200, 0);
     assert!(left < 40 && !took && loaves < 12, "{left} coin, {loaves}");
-    let (_, took, loaves) = a_hungry_dave(0, 95, 1_000);
+    let (_, took, loaves) = a_hungry_dave(0, 95, 1_000, 0);
     assert!(
         !took && loaves == 12,
         "with nothing, the scrupulous go without"
     );
-    let (_, took, loaves) = a_hungry_dave(0, 10, 1_500);
+    let (_, took, loaves) = a_hungry_dave(0, 10, 1_500, 0);
     assert!(took && loaves < 12, "and others do not");
+    // Nor does it help the hungry that there is wheat there they can pay for (Amendment A-76): no
+    // one eats it, and the loaves are as far beyond their purse as they were.
+    let (_, took, loaves) = a_hungry_dave(1, 10, 1_500, 30);
+    assert!(took && loaves < 12, "wheat is no meal: {loaves} loaves");
 }
 
 #[test]

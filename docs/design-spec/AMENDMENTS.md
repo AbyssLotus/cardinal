@@ -3086,3 +3086,18 @@ hiker still goes round by the pass).
 
 **Rationale.** Ground can be shaped by the world's author, by digging, and by water. A slope a little too steep to walk
 was a wall, and whoever stood above it stood there for life.
+
+---
+
+## A-76 — What one came for (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Cold and hunger*)
+
+**Change.** At a store, a mind chooses among what would meet its need: of that, what it can pay for if there is any, and
+else whatever there is (Amendment A-64). It used to look first for anything it could pay for, and then for food in that.
+
+**Tests:** `tests/reference/tests/money.rs` (Dave, nearly penniless, among loaves he cannot buy and wheat he can).
+
+**Rationale.** Tam set out hungry to take a bannock he could not pay for. In the hall there was barley he could, and
+nobody eats barley in the sheaf: so he saw no meal there, went out, and set out for the bannock again, for a day.

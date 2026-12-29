@@ -564,22 +564,21 @@ impl Mind<'_> {
         about: Option<EntityId>,
         worth: impl Fn(i64, i64) -> i64,
     ) -> Option<EntityId> {
+        // Of what meets the need, what one can pay for, if there is any; else whatever there is
+        // (Amendments A-64, A-76).
+        let feeds = |m: EntityId| self.belief_int(BELIEF_NUTRITION, m).filter(|fed| *fed > 0);
         let mut held = self.held(store);
-        // What one can pay for, if there is any; else whatever there is (Amendment A-64).
+        held.retain(|(m, n, _)| *n > 0 && about.map_or(feeds(*m).is_some(), |a| a == *m));
         if held.iter().any(|(m, _, _)| self.open_to(store, *m)) {
             held.retain(|(m, _, _)| self.open_to(store, *m));
         }
-        if let Some(substance) = about {
-            return held
-                .iter()
-                .find(|(m, n, _)| *m == substance && *n > 0)
-                .map(|(m, _, _)| *m);
+        if about.is_some() {
+            return held.first().map(|(m, _, _)| *m);
         }
         held.into_iter()
-            .filter(|(_, n, _)| *n > 0)
             .filter_map(|(m, n, _)| {
-                let fed = self.belief_int(BELIEF_NUTRITION, m)?;
-                (fed > 0).then_some((m, worth(fed, n), fed))
+                let fed = feeds(m)?;
+                Some((m, worth(fed, n), fed))
             })
             .min_by_key(|(m, w, fed)| (-w, -fed, *m))
             .map(|(m, _, _)| m)
