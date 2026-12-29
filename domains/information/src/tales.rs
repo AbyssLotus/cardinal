@@ -82,6 +82,9 @@ pub const RICHER: i64 = 21;
 pub const THREATENED: i64 = 22;
 /// [`TALE_KIND`]: laid what someone did on another, to one who knew better (Amendment A-92).
 pub const LIED: i64 = 23;
+/// [`TALE_KIND`]: turned out not to have done what one had thought, to whomever it was done
+/// (Amendment A-93).
+pub const CLEARED: i64 = 24;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;

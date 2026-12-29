@@ -81,6 +81,8 @@ kernel::world_rules! {
         threatened,
         /// Laying what someone did on another, and being caught at it (Amendment A-92).
         lied,
+        /// Turning out not to have done it (Amendment A-93): how much anger with them is let go of.
+        cleared,
     }
 }
 
@@ -110,6 +112,7 @@ impl Norms {
             RICHER => self.richer,
             THREATENED => self.threatened,
             23 => self.lied,
+            CLEARED => self.cleared,
             _ => 0,
         }
     }
@@ -191,6 +194,8 @@ const WON: i64 = 16;
 const OUTDONE: i64 = 17;
 const INHERITED: i64 = 20;
 const RICHER: i64 = 21;
+/// Whoever the tale is by did not do what was thought (Amendment A-93).
+const CLEARED: i64 = 24;
 /// Words said to frighten someone (Amendment A-91).
 const THREATENED: i64 = 22;
 /// Words said in anger (Amendment A-82).
@@ -341,6 +346,14 @@ impl Feelings {
         let Some(by) = by else {
             return out;
         };
+        if kind == CLEARED {
+            let key = FactKey::pair(mind, ANGER, by);
+            let eased = self.held(view, key).min(sure(worth));
+            if eased > 0 && by != mind {
+                out.push((key, -eased));
+            }
+            return out;
+        }
         if let Some(afraid) = self.fear.filter(|_| by != mind) {
             let bold = view
                 .read_all(FactKey::new(mind, STYLE))

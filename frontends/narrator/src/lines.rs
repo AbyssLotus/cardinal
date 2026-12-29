@@ -93,6 +93,7 @@ pub const DEEDS: &[(i64, &str)] = &[
     (21, "{by} has so much more than {to}"),
     (22, "{by} threatened {to}"),
     (23, "{by} lied about {to}"),
+    (24, "{by} had done {to} no wrong after all"),
 ];
 
 /// Every sentence.

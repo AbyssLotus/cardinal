@@ -8,10 +8,11 @@ use information::tales::{LIED, TOOK};
 use information::talk::{TELL, WHERE};
 use kernel::fact::FactKey;
 use kernel::identity::EntityId;
+use kernel::level::Level;
 use kernel::system::CommittedView;
 use kernel::time::SimClock;
 use kernel::value::Value;
-use living::schema::{HUNGER, LONELINESS};
+use living::schema::{ANGER, HUNGER, LONELINESS};
 use packages::WorldPackage;
 use reference::id::*;
 use reference::{e, with_tick_seconds, City};
@@ -138,6 +139,41 @@ fn lie(city: &mut City, to: u64, of: EntityId) {
     city.say(ERIN, TELL, to, of.raw());
     city.ask(ERIN, ACT_SAY_AS, Value::Entity(e(DAVE)));
     city.run(4);
+}
+
+#[test]
+fn whoever_was_wrongly_blamed_is_cleared_when_the_truth_is_known() {
+    let mut city = by_the_lamp(&[ALICE, BOB, ERIN, DAVE, FINN], |p| {
+        p.talk_rules.as_mut().unwrap().garble_percent = 0;
+        // Finn is Bob's friend, and minds what is done to him.
+        p.kin = vec![(FINN, BOB, 9_000)];
+    });
+    city.rest(FINN, true).rest(DAVE, true);
+    city.run(3);
+    city.take(ALICE, LAMP);
+    city.run(5);
+    let (tale, _) = theft(&city, ERIN, ALICE).expect("she saw it");
+    city.rest(BOB, true).rest(FINN, false).run(3);
+    lie(&mut city, FINN, tale);
+    let angry = |city: &City, with: u64| {
+        let key = FactKey::pair(e(FINN), ANGER, e(with));
+        let level = city
+            .store()
+            .read(key)
+            .and_then(|f| Level::from_value(f.value));
+        level.map_or(0, |l| {
+            l.at(SimClock::new(60_000), city.store().tick(), 0, 10_000)
+        })
+    };
+    assert!(theft(&city, FINN, DAVE).is_some());
+    assert!(angry(&city, DAVE) > 0);
+    // Bob, whom he trusts, saw who it was.
+    city.rest(BOB, false).run(3);
+    city.say(BOB, TELL, FINN, tale.raw()).run(6);
+    assert!(theft(&city, FINN, ALICE).is_some());
+    assert_eq!(theft(&city, FINN, DAVE), None, "he knows better");
+    assert_eq!(angry(&city, DAVE), 0);
+    assert!(angry(&city, ALICE) > 0);
 }
 
 /// Whether `who` thinks that Erin lied about Dave.

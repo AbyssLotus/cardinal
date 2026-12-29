@@ -7,8 +7,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, Account, APOLOGISED, BROKE, BURNED, INSULTED, KILLED, LIED, PLEADED, REFUSED,
-    REPROACHED, STRUCK, SURE, THANKED, THREATENED, TOOK,
+    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, INSULTED,
+    KILLED, LIED, PLEADED, REFUSED, REPROACHED, STRUCK, SURE, THANKED, THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -212,6 +212,7 @@ const HEARING_READS: &[FactType] = &[
     AFFECTION,
     FELT_ANGER,
     TALE,
+    TALE_FROM,
     TALE_KIND,
     TALE_BY,
     TALE_TO,
@@ -692,8 +693,34 @@ impl System for Hearing {
                 }
             }
         }
+        let mut cleared = Accounts::new();
         for ((listener, tale), t) in told {
             if t.sure > t.was {
+                // Surer now of this than of another account of the same deed, one lets go of that
+                // one; and whoever was blamed in it is cleared (Amendment A-93).
+                for (other, f) in view.read_about(listener, TALE) {
+                    let from = |a, b| entity(view, FactKey::new(a, TALE_FROM)) == Some(b);
+                    let sure = f.value.as_vec3().map_or(SURE, |[sure, _, _]| sure);
+                    if !(from(other, tale) || from(tale, other)) || sure >= t.sure {
+                        continue;
+                    }
+                    let gone = FactKey::pair(listener, TALE, other);
+                    let learned = Some(FactKey::pair(t.from, TALE, t.tale));
+                    push(gone, Change::Tombstone, "knows_better", learned);
+                    let blamed = entity(view, FactKey::new(other, TALE_BY));
+                    let whom = entity(view, FactKey::new(other, TALE_TO));
+                    if let (Some(blamed), Some(whom)) = (blamed, whom) {
+                        let account = Account {
+                            kind: CLEARED,
+                            by: Some(blamed),
+                            to: whom,
+                            of: None,
+                        };
+                        let day = 24 * 3_600_000;
+                        let entry = cleared.entry(account);
+                        entry.or_insert((Vec::new(), gone, day)).0.push(listener);
+                    }
+                }
                 let believed = Value::Vec3([t.sure, t.from.raw() as i64, t.was]);
                 push(
                     FactKey::pair(listener, TALE, tale),
@@ -703,6 +730,7 @@ impl System for Hearing {
                 );
             }
         }
+        out.extend(remember(self.id(), self.clock, view, ctx, cleared));
         out
     }
 }

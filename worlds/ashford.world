@@ -225,6 +225,7 @@ insulted = -800
 pleaded = 1500                      # a good word for someone one is angry with
 inherited = -1500                   # what one hoped for from the dead
 lied = -2500                        # laying a deed on someone who did not do it
+cleared = 5000                      # what is forgiven whoever turns out not to have done it
 threatened = -600                   # a threat angers one a little; that it frightens is A-87's
 richer = -800                       # having so much more
 

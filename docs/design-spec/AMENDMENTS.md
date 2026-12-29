@@ -3369,3 +3369,19 @@ their face learned who had really done it.
 
 **Not yet:** nobody makes up a wrong that was never done, and nobody who believed a lie learns later that it was one but
 by being told so.
+
+---
+
+## A-93 — A cleared name (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`, `[norms]`: `cleared`
+
+**Change.** Whoever comes to believe one account of a deed more surely than another they had of it, misheard or a lie,
+lets go of the other. Whoever that one blamed is cleared: anger with them is let go of, by `cleared`. That they were
+cleared is told of in its turn.
+
+**Tests:** `talk.rs` (Finn, told by Erin that it was Dave, and by Bob that it was Alice).
+
+**Rationale.** One believed both, and stayed angry with someone who had done nothing.
