@@ -144,3 +144,24 @@ fn standing_clear_is_a_journey_like_any_other() {
     let gap = (((b[0] - t[0]).pow(2) + (b[1] - t[1]).pow(2)) as f64).sqrt();
     assert!(gap >= 150.0, "{gap}");
 }
+
+#[test]
+fn a_cook_bears_the_heat_of_her_oven() {
+    // The baker stands at the oven's mouth for six hours, in more heat than she would sit in for
+    // pleasure and less than a body bears; if a body bore none, she would be badly burned
+    // (Amendment A-72).
+    let stood = |burns_above: Option<i64>| {
+        let mut pkg = without_minds(with_tick_seconds(30));
+        beside_the_oven(&mut pkg, 130);
+        if let (Some(above), Some(living)) = (burns_above, pkg.living_rules.as_mut()) {
+            living.burns_above = above;
+        }
+        let mut city = City::from(pkg);
+        city.run(6 * 120);
+        let heat = city.int(BAKER, HEAT_EXPOSURE).unwrap_or(0);
+        assert!((800..2_000).contains(&heat), "{heat}");
+        city.int(BAKER, HEALTH).unwrap_or(10_000)
+    };
+    assert_eq!(stood(None), 10_000);
+    assert!(stood(Some(0)) < 7_000);
+}

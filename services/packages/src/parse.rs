@@ -209,6 +209,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut drains: Vec<(u64, u64)> = Vec::new();
     let mut floods: Vec<(u64, Vec<u64>)> = Vec::new();
     let mut burn_harm: Option<i64> = None;
+    let mut burns_above: Option<i64> = None;
     let mut smoke_harm: Option<i64> = None;
     let mut chill_wind: Option<i64> = None;
     let mut wet_chill: Option<i64> = None;
@@ -559,6 +560,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "starving_harm_per_hour" => starving_harm = Some(parse_num(value, line_no)?),
                 "strength" => default_strength = Some(parse_num(value, line_no)?),
                 "burn_harm_per_hour" => burn_harm = Some(parse_num(value, line_no)?),
+                "burns_above" => burns_above = Some(parse_num(value, line_no)?),
                 "smoke_harm_per_hour" => smoke_harm = Some(parse_num(value, line_no)?),
                 "chill_wind_cm_s" => chill_wind = Some(parse_num(value, line_no)?),
                 "wet_chill_percent" => wet_chill = Some(parse_num(value, line_no)?),
@@ -1572,6 +1574,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             starving_harm_per_hour: require(starving_harm, "rules.living.starving_harm_per_hour")?,
             strength: default_strength,
             burn_harm_per_hour: require(burn_harm, "rules.living.burn_harm_per_hour")?,
+            burns_above: require(burns_above, "rules.living.burns_above")?,
             smoke_harm_per_hour: require(smoke_harm, "rules.living.smoke_harm_per_hour")?,
             chill_wind_cm_s: require(chill_wind, "rules.living.chill_wind_cm_s")?,
             wet_chill_percent: require(wet_chill, "rules.living.wet_chill_percent")?,

@@ -141,6 +141,7 @@ satiety_reserve = 4000              # a meal fills one up to 40% past not hungry
 starving_above = 9000               # past 90% hungry: starving
 starving_harm_per_hour = 100        # 1% of health lost each hour starving
 strength = 4000                     # people are 40% strong unless said otherwise (Amendment A-27)
+burns_above = 2000                  # a body bears a fifth of a fire's heat unharmed (A-72)
 burn_harm_per_hour = 6000           # the full heat of a fire costs 60% of health an hour (A-28)
 smoke_harm_per_hour = 3000          # thick smoke, 30% an hour (A-32)
 chill_wind_cm_s = 2000              # a 20 m/s gale on a body doubles how fast it takes the air's cold (A-38)

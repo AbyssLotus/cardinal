@@ -92,6 +92,8 @@ pub struct LivingConfig {
     pub starving_harm_per_hour: i64,
     /// Health lost per hour in the full heat of a fire (Amendment A-28).
     pub burn_harm_per_hour: i64,
+    /// The heat, of a fire's full heat, that a body bears unharmed (Amendment A-72).
+    pub burns_above: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32).
     pub smoke_harm_per_hour: i64,
     /// How lonely one grows with no one to talk to (Amendment A-61), if one does.
@@ -180,6 +182,7 @@ impl Domain for LivingDomain {
                     starving_above: c.starving_above,
                     starving_harm_per_hour: c.starving_harm_per_hour,
                     burn_harm_per_hour: c.burn_harm_per_hour,
+                    burns_above: c.burns_above,
                     smoke_harm_per_hour: c.smoke_harm_per_hour,
                     blow_harm_percent: c.blows.map_or(0, |b| b.harm_percent),
                 },

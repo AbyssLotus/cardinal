@@ -886,6 +886,8 @@ pub struct LivingRules {
     pub strength: Option<i64>,
     /// Health lost per hour in the full heat of a fire (Amendment A-28).
     pub burn_harm_per_hour: i64,
+    /// The heat, of a fire's full heat, that a body bears unharmed (Amendment A-72).
+    pub burns_above: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32).
     pub smoke_harm_per_hour: i64,
     /// The wind on a body, cm/s, that doubles how fast it takes the air's temperature

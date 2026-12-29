@@ -3009,3 +3009,19 @@ at ticks of a minute and of five, and the way back on his own map.
 **Rationale.** The miller starved in the manor's undercroft with 638 coin in his purse, knowing of thirteen meals at
 his own mill and of no way out of the room.
 
+---
+
+## A-72 — The heat a body bears (2026-12)
+
+**Edits:**
+- `worlds/ashford.world`, `[rules.living]`: `burns_above`
+
+**Change.** A body bears some of a fire's heat unharmed, as much as its world says. It is burned by what is past
+that, up to `burn_harm_per_hour` in a fire's full heat. Any heat at all used to harm it in proportion (Amendment
+A-28).
+
+**Tests:** `tests/reference/tests/safety.rs` (the baker, six hours at the mouth of her oven).
+
+**Rationale.** Of the burns in Ashford's year, most were the baker's at her own oven and the salt carrier's at the salt pan:
+they stood where the work is done, in under a fifth of a fire's heat, and lost a tenth of their health an hour.
+

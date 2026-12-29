@@ -219,6 +219,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         resident_sight_cm: package.residents_rules.map(|r| r.sight_cm),
         strength: rules.strength,
         burn_harm_per_hour: rules.burn_harm_per_hour,
+        burns_above: rules.burns_above,
         smoke_harm_per_hour: rules.smoke_harm_per_hour,
         purpose: package.purpose_rules,
         company: package.company_rules,

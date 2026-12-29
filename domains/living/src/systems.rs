@@ -354,6 +354,8 @@ pub struct HarmRules {
     pub starving_harm_per_hour: i64,
     /// Health lost per hour in the full heat of a fire (Amendment A-28); less in less.
     pub burn_harm_per_hour: i64,
+    /// The heat, of a fire's full heat, that a body bears unharmed (Amendment A-72).
+    pub burns_above: i64,
     /// Health lost per hour breathing thick smoke (Amendment A-32); less in thinner.
     pub smoke_harm_per_hour: i64,
     /// Health a blow costs, as a percentage of how hard it lands (Amendment A-59).
@@ -519,8 +521,10 @@ impl System for Health {
             };
             // Burns: the heat of a fire, as Physical Reality reports it (Amendment A-28).
             let heat = int(view, FactKey::new(organism, crate::schema::HEAT_EXPOSURE)).unwrap_or(0);
+            // What a body bears, a cook at the oven's mouth, does it no harm (Amendment A-72).
+            let past = (heat - r.burns_above).max(0);
             let mut burns = over(
-                r.burn_harm_per_hour * heat / FULL,
+                r.burn_harm_per_hour * past / (FULL - r.burns_above).max(1),
                 self.step.dt_ms,
                 &mut rng,
             );
