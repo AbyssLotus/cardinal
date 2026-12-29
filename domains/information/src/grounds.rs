@@ -6,8 +6,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    entity, int, knows_dead, remember, Account, Accounts, FORSOOK, KILLED, OUTDONE, STRUCK,
-    TALE_WRITES, WON,
+    entity, int, knows_dead, remember, Account, Accounts, FORSOOK, INHERITED, KILLED, OUTDONE,
+    RICHER, STRUCK, TALE_WRITES, WON,
 };
 use crate::talk::{BRING, STRIKE};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
@@ -26,13 +26,16 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
-    /// What people begrudge one another (Amendments A-79, A-80). Without these, nothing.
+    /// What people begrudge one another (Amendments A-79, A-80, A-90). Without these, nothing.
     pub struct RivalryRules in "rules.rivalry" {
         /// How fond one is of whom one is fondest of, in hundredths of a percent, to mind that they love
         /// another.
         fond_above,
         /// How much standing and power must matter to one, of a hundred, to mind who has them.
         ambition_above,
+        /// How many times as much coin as oneself a neighbour has, for one who cares that much for having
+        /// things to mind.
+        richer_times,
     }
 }
 
@@ -43,6 +46,7 @@ const LOVERS: i64 = 1;
 /// The motives that make one want to stand above others — Minds'.
 const STATUS: i64 = 10;
 const POWER: i64 = 11;
+const ACQUISITIVENESS: i64 = 6;
 const ORDINARY: i64 = 50;
 
 const PROMISE_READS: &[FactType] = &[
@@ -158,8 +162,11 @@ const RIVALRY_READS: &[FactType] = &[
     MIND_MOTIVE,
     MIND_TEMPERAMENT,
     LIVING_HEALTH,
+    ECON_COIN,
+    ECON_ESTATE,
     SOC_ACT_TAKE_POST,
     SOC_BOND,
+    SOC_HOUSEHOLD,
     SOC_HEAD,
     SOC_MEMBER,
     SOC_ROLE,
@@ -172,7 +179,8 @@ const RIVALRY_READS: &[FactType] = &[
 ];
 
 /// What people come to begrudge one another: the love of someone they are in love with
-/// (Amendment A-79), and the place they wanted for themselves (Amendment A-80).
+/// (Amendment A-79), the place they wanted for themselves (Amendment A-80), what someone near to
+/// both left when they died (Amendment A-89), and that they have so much more (Amendment A-90).
 pub struct Rivalry {
     clock: SimClock,
     step: Step,
@@ -185,15 +193,20 @@ impl Rivalry {
         Self { clock, step, rules }
     }
 
-    /// Whether standing and power matter to `who` as much as the rules say.
-    fn ambitious(&self, view: &dyn CommittedView, who: EntityId) -> bool {
+    /// Whether these two of the motives matter to `who` as much as the rules say.
+    fn craves(&self, view: &dyn CommittedView, who: EntityId, motives: [i64; 2]) -> bool {
         let held = view.read_all(FactKey::new(who, MIND_MOTIVE));
         let dial = |which: i64| {
             let mut dials = held.iter().filter_map(|f| f.value.as_vec3());
             let one = dials.find(|[m, _, _]| *m == which);
             one.map_or(ORDINARY, |[_, dial, _]| dial)
         };
-        dial(STATUS) + dial(POWER) >= 2 * self.rules.ambition_above
+        motives.into_iter().map(dial).sum::<i64>() >= 2 * self.rules.ambition_above
+    }
+
+    /// Whether standing and power matter to `who` as much as the rules say.
+    fn ambitious(&self, view: &dyn CommittedView, who: EntityId) -> bool {
+        self.craves(view, who, [STATUS, POWER])
     }
 }
 
@@ -242,6 +255,28 @@ impl System for Rivalry {
                 }
             }
         }
+        // Whoever was as near to someone dead, and lives under another roof, and has nothing of theirs.
+        let basis = ctx.basis_tick();
+        let heirs = match basis {
+            0 => None,
+            b => view.changed_since(ECON_ESTATE, b - 1),
+        };
+        for heir in heirs.unwrap_or_default() {
+            for (dead, f) in view.read_about(heir, ECON_ESTATE) {
+                if f.provenance.tick != basis {
+                    continue;
+                }
+                let house = |who| entity(view, FactKey::new(who, SOC_HOUSEHOLD));
+                for (mind, _) in view.read_about(dead, SOC_BOND) {
+                    let same = house(mind).is_some() && house(mind) == house(heir);
+                    let theirs = same || house(mind) == Some(heir);
+                    if mind != heir && !theirs && lives(mind) {
+                        let left = FactKey::pair(heir, ECON_ESTATE, dead);
+                        begrudge(INHERITED, heir, mind, dead, left);
+                    }
+                }
+            }
+        }
         if ctx.tick() % self.step.period_ticks.max(1) == 0 {
             for mind in view.entities_with(MIND_TEMPERAMENT) {
                 if !lives(mind) {
@@ -276,6 +311,26 @@ impl System for Rivalry {
                 if let (Some(town), Some(head)) = (town, head) {
                     if head != mind && sees(head) && self.ambitious(view, mind) {
                         begrudge(OUTDONE, head, mind, town, FactKey::new(town, SOC_HEAD));
+                    }
+                }
+                // The richest of one's neighbours, when they have so much more than one has.
+                if let Some(town) = town {
+                    if self.craves(view, mind, [ACQUISITIVENESS; 2]) {
+                        let coin = |who| int(view, FactKey::new(who, ECON_COIN)).unwrap_or(0);
+                        let neighbours = view.holding(SOC_MEMBER, Value::Entity(town)).into_iter();
+                        let richest = neighbours
+                            .filter(|who| {
+                                let near = view.read(FactKey::pair(mind, SOC_BOND, *who)).is_some();
+                                let house = entity(view, FactKey::new(*who, SOC_HOUSEHOLD));
+                                let ours = house.is_some()
+                                    && house == entity(view, FactKey::new(mind, SOC_HOUSEHOLD));
+                                *who != mind && !near && !ours && lives(*who)
+                            })
+                            .max_by_key(|who| (coin(*who), std::cmp::Reverse(*who)));
+                        let much = self.rules.richer_times * coin(mind).max(1);
+                        if let Some(rich) = richest.filter(|r| coin(*r) >= much && sees(*r)) {
+                            begrudge(RICHER, rich, mind, town, FactKey::new(rich, ECON_COIN));
+                        }
                     }
                 }
             }

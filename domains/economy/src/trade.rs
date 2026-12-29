@@ -4,8 +4,8 @@
 //! goes to whoever is nearest to them, and a town gathers dues and helps its poorest.
 
 use crate::schema::{
-    ACT_PAY, ACT_PAY_MUCH, BOND, COIN, DEAL, DUES, HEAD, HEALTH, HELD, HOUSEHOLD, JOB_TO, MEMBER,
-    MOTIVE, OWNER, PRICE, RELIEF, ROLE, SENTENCE, STORED, TAKEN, UNPAID, USUAL, WORTH,
+    ACT_PAY, ACT_PAY_MUCH, BOND, COIN, DEAL, DUES, ESTATE, HEAD, HEALTH, HELD, HOUSEHOLD, JOB_TO,
+    MEMBER, MOTIVE, OWNER, PRICE, RELIEF, ROLE, SENTENCE, STORED, TAKEN, UNPAID, USUAL, WORTH,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -157,6 +157,7 @@ const TILL_WRITES: &[FactType] = &[
     COIN,
     DEAL,
     UNPAID,
+    ESTATE,
     ACT_PAY,
     ACT_PAY_MUCH,
     OWNER,
@@ -405,6 +406,8 @@ impl System for Till {
                 };
                 let died = Some(FactKey::new(dead, HEALTH));
                 purses.pay(dead, heir, coin, "inherited", died);
+                let came = FactKey::pair(heir, ESTATE, dead);
+                push(came, Change::Set(Value::Int(coin)), "inherited", died);
                 for thing in owned {
                     let theirs = Change::Set(Value::Entity(heir));
                     push(FactKey::new(thing, OWNER), theirs, "inherited", died);

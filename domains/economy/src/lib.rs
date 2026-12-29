@@ -90,6 +90,9 @@ pub mod schema {
     pub const DEAL: FactType = FactType::new("economy.deal");
     /// What one last took without paying: a fact about the pair (person, store), the material.
     pub const UNPAID: FactType = FactType::new("economy.unpaid");
+    /// What someone came into from someone dead (Amendment A-89): a fact about the pair (heir, dead),
+    /// how much coin.
+    pub const ESTATE: FactType = FactType::new("economy.estate");
     /// A town's last gathering of dues: `[taken, given to the poor, what it has]`.
     pub const DUES: FactType = FactType::new("economy.dues");
     /// What a town last gave one of its poor: a fact about the pair (person, town).
@@ -105,6 +108,7 @@ pub mod schema {
         ACT_PAY_MUCH,
         DEAL,
         UNPAID,
+        ESTATE,
         DUES,
         RELIEF,
         OWNER,
@@ -193,6 +197,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::PRICE,
     schema::DEAL,
     schema::UNPAID,
+    schema::ESTATE,
     schema::DUES,
     schema::RELIEF,
     schema::OWNER,

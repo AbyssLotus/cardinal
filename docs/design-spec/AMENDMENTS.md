@@ -3259,8 +3259,68 @@ has them no longer, and chooses another as it does when a head dies (Amendment A
 - Vol. II Ch. 4, *Memory*
 
 **Change.** A head forgets having judged what they no longer remember being done. Asleep, a mind lets go of what it gave
-up on, and of the places it found no way to, once twice `retry_seconds` have passed.
+up on, and of the places it found no way to, once twice `retry_seconds` have passed. With nothing to say, one lets go
+of what one asked for, and what one answered, more than a day ago.
 
-**Tests:** `tests/reference/tests/memory.rs` (what is given up on and what is judged do not pile up).
+**Tests:** `tests/reference/tests/memory.rs` (what is given up on, judged, asked and answered does not pile up).
 
-**Rationale.** Neither had been let go of at all, and both grew for as long as the world ran.
+**Rationale.** None of it had been let go of at all, and all of it grew for as long as the world ran.
+
+---
+
+## A-87 — Fear (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.fear]`
+
+**Change.** Whoever is struck comes to be afraid of whoever struck them, and everyone of whoever they learn has killed:
+the more, the less bold they are, and the less, the fonder they are of them. It fades, and an apology takes some of it.
+Wherever a mind believes someone it fears to be is a dangerous place to it (Amendment A-57), as far as its fear is more
+than its anger. Fear also holds one back from revenge and from insults.
+
+**Tests:** `quarrels.rs` (the timid and the bold; a timid Bob keeps away from Alice, and without the rule does not).
+
+**Rationale.** A blow could anger, and nothing else. Nobody kept out of a violent person's way.
+
+---
+
+## A-88 — Whose side one is on (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+
+**Change.** A good deed done to someone one is angry with, more than one is fond of them, earns no gratitude: one is
+angry with whoever did it, by as much as one is angry with the other. Words do not count.
+
+**Tests:** `quarrels.rs` (Bob gives Alice a lamp before Erin, whom Alice has struck, or has not).
+
+---
+
+## A-89 — What the dead leave (2026-12)
+
+**Edits:**
+- Vol. III Ch. 4 §4.4
+- `worlds/ashford.world`, `[norms]`: `inherited`
+
+**Change.** Who came into what someone dead had is a fact, `economy.estate`. Anyone else bound to the dead as the heir
+was, who does not live with the heir, begrudges them it, by how much they care for having things.
+
+**Tests:** `quarrels.rs` (Finn and Dave, both Erin's kin, grasping or content).
+
+**Rationale.** All of it goes to one person (Amendment A-64), and nobody minded.
+
+---
+
+## A-90 — Having so much more (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.rivalry]`: `richer_times`; `[norms]`: `richer`
+
+**Change.** Whoever cares for having things by `ambition_above` or more begrudges the richest of their neighbours, neither
+kin nor of their house, who has `richer_times` as much coin as they have, on seeing them.
+
+**Tests:** `quarrels.rs` (Bob, with ten coins, grasping or not, and Finn, with five thousand or twenty).
+
+**Not yet:** what someone has is taken to be known to all their town. Nobody hides their wealth, or shows it off.

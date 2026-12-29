@@ -93,7 +93,7 @@ Holdings are relationships between owners and goods, with quantity. Every econom
 
 The atomic economic operation. Goods or money move from one holding to another, conservatively — nothing is created or destroyed by movement.
 
-Every trade, theft, gift, tax, and inheritance decomposes into transfers.
+Every trade, theft, gift, tax, and inheritance decomposes into transfers. Who inherited from whom is kept, and whoever was as near to the dead may begrudge it *(Amendment A-89)*.
 
 ## Exchange
 

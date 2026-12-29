@@ -5,6 +5,7 @@
 //! not. What a mind bears before it minds grows with its boldness, and how much it minds with its
 //! caution.
 
+use crate::schema::FELT_FEAR;
 use crate::think::*;
 
 impl Think {
@@ -18,13 +19,30 @@ impl Think {
         )
     }
 
-    /// How dangerous the mind believes `place` is now: less sure of it the longer ago it saw.
+    /// How dangerous the mind believes `place` is now, for what it is like there or for who it believes
+    /// is there (Amendment A-87): less sure of it the longer ago it saw.
     fn peril(&self, w: &Weighing, place: EntityId) -> i64 {
-        w.mind
+        let mind = w.mind;
+        let feared = mind.view.read_about(mind.me, FELT_FEAR).into_iter();
+        let feared = feared.filter_map(|(who, _)| {
+            let at = mind
+                .view
+                .read(FactKey::pair(mind.me, BELIEF_PLACE_OF, who))?;
+            // The angry stand their ground: only what fear is left past it counts.
+            let anger = mind.feels(FELT_ANGER, who, self.clock);
+            let anger = anger * mind.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY;
+            let fear = (mind.feels(FELT_FEAR, who, self.clock) - anger).max(0);
+            (at.value == Value::Entity(place) && !mind.knows_dead(who))
+                .then(|| fear * self.trust(w.tick, at.provenance.tick) / 10_000)
+        });
+        let of_whom = feared.max().unwrap_or(0);
+        let of_what = w
+            .mind
             .view
             .read(FactKey::pair(w.mind.me, BELIEF_PERIL_OF, place))
             .and_then(|f| Some(f.value.as_int()? * self.trust(w.tick, f.provenance.tick) / 10_000))
-            .unwrap_or(0)
+            .unwrap_or(0);
+        of_what.max(of_whom)
     }
 
     /// Offer what this need asks for.

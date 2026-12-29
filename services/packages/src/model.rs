@@ -34,6 +34,8 @@ pub struct WorldPackage {
     pub norms: Option<living::feelings::Norms>,
     /// How feelings fade, and how far one feels for others (Amendment A-60).
     pub feeling_rules: Option<living::feelings::FeelingRules>,
+    /// Whom people come to be afraid of (Amendment A-87), if anyone.
+    pub fear_rules: Option<living::feelings::FearRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

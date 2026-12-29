@@ -21,8 +21,8 @@ use information::talk::TalkRules;
 use information::MemoryRules;
 use kernel::rules::{RuleError, Table};
 use living::company::CompanyRules;
-use living::feelings::FeelingRules;
 use living::feelings::Norms;
+use living::feelings::{FearRules, FeelingRules};
 use living::purpose::PurposeRules;
 use living::systems::BlowRules;
 use living::systems::ClothesRules;
@@ -78,6 +78,7 @@ const RULE_TABLES: &[&str] = &[
     CompanyRules::SECTION,
     TalkRules::SECTION,
     FeelingRules::SECTION,
+    FearRules::SECTION,
     Norms::SECTION,
     BlowRules::SECTION,
     TaleRules::SECTION,
@@ -1613,6 +1614,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let head_rules = table(HeadRules::SECTION)
         .map(HeadRules::from_table)
         .transpose()?;
+    let fear_rules = table(FearRules::SECTION)
+        .map(FearRules::from_table)
+        .transpose()?;
     let blow_rules = table(BlowRules::SECTION)
         .map(BlowRules::from_table)
         .transpose()?;
@@ -1680,6 +1684,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         norms,
         blow_rules,
         tale_rules,
+        fear_rules,
         promise_rules,
         rivalry_rules,
         quarrel_rules,

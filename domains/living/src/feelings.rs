@@ -16,8 +16,8 @@
 //! Each is a level (Amendment A-20) that fades by the world's rules, and is gone when it is spent.
 
 use crate::schema::{
-    AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, SOCIETY_BOND, TALE, TALE_BY,
-    TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT,
+    AFFECTION, ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, SOCIETY_BOND, STYLE,
+    TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -71,6 +71,12 @@ kernel::world_rules! {
         /// Speaking up to another for someone they are angry with (Amendment A-83): how much of their
         /// anger it takes away, from one they think the world of.
         pleaded,
+        /// Having what another hoped for from someone dead (Amendment A-89), to one who cares for having
+        /// things as most do.
+        inherited,
+        /// Having many times as much as another (Amendment A-90), to one who cares for having things as
+        /// most do.
+        richer,
     }
 }
 
@@ -96,6 +102,8 @@ impl Norms {
             OUTDONE => self.outdone,
             INSULTED => self.insulted,
             PLEADED => self.pleaded,
+            INHERITED => self.inherited,
+            RICHER => self.richer,
             _ => 0,
         }
     }
@@ -138,9 +146,29 @@ const fn said(kind: i64) -> bool {
     (kind >= REPROACHED && kind <= 14) || kind == INSULTED || kind == PLEADED
 }
 
+kernel::world_rules! {
+    /// Whom people come to be afraid of (Amendment A-87). Without these, nobody.
+    pub struct FearRules in "rules.fear" {
+        /// How afraid one of ordinary boldness is of whoever struck them, in hundredths of a percent.
+        struck,
+        /// How afraid, of whoever one learns has killed someone.
+        killed,
+        /// How much of that goes, in percent, when they say they are sorry.
+        sorry_percent,
+        /// How much fear fades in a day.
+        fade_per_day,
+    }
+}
+
 // Motives, as the mind holds them: `[motive, dial, 0]`, ordinary 50.
 const STATUS: i64 = 10;
 const POWER: i64 = 11;
+const ACQUISITIVENESS: i64 = 6;
+/// The style of whoever minds danger little — Minds'.
+const BOLDNESS: i64 = 4;
+const APOLOGISED: i64 = 10;
+const STRUCK: i64 = 3;
+const KILLED: i64 = 7;
 const HONOR: i64 = 12;
 const COMPASSION: i64 = 15;
 const VENGEANCE: i64 = 16;
@@ -153,6 +181,8 @@ const FINED: i64 = 13;
 /// Tales of what one begrudges someone, who may have done nothing wrong (Amendments A-79, A-80).
 const WON: i64 = 16;
 const OUTDONE: i64 = 17;
+const INHERITED: i64 = 20;
+const RICHER: i64 = 21;
 /// Words said in anger (Amendment A-82).
 const INSULTED: i64 = 18;
 /// Someone spoke up for whoever the tale is of (Amendment A-83).
@@ -164,6 +194,8 @@ const READS: &[FactType] = &[
     TEMPERAMENT,
     AFFECTION,
     ANGER,
+    FEAR,
+    STYLE,
     GRATITUDE,
     GRIEF,
     GUILT,
@@ -177,7 +209,7 @@ const READS: &[FactType] = &[
     TALE_TO,
     SOCIETY_BOND,
 ];
-const WRITES: &[FactType] = &[ANGER, GRATITUDE, GRIEF, GUILT, PRIDE];
+const WRITES: &[FactType] = &[ANGER, FEAR, GRATITUDE, GRIEF, GUILT, PRIDE];
 
 /// Raises feelings as deeds come to be believed, and lets go of those that are spent.
 pub struct Feelings {
@@ -185,16 +217,24 @@ pub struct Feelings {
     hourly: Step,
     norms: Norms,
     rules: FeelingRules,
+    fear: Option<FearRules>,
 }
 
 impl Feelings {
     /// By `norms` and `rules`; what is spent is let go of as often as `hourly` says.
-    pub const fn new(clock: SimClock, hourly: Step, norms: Norms, rules: FeelingRules) -> Self {
+    pub const fn new(
+        clock: SimClock,
+        hourly: Step,
+        norms: Norms,
+        rules: FeelingRules,
+        fear: Option<FearRules>,
+    ) -> Self {
         Self {
             clock,
             hourly,
             norms,
             rules,
+            fear,
         }
     }
 
@@ -208,6 +248,8 @@ impl Feelings {
             r.guilt_fade_per_day
         } else if feeling == PRIDE {
             r.pride_fade_per_day
+        } else if feeling == FEAR {
+            self.fear.map_or(r.anger_fade_per_day, |f| f.fade_per_day)
         } else {
             r.grief_fade_per_day
         };
@@ -277,9 +319,10 @@ impl Feelings {
         // Another's place is begrudged by how much one wanted it.
         let worth = match kind {
             OUTDONE => worth * (dial(STATUS) + dial(POWER)) / (2 * ORDINARY),
+            INHERITED | RICHER => worth * dial(ACQUISITIVENESS) / ORDINARY,
             _ => worth,
         };
-        let begrudged = kind == WON || kind == OUTDONE;
+        let begrudged = [WON, OUTDONE, INHERITED, RICHER].contains(&kind);
         let mut out = Vec::new();
         let death = kind == 7 || kind == 8;
         if death && mind != to && by != Some(mind) && fond(to) >= self.rules.grief_above {
@@ -288,6 +331,30 @@ impl Feelings {
         let Some(by) = by else {
             return out;
         };
+        if let Some(afraid) = self.fear.filter(|_| by != mind) {
+            let bold = view
+                .read_all(FactKey::new(mind, STYLE))
+                .into_iter()
+                .filter_map(|f| f.value.as_vec3());
+            let bold = bold
+                .filter(|[which, _, _]| *which == BOLDNESS)
+                .map(|[_, d, _]| d);
+            let timid = 2 * ORDINARY - bold.last().unwrap_or(ORDINARY);
+            let key = FactKey::pair(mind, FEAR, by);
+            let how = match kind {
+                STRUCK if to == mind => afraid.struck,
+                KILLED => afraid.killed,
+                _ => 0,
+            };
+            // Of whom one loves one is not much afraid.
+            let how = sure(how) * timid / ORDINARY * (FULL - fond(by)) / FULL;
+            if how > 0 {
+                out.push((key, how));
+            }
+            if kind == APOLOGISED && to == mind {
+                out.push((key, -self.held(view, key) * afraid.sorry_percent / 100));
+            }
+        }
         if kind == PLEADED {
             // From someone one thinks much of, it takes some of one's anger away; the vengeful are
             // slower to be talked round (Amendment A-83).
@@ -398,7 +465,16 @@ impl Feelings {
             let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
             out.push((FactKey::pair(mind, ANGER, by), blamed));
         } else {
-            out.push((FactKey::pair(mind, GRATITUDE, by), felt));
+            // Good done to whom one is angry with, more than one is fond of them, is no kindness to
+            // oneself (Amendment A-88).
+            let foe = self.held(view, FactKey::pair(mind, ANGER, to)) - fond(to);
+            if foe > 0 && !said(kind) {
+                let blamed = sure(worth) * foe / FULL * dial(VENGEANCE) / ORDINARY;
+                let blamed = blamed * (FULL - fond(by) / 2) / FULL;
+                out.push((FactKey::pair(mind, ANGER, by), blamed));
+            } else {
+                out.push((FactKey::pair(mind, GRATITUDE, by), felt));
+            }
         }
         out
     }

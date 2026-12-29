@@ -218,6 +218,8 @@ pub const FELT_GRATITUDE: FactType = FactType::new("info.self.gratitude");
 pub const FELT_GUILT: FactType = FactType::new("info.self.guilt");
 /// How it grieves for someone.
 pub const FELT_GRIEF: FactType = FactType::new("info.self.grief");
+/// How afraid it is of someone (Amendment A-87).
+pub const FELT_FEAR: FactType = FactType::new("info.self.fear");
 /// How proud it feels.
 pub const FELT_PRIDE: FactType = FactType::new("info.self.pride");
 /// Each feeling about someone, as Living Systems has it, and as the mind knows it.
@@ -226,6 +228,7 @@ pub const FEELINGS: &[(FactType, FactType)] = &[
     (FactType::new("living.feeling.gratitude"), FELT_GRATITUDE),
     (FactType::new("living.feeling.guilt"), FELT_GUILT),
     (FactType::new("living.feeling.grief"), FELT_GRIEF),
+    (FactType::new("living.feeling.fear"), FELT_FEAR),
 ];
 /// How proud a mind is — **Living Systems'**.
 pub const LIVING_PRIDE: FactType = FactType::new("living.feeling.pride");
@@ -280,6 +283,8 @@ pub const PHYS_DID_TO: FactType = FactType::new("physical.body.did_to");
 pub const PROMISED: FactType = FactType::new("info.promised");
 /// What two people are to each other — **Society's** (Amendment A-11).
 pub const SOC_BOND: FactType = FactType::new("society.bond");
+/// What someone came into from someone dead, of the pair — **Economy's** (Amendment A-89).
+pub const ECON_ESTATE: FactType = FactType::new("economy.estate");
 /// The intent to take up a post — **Society's** (Amendment A-65).
 pub const SOC_ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
 /// What a mind is driven by, `[motive, dial, 0]` — **decision systems'** (Amendment A-51).
@@ -306,6 +311,7 @@ pub const OWNED: &[FactType] = &[
     FELT_GRATITUDE,
     FELT_GUILT,
     FELT_GRIEF,
+    FELT_FEAR,
     FELT_PRIDE,
     TALE,
     TALE_KIND,

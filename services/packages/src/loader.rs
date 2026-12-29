@@ -224,6 +224,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         purpose: package.purpose_rules,
         company: package.company_rules,
         feelings: package.norms.zip(package.feeling_rules),
+        fear: package.fear_rules,
         blows: package.blow_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,

@@ -161,6 +161,7 @@ const THINK_READS: &[FactType] = &[
     TEMPERAMENT,
     FELT_LONELINESS,
     FELT_ANGER,
+    crate::schema::FELT_FEAR,
     FELT_GUILT,
     TALE,
     TALE_KIND,

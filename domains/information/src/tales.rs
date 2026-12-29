@@ -74,6 +74,10 @@ pub const OUTDONE: i64 = 17;
 pub const INSULTED: i64 = 18;
 /// [`TALE_KIND`]: spoke up to another for someone, [`TALE_OF`], they are angry with (Amendment A-83).
 pub const PLEADED: i64 = 19;
+/// [`TALE_KIND`]: came into what another hoped for from someone dead, [`TALE_OF`] (Amendment A-89).
+pub const INHERITED: i64 = 20;
+/// [`TALE_KIND`]: has many times as much as another, who would have it (Amendment A-90).
+pub const RICHER: i64 = 21;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;

@@ -317,6 +317,8 @@ pub const FELT_NEED_MET_BY: FactType = FactType::new("info.self.need_met_by");
 /// How lonely the mind feels (Amendment A-61): a level.
 pub const FELT_LONELINESS: FactType = FactType::new("info.self.loneliness");
 /// How angry it feels with someone (Amendment A-60): a level, as the rest are.
+pub const FELT_FEAR: FactType = FactType::new("info.self.fear");
+/// How angry the mind feels with someone (Amendment A-60).
 pub const FELT_ANGER: FactType = FactType::new("info.self.anger");
 /// How grateful it feels to someone.
 pub const FELT_GRATITUDE: FactType = FactType::new("info.self.gratitude");

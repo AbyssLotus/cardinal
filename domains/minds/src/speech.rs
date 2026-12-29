@@ -26,6 +26,7 @@ const READS: &[FactType] = &[
     FELT_HUNGER,
     FELT_LONELINESS,
     FELT_ANGER,
+    FELT_FEAR,
     FELT_GRATITUDE,
     FELT_GRIEF,
     FELT_GUILT,
@@ -429,6 +430,7 @@ impl Speech {
         let roused = angry * s.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY
             * (2 * ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR))
             / ORDINARY;
+        let roused = roused - s.feels(FELT_FEAR, to);
         (angry > 0 && roused >= r.insult_above && !Self::lately(s, TALE_INSULTED, to)).then_some(
             Saying {
                 worth: self.rules.tale_points + roused / 20,
@@ -658,6 +660,17 @@ impl PerEntity for Speech {
                 }
             }
             let Some(saying) = self.choose(&speaker, &near) else {
+                // With nothing to say, one lets go of what was asked, and answered, a day ago
+                // (Amendment A-86).
+                for fact in [ASKED_FOR, DUTY] {
+                    for (about, f) in view.read_about(me, fact) {
+                        if speaker.seconds_since(f.provenance.tick) > SAY_AGAIN {
+                            let key = FactKey::pair(me, fact, about);
+                            let (gone, why) = (Change::Tombstone, Cause::new("long_past"));
+                            out.push(Proposal::new(self.id(), key, ctx.basis_tick(), gone, why));
+                        }
+                    }
+                }
                 continue;
             };
             let because = match (saying.kind, saying.of) {

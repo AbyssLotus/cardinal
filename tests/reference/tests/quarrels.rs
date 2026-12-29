@@ -1,18 +1,22 @@
 //! Grounds for quarrel that are no blow and no theft: a word not kept (Amendment A-77), wrongs that add
 //! up (A-78), a love won by another (A-79), and a place another has (A-80). And what comes of them:
-//! insults (A-82), good words (A-83), feuds (A-84), and heads cast down (A-85).
+//! insults (A-82), good words (A-83), feuds (A-84), heads cast down (A-85), and fear (A-87). And whose
+//! side one is on (A-88), what the dead leave (A-89), and what one's neighbours have (A-90).
 
 use information::schema::{AFFECTION, PROMISED, TALE, TALE_BY, TALE_KIND, TALE_TO};
-use information::tales::{FORSOOK, INSULTED, OUTDONE, PLEADED, STRUCK, TOOK, WON};
-use information::talk::{AGREE, BRING, INSULT, PLEAD, STOP};
+use information::tales::{
+    FORSOOK, GAVE, INHERITED, INSULTED, OUTDONE, PLEADED, RICHER, STRUCK, TOOK, WON,
+};
+use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
 use kernel::time::SimClock;
 use kernel::value::Value;
-use living::schema::{ANGER, GUILT};
+use living::schema::{ANGER, FEAR, GRATITUDE, GUILT, HEALTH};
 use minds::schema::{
-    MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_KINDNESS, MOTIVE_POWER, MOTIVE_STATUS, MOTIVE_VENGEANCE,
+    MOTIVE_ACQUISITIVENESS, MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_KINDNESS, MOTIVE_POWER,
+    MOTIVE_STATUS, MOTIVE_VENGEANCE, STYLE_BOLDNESS,
 };
 use packages::WorldPackage;
 use reference::id::*;
@@ -342,4 +346,123 @@ fn whoever_has_struck_back_leaves_it_at_that_for_a_while() {
         blows += u32::from(last.is_some_and(|f| f.provenance.tick == city.tick));
     }
     assert_eq!(blows, 1);
+}
+
+#[test]
+fn whoever_is_struck_is_afraid_and_less_so_once_it_is_made_up() {
+    let afraid = |bold: i64| {
+        let mut city = together(&[ALICE, BOB, ERIN], |p| {
+            p.style = vec![(BOB, vec![(STYLE_BOLDNESS, bold)])];
+        });
+        city.strike(ALICE, BOB).run(6);
+        assert_eq!(feels(&city, ERIN, FEAR, ALICE), 0, "it was not her");
+        let first = feels(&city, BOB, FEAR, ALICE);
+        city.say(ALICE, SORRY, BOB, 0).run(4);
+        (first, feels(&city, BOB, FEAR, ALICE))
+    };
+    let (timid, bold) = (afraid(10), afraid(90));
+    assert!(timid.0 > 3 * bold.0, "{timid:?} against {bold:?}");
+    assert!(timid.1 < timid.0 * 6 / 10, "{timid:?}");
+}
+
+#[test]
+fn the_timid_keep_out_of_the_way_of_whom_they_fear() {
+    // Alice has struck Bob, and stays; how many of the next minutes he is in the room with her.
+    let minutes_with_her = |fear: bool| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, BOB], |p| {
+            p.minds = rules.minds.iter().filter(|m| m.0 == BOB).copied().collect();
+            p.style = vec![(BOB, vec![(STYLE_BOLDNESS, 5)])];
+            p.motives = vec![(BOB, vec![(MOTIVE_VENGEANCE, 0)])];
+            p.roles.clear();
+            p.post_rules = None;
+            p.routines.clear();
+            if !fear {
+                p.fear_rules = None;
+            }
+        });
+        city.strike(ALICE, BOB).run(6);
+        city.release(BOB);
+        let mut with_her = 0;
+        for _ in 0..HOUR {
+            city.run(1);
+            with_her += u64::from(city.room_of(BOB) == city.room_of(ALICE));
+        }
+        with_her
+    };
+    let (afraid, not) = (minutes_with_her(true), minutes_with_her(false));
+    assert!(afraid < 15 && not > 45, "{afraid} minutes against {not}");
+}
+
+#[test]
+fn kindness_to_ones_enemy_is_no_kindness_to_oneself() {
+    let of_bob = |enemies: bool| {
+        let mut city = together(&[ALICE, BOB, ERIN], |_| {});
+        if enemies {
+            city.strike(ALICE, ERIN).run(6);
+        }
+        city.take(BOB, LAMP).run(4);
+        city.drop_into(BOB, LAMP, ALICE).run(4);
+        assert_eq!(tales(&city, ERIN, GAVE, BOB, ALICE), 1);
+        (
+            feels(&city, ERIN, GRATITUDE, BOB) > 0,
+            feels(&city, ERIN, ANGER, BOB) > 0,
+        )
+    };
+    assert_eq!(of_bob(false), (true, false));
+    assert_eq!(of_bob(true), (false, true));
+}
+
+#[test]
+fn whoever_is_as_near_to_the_dead_minds_who_got_it_all() {
+    // Erin dies, whom Finn and Dave were both kin to; one of them is left what she had.
+    let left = |greed: i64| {
+        let mut city = together(&[ERIN, BOB], |p| {
+            p.kin = vec![(ERIN, FINN, 5_000), (ERIN, DAVE, 5_000)];
+            let dials = vec![(MOTIVE_ACQUISITIVENESS, greed)];
+            p.motives = vec![(FINN, dials.clone()), (DAVE, dials)];
+        });
+        let coin = [FINN, DAVE].map(|who| city.coin(who));
+        for _ in 0..90 {
+            city.strike(BOB, ERIN).run(1);
+        }
+        assert_eq!(city.int(ERIN, HEALTH), Some(0));
+        city.run(2 * HOUR);
+        let finn_got_it = city.coin(FINN) > coin[0];
+        assert_ne!(finn_got_it, city.coin(DAVE) > coin[1], "one of them");
+        let (heir, other) = if finn_got_it {
+            (FINN, DAVE)
+        } else {
+            (DAVE, FINN)
+        };
+        assert_eq!(tales(&city, other, INHERITED, heir, other), 1);
+        assert_eq!(feels(&city, heir, ANGER, other), 0);
+        feels(&city, other, ANGER, heir)
+    };
+    let (grasping, content) = (left(90), left(10));
+    assert!(
+        grasping > 3 * content && content >= 0,
+        "{grasping} against {content}"
+    );
+}
+
+#[test]
+fn the_grasping_begrudge_a_neighbour_who_has_so_much_more() {
+    let minds_it = |greed: i64, has: i64| {
+        let city = together(&[BOB, FINN], |p| {
+            p.motives = vec![(BOB, vec![(MOTIVE_ACQUISITIVENESS, greed)])];
+            for purse in &mut p.purses {
+                if purse.0 == BOB || purse.0 == FINN {
+                    purse.1 = if purse.0 == BOB { 10 } else { has };
+                }
+            }
+        });
+        let told = tales(&city, BOB, RICHER, FINN, BOB);
+        assert_eq!(told > 0, feels(&city, BOB, ANGER, FINN) > 0);
+        assert_eq!(feels(&city, FINN, GUILT, BOB), 0, "he has done nothing");
+        told
+    };
+    assert_eq!(minds_it(90, 5_000), 1);
+    assert_eq!(minds_it(90, 20), 0, "not so much more");
+    assert_eq!(minds_it(50, 5_000), 0, "it does not matter to him so");
 }

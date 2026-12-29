@@ -100,6 +100,8 @@ pub struct LivingConfig {
     pub company: Option<company::CompanyRules>,
     /// What one feels about what people do (Amendment A-60), if anything.
     pub feelings: Option<(feelings::Norms, feelings::FeelingRules)>,
+    /// Whom people come to be afraid of (Amendment A-87), if anyone.
+    pub fear: Option<feelings::FearRules>,
     /// What a blow does to a body (Amendment A-59). Without it, nothing.
     pub blows: Option<systems::BlowRules>,
     /// How restless one grows without one's craft (Amendment A-58), if one does.
@@ -200,7 +202,7 @@ impl Domain for LivingDomain {
         if let Some((norms, rules)) = c.feelings {
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(feelings::Feelings::new(
-                c.clock, hourly, norms, rules,
+                c.clock, hourly, norms, rules, c.fear,
             )));
         }
         // The vital state of residents crossing into the scene (Amendment A-24).

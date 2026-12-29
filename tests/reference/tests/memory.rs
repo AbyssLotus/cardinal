@@ -1,12 +1,14 @@
 //! Long runs (Amendments A-53, A-54): the same world on any number of workers, nothing left of what
 //! is used up, and minds that forget what no longer matters to them.
 
-use information::schema::{AFFECTION, LEADS_TO, MADE_OF as BELIEF_MADE_OF, OWNER, PLACE_OF, TALE};
+use information::schema::{
+    AFFECTION, HEARD, LEADS_TO, MADE_OF as BELIEF_MADE_OF, OWNER, PLACE_OF, TALE,
+};
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
 use kernel::value::Value;
-use minds::schema::{GAVE_UP_ON, JUDGED};
-use physical::schema::{BODY_SIZE, MADE_OF};
+use minds::schema::{ASKED_FOR, DUTY, GAVE_UP_ON, JUDGED, TOLD};
+use physical::schema::{BODY_SIZE, CONTAINED_IN, MADE_OF};
 use reference::id::*;
 use reference::{e, package, with_tick_seconds, without_minds, City};
 
@@ -146,37 +148,65 @@ fn what_is_ones_own_is_remembered() {
 
 #[test]
 fn a_city_left_to_itself_does_not_grow_without_end() {
-    // What people tell of each other is let go of in a day here, not weeks. There is more of it in an
-    // eventful week than in a quiet one, so a month is compared with the month after: day five with
-    // day ten could not tell a busy week from a leak.
-    let mut pkg = with_tick_seconds(600);
-    let tales = pkg.tale_rules.as_mut().expect("Ashford tells tales");
-    (tales.remember_days, tales.concern_days) = (1, 1);
-    pkg.judge_rules.as_mut().expect("it judges").court_days = 1;
-    let mut city = City::from(pkg);
+    // There is more to tell of in an eventful week than in a quiet one, so a month is compared with the
+    // month after: day five with day ten could not tell a busy week from a leak.
+    let mut city = City::from(with_tick_seconds(600));
     let day = 144;
+    // What people come to know of a world that lasts, and have told each other of it, is not counted:
+    // that goes on growing until they know it all, for some hundred days (Amendment A-86).
+    let counted = |city: &City| {
+        let store = city.store();
+        let knowledge = information::schema::OWNED.iter();
+        let knowledge = knowledge.filter(|f| f.name().starts_with("info.belief."));
+        let known = knowledge.chain([&HEARD, &TOLD]).map(|fact| {
+            let minds = store.entities_with(*fact).into_iter();
+            minds
+                .map(|m| {
+                    store.read_about(m, *fact).len() + store.read_all(FactKey::new(m, *fact)).len()
+                })
+                .sum::<usize>()
+        });
+        store.len() - known.sum::<usize>()
+    };
     city.run(30 * day);
-    let (facts, sizes) = (
-        city.store().len(),
-        city.store().entities_with(BODY_SIZE).len(),
-    );
+    let (facts, sizes) = (counted(&city), city.store().entities_with(BODY_SIZE).len());
     city.run(30 * day);
-    let (later, later_sizes) = (
-        city.store().len(),
-        city.store().entities_with(BODY_SIZE).len(),
-    );
+    let (later, later_sizes) = (counted(&city), city.store().entities_with(BODY_SIZE).len());
     assert!(later < facts * 11 / 10, "{facts} facts, then {later}");
+    // And what they know is of things that are there.
+    let gone = |city: &City| {
+        let store = city.store();
+        let minds = store.entities_with(PLACE_OF).into_iter();
+        let places = minds.flat_map(|m| store.read_about(m, PLACE_OF));
+        let there = |e| store.read(FactKey::new(e, CONTAINED_IN)).is_some();
+        places.filter(|(what, _)| !there(*what)).count()
+    };
+    let gone = gone(&city);
+    assert!(gone < 100, "{gone} places of things that are no more");
     assert!(
         later_sizes < sizes + 30,
         "{sizes} things, then {later_sizes}: what is used up is gone"
     );
     // Nor does what each has given up on, or a head has judged (Amendment A-86): just after a head
-    // has sat, at ten in the morning, there is nothing judged but what they remember.
-    city.run(10 * 6 + 2);
+    // has sat, at ten in the morning of every seventh day, there is nothing judged but what they
+    // remember.
+    city.run(3 * day + 10 * 6 + 2);
     let store = city.store();
     let minds = store.entities_with(GAVE_UP_ON).into_iter();
     let given_up: usize = minds.map(|m| store.read_about(m, GAVE_UP_ON).len()).sum();
     assert!(given_up < 100, "{given_up} given up on");
+    let asked = [ASKED_FOR, DUTY].map(|fact| {
+        let minds = store.entities_with(fact).into_iter();
+        let old = |f: &kernel::fact::Fact| store.tick() - f.provenance.tick > 3 * day;
+        minds
+            .flat_map(|m| store.read_about(m, fact))
+            .filter(|(_, f)| old(f))
+            .count()
+    });
+    assert!(
+        asked.iter().all(|n| *n < 20),
+        "{asked:?} asked and answered days ago"
+    );
     let mut judged = 0;
     for head in store.entities_with(JUDGED) {
         for (tale, _) in store.read_about(head, JUDGED) {

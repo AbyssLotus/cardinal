@@ -181,7 +181,12 @@ pub const GRIEF: FactType = FactType::new("living.feeling.grief");
 /// How proud a mind is of the good it has done: a level.
 pub const PRIDE: FactType = FactType::new("living.feeling.pride");
 /// What a mind feels about what people did (Amendment A-60).
-pub const FEELINGS: &[FactType] = &[ANGER, GRATITUDE, GUILT, GRIEF, PRIDE];
+/// How afraid a mind is of someone (Amendment A-87): a fact about a pair, a level.
+pub const FEAR: FactType = FactType::new("living.feeling.fear");
+/// How a mind does things, `[style, dial, 0]` — **decision systems'** (Amendment A-51).
+pub const STYLE: FactType = FactType::new("mind.style");
+/// Every feeling.
+pub const FEELINGS: &[FactType] = &[ANGER, FEAR, GRATITUDE, GUILT, GRIEF, PRIDE];
 
 /// A tale a mind believes — **the information layer's** (Amendment A-59).
 pub const TALE: FactType = FactType::new("info.belief.tale");

@@ -89,6 +89,8 @@ pub const DEEDS: &[(i64, &str)] = &[
     (17, "{by} had the place {to} wanted"),
     (18, "{by} insulted {to}"),
     (19, "{by} spoke up to {to} for someone"),
+    (20, "{by} came into what {to} had hoped for"),
+    (21, "{by} has so much more than {to}"),
 ];
 
 /// Every sentence.
@@ -111,6 +113,12 @@ pub const LINES: &[Line] = &[
         "living.feeling.anger",
         "came_to_know",
         "{s} was angry with {a}",
+    )),
+    once(line(
+        Telling,
+        "living.feeling.fear",
+        "came_to_know",
+        "{s} was afraid of {a}",
     )),
     once(line(
         Telling,
