@@ -87,6 +87,11 @@ pub struct MoveRules {
     pub step_height_cm: i64,
     /// The steepest ground a body walks over, as a percentage grade.
     pub max_slope_percent: i64,
+    /// The steepest ground a body clambers over where there is no way it can walk, as a percentage
+    /// grade (Amendment A-75).
+    pub clamber_slope_percent: i64,
+    /// How fast it clambers, as a percentage of its walk.
+    pub clamber_speed_percent: i64,
     /// The cell size of a travel planning grid, in centimetres.
     pub nav_cell_cm: i64,
     /// How far beyond its own body a body can reach to operate something, in centimetres.
@@ -222,7 +227,7 @@ struct Planner<'v> {
     rules: MoveRules,
     walls: BTreeMap<EntityId, Vec<(EntityId, BodyBox)>>,
     slopes: BTreeMap<(EntityId, i64, i64), Option<i64>>,
-    grids: BTreeMap<(EntityId, i64), Grid>,
+    grids: BTreeMap<(EntityId, i64, i64), Grid>,
     routes: BTreeMap<(EntityId, EntityId, Option<[i64; 3]>), Option<Vec<Way>>>,
     /// The places no one can walk into this tick: water or flood too deep to wade, not frozen
     /// hard (Amendment A-39). Found once per tick from the few places with water.
@@ -452,7 +457,7 @@ impl<'v> Planner<'v> {
 
     /// Whether a walker of horizontal radius `r` can go straight from `a` to `b` in `frame`: no
     /// obstacle's footprint (grown by `r`) crosses the track, and no ground along it is steeper
-    /// than the rules allow.
+    /// than `max`.
     fn clear(
         &mut self,
         frame: EntityId,
@@ -460,6 +465,7 @@ impl<'v> Planner<'v> {
         r: i64,
         a: [i64; 3],
         b: [i64; 3],
+        max: i64,
     ) -> bool {
         if walls.iter().any(|w| w.track_hits(a, b, r)) {
             return false;
@@ -467,18 +473,50 @@ impl<'v> Planner<'v> {
         if crate::terrain::spacing(self.view, frame).is_none() {
             return true;
         }
+        let (steep, _) = self.steeper(frame, a, b, max, true);
+        steep == 0
+    }
+
+    /// How many of the points looked at along the straight line from `a` to `b` in `frame` lie on
+    /// ground steeper than `max`, and how many were looked at; if `any` will do, up to the first.
+    fn steeper(
+        &mut self,
+        frame: EntityId,
+        a: [i64; 3],
+        b: [i64; 3],
+        max: i64,
+        any: bool,
+    ) -> (i64, i64) {
         let run = flat_distance(a, b);
         let samples = (run / self.rules.nav_cell_cm.max(1)).clamp(1, 4096);
-        let max = self.rules.max_slope_percent;
-        (0..=samples).all(|k| {
+        let mut steep = 0;
+        for k in 0..=samples {
             let x = a[0] + (b[0] - a[0]) * k / samples;
             let y = a[1] + (b[1] - a[1]) * k / samples;
-            self.slope(frame, x, y).map_or(true, |s| s <= max)
-        })
+            if self.slope(frame, x, y).is_some_and(|s| s > max) {
+                steep += 1;
+                if any {
+                    break;
+                }
+            }
+        }
+        (steep, samples + 1)
+    }
+
+    /// How fast a body that walks at `speed` goes straight from `a` to `b` in `frame`, clambering
+    /// where the ground is too steep to walk (Amendment A-75).
+    fn pace(&mut self, frame: EntityId, a: [i64; 3], b: [i64; 3], speed: i64) -> i64 {
+        if crate::terrain::spacing(self.view, frame).is_none() {
+            return speed;
+        }
+        let (steep, all) = self.steeper(frame, a, b, self.rules.max_slope_percent, false);
+        let slow = self.rules.clamber_speed_percent.clamp(1, 100);
+        // Each steep part takes as long as `100 / slow` parts that are not.
+        (speed * all * slow / ((all - steep) * slow + steep * 100)).max(1)
     }
 
     /// A grid over `lo..hi` of `frame`, with every cell blocked that lies inside one of `walls`'
-    /// footprints (grown by `r`) or on ground steeper than the rules allow. Obstacles are
+    /// footprints (grown by `r`) or on ground steeper than `max`. Obstacles are
     /// stamped onto only the cells under their own extent, so building costs the obstacles'
     /// area, not cells × obstacles.
     fn build_grid(
@@ -488,6 +526,7 @@ impl<'v> Planner<'v> {
         hi: [i64; 2],
         walls: &[BodyBox],
         r: i64,
+        max: i64,
     ) -> Grid {
         let span = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1);
         let cell = self
@@ -524,7 +563,6 @@ impl<'v> Planner<'v> {
             }
         }
         if crate::terrain::spacing(self.view, frame).is_some() {
-            let max = self.rules.max_slope_percent;
             for j in 0..ny {
                 for i in 0..nx {
                     let c = grid.centre(i, j, 0);
@@ -566,6 +604,7 @@ impl<'v> Planner<'v> {
             })
             .collect();
         let step = self.rules.step_height_cm;
+        let max = self.rules.max_slope_percent;
         let walls: Vec<BodyBox> = self
             .walls_in(frame)
             .into_iter()
@@ -579,7 +618,7 @@ impl<'v> Planner<'v> {
             .filter_map(|s| {
                 let at = [s[0], s[1], start[2]];
                 let gap = flat_distance(at, from);
-                (gap > away + ARRIVAL_TOLERANCE && self.clear(frame, &walls, r, start, at))
+                (gap > away + ARRIVAL_TOLERANCE && self.clear(frame, &walls, r, start, at, max))
                     .then(|| (gap < far, -gap.min(far), flat_distance(start, at), s))
             })
             .min()
@@ -589,7 +628,8 @@ impl<'v> Planner<'v> {
     /// The next point a walker standing at `start` in `frame` should walk straight to on its way
     /// to `goal`, stopping `stop` short of it: the goal itself if the way is clear, else the
     /// farthest clear point along a planned path around the obstacles. `None` if no path exists.
-    /// `target` is the thing walked up to, if any — not an obstacle to its own approach.
+    /// `target` is the thing walked up to, if any — not an obstacle to its own approach. Where no
+    /// way can be walked, one that can be clambered will do (Amendment A-75).
     fn next_waypoint(
         &mut self,
         frame: EntityId,
@@ -598,6 +638,29 @@ impl<'v> Planner<'v> {
         goal: [i64; 3],
         stop: i64,
         target: Option<EntityId>,
+    ) -> Option<[i64; 2]> {
+        let (walk, clamber) = (
+            self.rules.max_slope_percent,
+            self.rules.clamber_slope_percent,
+        );
+        let way = self.waypoint_over(frame, walker, start, goal, stop, target, walk);
+        if way.is_some() || clamber <= walk || !has_terrain(self.view, frame) {
+            return way;
+        }
+        self.waypoint_over(frame, walker, start, goal, stop, target, clamber)
+    }
+
+    /// [`Self::next_waypoint`], over ground no steeper than `max`.
+    #[allow(clippy::too_many_arguments)]
+    fn waypoint_over(
+        &mut self,
+        frame: EntityId,
+        walker: EntityId,
+        start: [i64; 3],
+        goal: [i64; 3],
+        stop: i64,
+        target: Option<EntityId>,
+        max: i64,
     ) -> Option<[i64; 2]> {
         let r = radius(self.view, walker);
         let step = self.rules.step_height_cm;
@@ -628,7 +691,7 @@ impl<'v> Planner<'v> {
             [goal[0], goal[1]]
         };
         let end3 = [end[0], end[1], start[2]];
-        if self.clear(frame, &walls, r, start, end3) {
+        if self.clear(frame, &walls, r, start, end3, max) {
             return Some(end);
         }
 
@@ -640,7 +703,7 @@ impl<'v> Planner<'v> {
             (None, Some(far)) => Some(([0, 0], far)),
             (None, None) => None,
         };
-        let shared_key = (frame, r);
+        let shared_key = (frame, r, max);
         let grid = match fixed {
             Some(_) if !personal && self.grids.contains_key(&shared_key) => {
                 self.grids.remove(&shared_key).expect("checked present")
@@ -648,7 +711,7 @@ impl<'v> Planner<'v> {
             Some((lo, hi)) if !personal => {
                 // Shared: the region's own bounds only, never stretched to fit one walker (a
                 // point outside them plans from the nearest edge cell).
-                self.build_grid(frame, lo, hi, &walls, r)
+                self.build_grid(frame, lo, hi, &walls, r, max)
             }
             Some((lo, hi)) => {
                 let lo = [
@@ -659,7 +722,7 @@ impl<'v> Planner<'v> {
                     hi[0].max(start[0]).max(goal[0]),
                     hi[1].max(start[1]).max(goal[1]),
                 ];
-                self.build_grid(frame, lo, hi, &walls, r)
+                self.build_grid(frame, lo, hi, &walls, r, max)
             }
             None => {
                 let mut lo = [start[0].min(goal[0]), start[1].min(goal[1])];
@@ -676,6 +739,7 @@ impl<'v> Planner<'v> {
                     [hi[0] + pad, hi[1] + pad],
                     &walls,
                     r,
+                    max,
                 )
             }
         };
@@ -693,7 +757,7 @@ impl<'v> Planner<'v> {
                 } else {
                     grid.centre(i, j, start[2])
                 };
-                if self.clear(frame, &walls, r, start, target_pt) {
+                if self.clear(frame, &walls, r, start, target_pt, max) {
                     answer = Some([target_pt[0], target_pt[1]]);
                     break;
                 }
@@ -1257,6 +1321,7 @@ impl Travel {
                     let end = self.footing(view, body, spot, to);
                     facing = compass(end[0] - spot.at[0], end[1] - spot.at[1]).or(facing);
                     let dist = distance(spot.at, end);
+                    let speed = plan.pace(spot.here, spot.at, end, speed);
                     let takes = rules.moments_for(dist, speed);
                     if takes <= moments - now && moments > 1 {
                         spot.at = end;

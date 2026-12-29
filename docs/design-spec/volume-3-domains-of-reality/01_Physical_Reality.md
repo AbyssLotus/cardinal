@@ -805,6 +805,8 @@ Physical Reality's own constraints are facts about bodies and places, and every 
 
 **Travel** obeys all of these. A body given somewhere to go — a place to enter or a thing to reach — is moved by Physical Reality: from region to region through openings it fits and that are open, and within a region around whatever is solid, at the speed it was asked to travel, one straight segment at a time. A journey takes the time it takes, whatever the length of a tick *(Amendment A-69)*: it is carried out in moments, a second long or a tick where that is shorter, and in one tick a body walks, passes openings and walks on for as many moments as the tick holds. Two bodies cannot squeeze through one opening at the same moment; the one with the lower id goes first. When no way exists, the travel is reported blocked — a fact a decider can read and reconsider — rather than silently abandoned or impossibly completed.
 
+*Steep ground (Amendment A-75).* A body walks over ground up to a grade the world sets. Where no way can be walked, it clambers over steeper ground, up to a second grade and far more slowly; past that, nobody goes.
+
 *The way it came (Amendment A-71).* Physical Reality reports what a body last passed on its way: both faces of each opening, and each place without walls whose edge it crossed.
 
 *Standing clear (Amendment A-57).* A body may be asked to stand clear of a thing in its own place, by so much, instead of beside it. It goes to the nearest spot so far off that it can walk straight to, or as far as the place allows.

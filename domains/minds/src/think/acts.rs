@@ -75,17 +75,28 @@ impl Acts<'_> {
             Cause::new(why),
         ));
     }
-    /// Give up trying to get `thing`, for now (Amendment A-18).
-    pub(crate) fn give_up_on(&mut self, thing: EntityId) {
+    /// Hold `value` in `fact` about `about`.
+    pub(crate) fn set_about(
+        &mut self,
+        fact: FactType,
+        about: EntityId,
+        value: Value,
+        why: &'static str,
+    ) {
         self.out.push(
             Proposal::new(
                 SystemId::new("minds.think"),
-                FactKey::pair(self.me, GAVE_UP_ON, thing),
+                FactKey::pair(self.me, fact, about),
                 self.ctx.basis_tick(),
-                Change::Set(Value::Int(self.ctx.tick() as i64)),
-                Cause::new("could_not_reach_it"),
+                Change::Set(value),
+                Cause::new(why),
             )
             .because_of(self.from[0]),
         );
+    }
+    /// Give up trying to get `thing`, for now (Amendment A-18).
+    pub(crate) fn give_up_on(&mut self, thing: EntityId) {
+        let now = Value::Int(self.ctx.tick() as i64);
+        self.set_about(GAVE_UP_ON, thing, now, "could_not_reach_it");
     }
 }

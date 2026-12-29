@@ -8,6 +8,8 @@ pub(crate) struct Mind<'a> {
     pub(crate) me: EntityId,
     /// The openings that lately proved no way through (Amendment A-61): not counted on.
     pub(crate) shut: BTreeSet<EntityId>,
+    /// The places it lately found no way to (Amendment A-74).
+    pub(crate) no_way_to: BTreeSet<EntityId>,
     /// The tick up to which what it gave up on is old enough to try again (Amendment A-68).
     pub(crate) tries_again: u64,
     /// What each opening on a way costs, and each hour of walking (Amendment A-70).

@@ -3052,3 +3052,37 @@ they stood where the work is done, in under a fifth of a fire's heat, and lost a
 **Rationale.** In winter people set out for food, turned back for warmth on the way, and set out again once warm, until
 they starved. Three degrees above any harm, the cold was worth hundreds of thousands of points; starving was worth six
 thousand.
+
+---
+
+## A-74 — No way there (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*No way there*)
+
+**Change.** A mind that finds no way to a place remembers the place (`mind.no_way_to`). For as long as a shut way is
+left be (`retry_seconds`, Amendment A-61), it leaves be whatever it believes is there, unless it stands there itself.
+It used to give up on the place alone, and set out at once for a thing in it.
+
+**Tests:** `tests/reference/tests/motives.rs` (Lena, on a ridge she cannot leave, and the bread at the mill).
+
+**Rationale.** Lena spent the days she starved setting out for the mill's loaves every forty minutes, from a ridge with
+no way down, beside a bush with berries on it.
+
+---
+
+## A-75 — Clambering (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1, *Travel*
+- `worlds/ashford.world`, `[rules.physical]`: `clamber_slope_percent`, `clamber_speed_percent`
+
+**Change.** Where a body can walk no way over the ground, it goes by one it can clamber: over ground as steep as
+`clamber_slope_percent`, at `clamber_speed_percent` of its walk for as much of the way as is too steep to walk. Where a
+way can be walked, however long, it is walked. Steeper ground still stops everybody.
+
+**Tests:** `tests/reference/tests/movement.rs` (Lena comes down from the ridge, at ticks of one second and of ten; the
+hiker still goes round by the pass).
+
+**Rationale.** Ground can be shaped by the world's author, by digging, and by water. A slope a little too steep to walk
+was a wall, and whoever stood above it stood there for life.

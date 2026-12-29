@@ -616,7 +616,7 @@ impl Think {
                                 acts.give_up_on(opening);
                                 Self::go(acts, goal, speed, "another_way");
                             }
-                            None => Self::no_way(acts, goal),
+                            None => Self::no_way(mind, acts, goal),
                         }
                     }
                 }
@@ -631,7 +631,7 @@ impl Think {
                     Self::go(acts, goal, speed, "resume");
                 }
             }
-            Some(STEP_APPROACH) if blocked => Self::no_way(acts, goal),
+            Some(STEP_APPROACH) if blocked => Self::no_way(mind, acts, goal),
             Some(STEP_APPROACH) if going.is_none() => {
                 if let Some(opening) = via {
                     acts.set(STEP, Value::Int(STEP_OPEN), "opening_the_way");

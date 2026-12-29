@@ -11,11 +11,12 @@ use crate::schema::{
     BELIEF_PLACE_OF, BELIEF_RECIPE_AT, BELIEF_RECIPE_MAKES, BELIEF_RECIPE_NEEDS, BELIEF_STOCK,
     BELIEF_WARMTH_OF, BELIEF_YIELDS, BLOCKED, CURIOSITY, DIRECTED, FELT_BODY_HEAT, FELT_FATIGUE,
     FELT_HEALTH, FELT_HUNGER, FELT_NEED, FELT_NEED_MET_BY, GAVE_UP_ON, GOAL, GOING_TO, HOME, LIKES,
-    MET_BY_DOSE, MET_BY_PRESENCE, OBJECT, REASON, REASON_CURIOSITY, REASON_DOSE, REASON_HUNGER,
-    REASON_NEED, REASON_ROUTINE, REASON_WANT, REASON_WARMTH, REASON_WORK, REFUSED, REST, RESTING,
-    ROUTINE, SCORE, STEP, STEP_APPROACH, STEP_CLAIM, STEP_CONSUME, STEP_DROP, STEP_FETCH, STEP_GO,
-    STEP_MAKE, STEP_OPEN, STEP_PICK, STEP_TAKE, TEMPERAMENT, TRAVEL_SPEED, TRAVEL_TO, VIA,
-    WALK_SPEED, WORK_CARRIES, WORK_FROM, WORK_HOURS, WORK_KEEP, WORK_MAKES, WORK_ROLE, WORK_TO,
+    MET_BY_DOSE, MET_BY_PRESENCE, NO_WAY_TO, OBJECT, REASON, REASON_CURIOSITY, REASON_DOSE,
+    REASON_HUNGER, REASON_NEED, REASON_ROUTINE, REASON_WANT, REASON_WARMTH, REASON_WORK, REFUSED,
+    REST, RESTING, ROUTINE, SCORE, STEP, STEP_APPROACH, STEP_CLAIM, STEP_CONSUME, STEP_DROP,
+    STEP_FETCH, STEP_GO, STEP_MAKE, STEP_OPEN, STEP_PICK, STEP_TAKE, TEMPERAMENT, TRAVEL_SPEED,
+    TRAVEL_TO, VIA, WALK_SPEED, WORK_CARRIES, WORK_FROM, WORK_HOURS, WORK_KEEP, WORK_MAKES,
+    WORK_ROLE, WORK_TO,
 };
 use crate::schema::{
     ACT_DIG, ACT_MEND, ACT_PICK_OF, ACT_WORK, BELIEF_FIXTURE, BELIEF_GROUND, BELIEF_HARDNESS,
@@ -197,6 +198,7 @@ const THINK_READS: &[FactType] = &[
     HOME,
     OBJECT,
     GAVE_UP_ON,
+    NO_WAY_TO,
     WORK_ROLE,
     WORK_CARRIES,
     WORK_MAKES,
@@ -245,6 +247,7 @@ const THINK_WRITES: &[FactType] = &[
     ACT_CLAIM,
     OBJECT,
     GAVE_UP_ON,
+    NO_WAY_TO,
     ACT_DROP,
     ACT_DROP_INTO,
     ACT_STRIKE,
@@ -335,16 +338,18 @@ impl Think {
         me: EntityId,
         out: &mut Vec<Proposal>,
     ) {
-        let shut = view
-            .read_about(me, GAVE_UP_ON)
-            .into_iter()
-            .map(|(thing, _)| thing)
-            .filter(|t| self.lately_shut(view, me, *t, ctx.tick()))
-            .collect();
+        let lately = |fact| {
+            let all = view.read_about(me, fact).into_iter();
+            all.map(|(thing, _)| thing)
+                .filter(|t| self.lately(view, FactKey::pair(me, fact, *t), ctx.tick()))
+                .collect()
+        };
+        let (shut, no_way_to) = (lately(GAVE_UP_ON), lately(NO_WAY_TO));
         let mind = Mind {
             view,
             me,
             shut,
+            no_way_to,
             tries_again: self.tries_again(ctx.tick()),
             hop_cost: self.rules.hop_cost,
             walk_cost_per_hour: self.rules.walk_cost_per_hour,
@@ -577,6 +582,7 @@ impl Think {
                 view: acts.view,
                 me: acts.me,
                 shut: BTreeSet::new(),
+                no_way_to: BTreeSet::new(),
                 tries_again: 0,
                 hop_cost: 0,
                 walk_cost_per_hour: 0,
@@ -675,22 +681,20 @@ impl Think {
         acts.set(TRAVEL_SPEED, Value::Int(speed), why);
     }
 
-    /// Let go of `goal`, which there proved to be no way to, and leave it be for a while.
-    pub(crate) fn no_way(acts: &mut Acts, goal: EntityId) {
+    /// Let go of `goal`, which there proved to be no way to, and leave it be for a while; and with
+    /// it the place it is in, and all else there (Amendment A-74).
+    pub(crate) fn no_way(mind: &Mind, acts: &mut Acts, goal: EntityId) {
         acts.give_up_on(goal);
+        if let Some(place) = mind.place_of(goal).filter(|p| mind.here() != Some(*p)) {
+            let found_none = Value::Int(acts.ctx.tick() as i64);
+            acts.set_about(NO_WAY_TO, place, found_none, "no_way");
+        }
         Self::settle(acts, "no_way");
     }
 
-    /// Whether `me` lately found no way to `target`, or through it.
-    pub(crate) fn lately_shut(
-        &self,
-        view: &dyn CommittedView,
-        me: EntityId,
-        target: EntityId,
-        tick: u64,
-    ) -> bool {
-        let gave_up = view.read(FactKey::pair(me, GAVE_UP_ON, target));
-        gave_up.is_some_and(|f| {
+    /// Whether `key`, what a mind gave up, was written lately enough to hold.
+    fn lately(&self, view: &dyn CommittedView, key: FactKey, tick: u64) -> bool {
+        view.read(key).is_some_and(|f| {
             let since = self.clock.ms_at(tick) - self.clock.ms_at(f.provenance.tick.min(tick));
             since < self.rules.retry_seconds * 1000
         })

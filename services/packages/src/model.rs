@@ -438,6 +438,11 @@ pub struct PhysicalRules {
     pub step_height_cm: i64,
     /// The steepest ground a body walks over, as a percentage grade.
     pub max_slope_percent: i64,
+    /// The steepest ground a body clambers over where there is no way it can walk, as a percentage
+    /// grade (Amendment A-75).
+    pub clamber_slope_percent: i64,
+    /// How fast it clambers, as a percentage of its walk.
+    pub clamber_speed_percent: i64,
     /// The cell size of a travel planning grid, in centimetres.
     pub nav_cell_cm: i64,
     /// How far beyond its own body a body can reach to operate something, in centimetres.

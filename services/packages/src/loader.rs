@@ -416,6 +416,8 @@ pub fn physical_config(package: &WorldPackage) -> PhysicalConfig {
         gravity_cm_s2: r.gravity_cm_s2,
         step_height_cm: r.step_height_cm,
         max_slope_percent: r.max_slope_percent,
+        clamber_slope_percent: r.clamber_slope_percent,
+        clamber_speed_percent: r.clamber_speed_percent,
         nav_cell_cm: r.nav_cell_cm,
         reach_cm: r.reach_cm,
         indoor_coupling_seconds: r.indoor_coupling_seconds,

@@ -131,6 +131,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut gravity_cm_s2: Option<i64> = None;
     let mut step_height_cm: Option<i64> = None;
     let mut max_slope_percent: Option<i64> = None;
+    let mut clamber_slope_percent: Option<i64> = None;
+    let mut clamber_speed_percent: Option<i64> = None;
     let mut nav_cell_cm: Option<i64> = None;
     let mut reach_cm: Option<i64> = None;
     let mut indoor_coupling_seconds: Option<u64> = None;
@@ -437,6 +439,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 "gravity_cm_s2" => gravity_cm_s2 = Some(parse_num(value, line_no)?),
                 "step_height_cm" => step_height_cm = Some(parse_num(value, line_no)?),
                 "max_slope_percent" => max_slope_percent = Some(parse_num(value, line_no)?),
+                "clamber_slope_percent" => clamber_slope_percent = Some(parse_num(value, line_no)?),
+                "clamber_speed_percent" => clamber_speed_percent = Some(parse_num(value, line_no)?),
                 "nav_cell_cm" => nav_cell_cm = Some(parse_num(value, line_no)?),
                 "reach_cm" => reach_cm = Some(parse_num(value, line_no)?),
                 "indoor_coupling_seconds" => {
@@ -1339,6 +1343,14 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         gravity_cm_s2: require(gravity_cm_s2, "rules.physical.gravity_cm_s2")?,
         step_height_cm: require(step_height_cm, "rules.physical.step_height_cm")?,
         max_slope_percent: require(max_slope_percent, "rules.physical.max_slope_percent")?,
+        clamber_slope_percent: require(
+            clamber_slope_percent,
+            "rules.physical.clamber_slope_percent",
+        )?,
+        clamber_speed_percent: require(
+            clamber_speed_percent,
+            "rules.physical.clamber_speed_percent",
+        )?,
         nav_cell_cm: require(nav_cell_cm, "rules.physical.nav_cell_cm")?,
         reach_cm: require(reach_cm, "rules.physical.reach_cm")?,
         indoor_coupling_seconds: require(
@@ -2289,6 +2301,8 @@ thermal_mass_reference = 1000
 gravity_cm_s2 = 981
 step_height_cm = 40
 max_slope_percent = 100
+clamber_slope_percent = 200
+clamber_speed_percent = 20
 nav_cell_cm = 50
 reach_cm = 75
 indoor_coupling_seconds = 14400

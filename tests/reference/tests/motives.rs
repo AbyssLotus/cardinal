@@ -335,3 +335,36 @@ fn good_company_does_not_keep_one_from_the_food_beside_one() {
     // A fifth of the way to starving every hour: hungry within the first.
     assert!(city.tick < 2 * HOUR, "ate after {} minutes", city.tick);
 }
+
+#[test]
+fn one_who_finds_no_way_to_a_place_leaves_be_what_is_there() {
+    // Lena, on the ridgeline, hungry, thinks of the bread at the mill; and there is no way down
+    // that she can walk. She finds that out, and then she does not set out for a loaf there again
+    // the moment she has given up on the last (Amendment A-74), for four hours.
+    const LENA: u64 = 2082;
+    const MILL: u64 = 604;
+    let mut pkg = with_tick_seconds(300);
+    pkg.physical_rules.clamber_slope_percent = 0; // nor clamber (Amendment A-75)
+    for (_, known) in pkg.knows.iter_mut().filter(|(who, _)| *who == LENA) {
+        known.retain(|thing| *thing != 3114); // nor of the bush beside her
+    }
+    pkg.hunger.retain(|(who, _)| *who != LENA);
+    pkg.hunger.push((LENA, 8_000));
+    let mut city = City::from(pkg);
+    let mut tries = 0;
+    for _ in 0..4 * 12 {
+        let from = city.chronicle.len();
+        city.run(1);
+        for c in &city.chronicle[from..] {
+            tries += u32::from(
+                c.subject() == e(LENA)
+                    && c.fact_type() == GOAL
+                    && c.cause().event() == "no_way"
+                    && matches!(c.change(), Change::Tombstone),
+            );
+        }
+    }
+    let no_way_to = FactKey::pair(e(LENA), minds::schema::NO_WAY_TO, e(MILL));
+    assert!(city.store().read(no_way_to).is_some(), "she looked for one");
+    assert_eq!(tries, 1, "times in four hours");
+}

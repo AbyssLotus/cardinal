@@ -518,3 +518,33 @@ fn whoever_goes_somewhere_knows_the_way_back() {
         );
     }
 }
+
+#[test]
+fn where_no_way_can_be_walked_one_is_clambered() {
+    // Lena stands on the ridgeline, and the ground falls away on both sides of it, steeper than
+    // anyone walks. She clambers down (Amendment A-75), at a fifth of a walk; and where the world
+    // lets nobody clamber, she stays where she is.
+    const LENA: u64 = 2082;
+    let seconds_down = |tick_seconds: u64, steepest: i64, speed: i64| {
+        let mut pkg = with_tick_seconds(tick_seconds);
+        pkg.minds.clear();
+        pkg.physical_rules.clamber_slope_percent = steepest;
+        pkg.physical_rules.clamber_speed_percent = speed;
+        let mut city = City::from(pkg);
+        city.go(LENA, CAIRN, 140);
+        city.run_until(1_200 / tick_seconds, |c| c.tick > 2 && !c.travelling(LENA));
+        (!city.travelling(LENA)).then_some(city.tick * tick_seconds)
+    };
+    assert_eq!(seconds_down(1, 100, 20), None, "no one clambers");
+    let walked = seconds_down(1, 200, 100).expect("down as if walking");
+    let clambered = seconds_down(1, 200, 20).expect("down");
+    // Some sixteen metres of steep ground, eleven seconds' walk.
+    let longer = clambered - walked;
+    assert!((35..=70).contains(&longer), "{walked} s, {clambered} s");
+    // And as long whatever the tick (Amendment A-69).
+    let coarse = seconds_down(10, 200, 20).expect("down at long ticks");
+    assert!(
+        coarse.abs_diff(clambered) <= 30,
+        "{coarse} s, {clambered} s"
+    );
+}

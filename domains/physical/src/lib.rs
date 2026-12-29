@@ -126,6 +126,11 @@ pub struct PhysicalConfig {
     pub step_height_cm: i64,
     /// The steepest ground a body walks over, as a percentage grade (100 is 45°).
     pub max_slope_percent: i64,
+    /// The steepest ground a body clambers over where there is no way it can walk, as a percentage
+    /// grade (Amendment A-75).
+    pub clamber_slope_percent: i64,
+    /// How fast it clambers, as a percentage of its walk.
+    pub clamber_speed_percent: i64,
     /// The cell size of a travel planning grid, in centimetres — how finely a walker finds its
     /// way around obstacles.
     pub nav_cell_cm: i64,
@@ -195,6 +200,8 @@ impl PhysicalConfig {
             gravity_cm_s2: self.gravity_cm_s2,
             step_height_cm: self.step_height_cm,
             max_slope_percent: self.max_slope_percent,
+            clamber_slope_percent: self.clamber_slope_percent,
+            clamber_speed_percent: self.clamber_speed_percent,
             nav_cell_cm: self.nav_cell_cm,
             reach_cm: self.reach_cm,
             wade_depth_cm: self.water.wade_depth_cm,

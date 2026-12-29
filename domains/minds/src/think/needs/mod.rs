@@ -151,7 +151,12 @@ impl Think {
         }
 
         self.weigh_danger(w);
-        // A place there proved to be no way to is left be for a while (Amendment A-61).
+        // A place there proved to be no way to is left be for a while (Amendment A-61), and so is
+        // all that is there (Amendment A-74), unless one stands in it.
+        w.options.retain(|o| {
+            o.place
+                .map_or(true, |p| p == here || !mind.no_way_to.contains(&p))
+        });
         w.options
             .retain(|o| o.place != Some(o.target) || !mind.shut.contains(&o.target));
 

@@ -59,6 +59,10 @@ pub const OBJECT: FactType = FactType::new("mind.step.object");
 /// is, it does not try again.
 pub const GAVE_UP_ON: FactType = FactType::new("mind.gave_up_on");
 
+/// The places the mind found no way to (Amendment A-74): a fact about a pair — the mind, and the
+/// place — holding the tick it found none. For a while it leaves be whatever it believes is there.
+pub const NO_WAY_TO: FactType = FactType::new("mind.no_way_to");
+
 /// How much seeing a place it has never stood in is worth to a mind (Amendment A-19): its
 /// curiosity, a disposition the world declares. Absent: incurious.
 pub const CURIOSITY: FactType = FactType::new("mind.curiosity");
@@ -173,6 +177,7 @@ pub const OWNED: &[FactType] = &[
     PARTS,
     OBJECT,
     GAVE_UP_ON,
+    NO_WAY_TO,
     CURIOSITY,
     LIKES,
     HOME,

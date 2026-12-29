@@ -416,6 +416,12 @@ pub const LINES: &[Line] = &[
     )),
     once(line(Telling, GOAL, "fleeing", "{s} fled for {v}")),
     once(line(Reason, "mind.gave_up_on", "", "{s} gave up on {a}")),
+    once(line(
+        Reason,
+        "mind.no_way_to",
+        "",
+        "{s} found no way to {a}",
+    )),
     // The world around them.
     once(line(
         Telling,

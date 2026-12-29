@@ -116,6 +116,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Cold and hunger** *(Amendment A-73)*. The cold is weighed on the scale of hunger and tiredness: first felt, as hunger first felt is; at the body heat where it does harm, as hunger at its worst. A warmer place is worth the share of that cold it spares a mind. So one who sets out to eat eats, and then gets warm. What a mind has by being where it is, its company or a loved one, it has while it does something there; only leaving gives that up.
 
+**No way there** *(Amendment A-74)*. A mind that finds no way to a place leaves be, for some hours, whatever it believes is there, and turns to what it can reach.
+
 **Amends and grievances** *(Amendment A-62)*. Guilty enough, a mind goes to whom it wronged: with what it took, if it knows where that is, else to say it is sorry. Angry enough, it goes to have it out with whoever wronged it. The angrier and more vengeful it is, and the less honour holds it back, the sooner it goes to strike them instead. If whoever it came to speak to cannot hear it — asleep, or a beast, or gone from there — it lets the matter rest for a while *(Amendment A-69)*.
 
 **Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
