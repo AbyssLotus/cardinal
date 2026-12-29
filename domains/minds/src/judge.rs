@@ -138,6 +138,23 @@ impl System for Judging {
             return Vec::new();
         }
         let mut out = Vec::new();
+        // What one no longer remembers being done, one need not remember having judged, head of
+        // anything still or not (Amendment A-86).
+        for one in view.entities_with(JUDGED) {
+            for (tale, _) in view.read_about(one, JUDGED) {
+                if view.read(FactKey::pair(one, TALE, tale)).is_none() {
+                    let judged = FactKey::pair(one, JUDGED, tale);
+                    let (gone, why) = (Change::Tombstone, Cause::new("forgotten"));
+                    out.push(Proposal::new(
+                        self.id(),
+                        judged,
+                        ctx.basis_tick(),
+                        gone,
+                        why,
+                    ));
+                }
+            }
+        }
         for head in view.entities_with(FELT_HEADS) {
             let well = view.read(FactKey::new(head, FELT_HEALTH));
             let well = well.is_some_and(|f| f.value != Value::Int(0));

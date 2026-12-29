@@ -77,6 +77,8 @@ pub struct MindRules {
     pub safety: Option<crate::SafetyRules>,
     /// What minds say (Amendment A-61), if anything.
     pub speech: Option<crate::SpeechRules>,
+    /// When people fall out in words, and when others step in (Amendments A-82, A-83).
+    pub quarrels: Option<crate::QuarrelRules>,
     /// What minds do about what is owed between people (Amendment A-62), if anything.
     pub regard: Option<crate::RegardRules>,
     /// What minds make of being asked things (Amendment A-63), if anything.
@@ -415,6 +417,17 @@ impl Think {
             .cloned();
 
         if mind.own(RESTING).map(|f| f.value) == Some(Value::Bool(true)) {
+            // One sleeps on what one gave up on: what is long past counting is let go of
+            // (Amendment A-86).
+            let long = 2 * self.rules.retry_seconds * 1000;
+            for fact in [GAVE_UP_ON, NO_WAY_TO] {
+                for (thing, f) in view.read_about(me, fact) {
+                    let since = self.clock.ms_at(f.provenance.tick.min(tick));
+                    if self.clock.ms_at(tick) - since > long {
+                        acts.clear_about(fact, thing, "slept_on_it");
+                    }
+                }
+            }
             // Resting: get up for something worth more than the tiredness that keeps one down
             // (Amendment A-52), or once rested. In the sleeping hours, only for what presses: not
             // for a want, nor curiosity (Amendment A-40).

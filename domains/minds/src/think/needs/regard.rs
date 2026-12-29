@@ -173,7 +173,7 @@ impl Think {
         let honour = mind.dial(MOTIVE, MOTIVE_HONOR);
         let roused = anger * vengeance / ORDINARY * (2 * ORDINARY - honour) / ORDINARY;
         let points = |v| urgency(v, self.rules.urgency_doubling, self.rules.urgency_points);
-        if roused >= r.revenge_above {
+        if roused >= r.revenge_above && !mind.gave_up_on(who) {
             let held_back = 2 * self.scruple(mind).unwrap_or(0);
             self.offer(w, who, REASON_REVENGE, points(roused) - held_back, None);
         }

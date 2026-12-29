@@ -1,10 +1,11 @@
 //! Long runs (Amendments A-53, A-54): the same world on any number of workers, nothing left of what
 //! is used up, and minds that forget what no longer matters to them.
 
-use information::schema::{AFFECTION, LEADS_TO, MADE_OF as BELIEF_MADE_OF, OWNER, PLACE_OF};
+use information::schema::{AFFECTION, LEADS_TO, MADE_OF as BELIEF_MADE_OF, OWNER, PLACE_OF, TALE};
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
 use kernel::value::Value;
+use minds::schema::{GAVE_UP_ON, JUDGED};
 use physical::schema::{BODY_SIZE, MADE_OF};
 use reference::id::*;
 use reference::{e, package, with_tick_seconds, without_minds, City};
@@ -151,6 +152,7 @@ fn a_city_left_to_itself_does_not_grow_without_end() {
     let mut pkg = with_tick_seconds(600);
     let tales = pkg.tale_rules.as_mut().expect("Ashford tells tales");
     (tales.remember_days, tales.concern_days) = (1, 1);
+    pkg.judge_rules.as_mut().expect("it judges").court_days = 1;
     let mut city = City::from(pkg);
     let day = 144;
     city.run(30 * day);
@@ -168,4 +170,19 @@ fn a_city_left_to_itself_does_not_grow_without_end() {
         later_sizes < sizes + 30,
         "{sizes} things, then {later_sizes}: what is used up is gone"
     );
+    // Nor does what each has given up on, or a head has judged (Amendment A-86): just after a head
+    // has sat, at ten in the morning, there is nothing judged but what they remember.
+    city.run(10 * 6 + 2);
+    let store = city.store();
+    let minds = store.entities_with(GAVE_UP_ON).into_iter();
+    let given_up: usize = minds.map(|m| store.read_about(m, GAVE_UP_ON).len()).sum();
+    assert!(given_up < 100, "{given_up} given up on");
+    let mut judged = 0;
+    for head in store.entities_with(JUDGED) {
+        for (tale, _) in store.read_about(head, JUDGED) {
+            let remembered = store.read(FactKey::pair(head, TALE, tale)).is_some();
+            judged += usize::from(!remembered);
+        }
+    }
+    assert!(judged <= 1, "{judged} judged, and forgotten");
 }

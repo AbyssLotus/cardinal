@@ -40,6 +40,10 @@ pub struct WorldPackage {
     pub company_rules: Option<living::company::CompanyRules>,
     /// What minds say, and how often (Amendment A-61).
     pub speech_rules: Option<minds::SpeechRules>,
+    /// When people fall out in words, and when others step in (Amendments A-82, A-83).
+    pub quarrel_rules: Option<minds::QuarrelRules>,
+    /// When a town will have its head no longer (Amendment A-85), if ever.
+    pub head_rules: Option<society::posts::HeadRules>,
     /// What is owed between people, and what is done about it (Amendment A-62).
     pub regard_rules: Option<minds::RegardRules>,
     /// What people ask of each other, and will do for each other (Amendment A-63).

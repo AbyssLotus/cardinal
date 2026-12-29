@@ -74,6 +74,18 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// When people fall out in words, and when others step in (Amendments A-82, A-83). Without these,
+    /// nobody insults anybody, and nobody makes peace.
+    pub struct QuarrelRules in "rules.quarrels" {
+        /// How roused one must be to insult whom one is angry with, in hundredths of a percent: one's
+        /// anger, more for the vengeful and less for the honourable.
+        insult_above,
+        /// How fond one must be of both, to speak up to one for the other.
+        plead_above,
+    }
+}
+
+kernel::world_rules! {
     /// What minds make of what is owed between people (Amendment A-62). Without these, no one takes
     /// what is another's, and no one does anything about what was done to them.
     pub struct RegardRules in "rules.regard" {
@@ -166,6 +178,7 @@ impl Domain for MindsDomain {
                 c.clock,
                 rules,
                 c.rules.bidding,
+                c.rules.quarrels,
                 hungry,
             )));
         }
@@ -255,6 +268,10 @@ mod tests {
                     amends_above: 1_500,
                     confront_above: 1_500,
                     revenge_above: 6_000,
+                }),
+                quarrels: Some(QuarrelRules {
+                    insult_above: 1_500,
+                    plead_above: 4_000,
                 }),
                 speech: Some(SpeechRules {
                     gap_seconds: 300,

@@ -221,6 +221,8 @@ banished = -6000
 forsook = -1500                     # a word not kept
 won = -3000                         # the love of someone one longs for oneself
 outdone = -1500                     # a place one wanted
+insulted = -800
+pleaded = 1500                      # a good word for someone one is angry with
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -232,6 +234,18 @@ grief_fade_per_day = 150            # grief for one's nearest lasts two months
 grief_above = 1500
 again_percent = 50                  # each other wrong by the same person makes one weigh half as much more
 again_most = 4
+kin_percent = 20                    # a fifth of a grave wrong is held against the family
+kin_above = 2500
+
+# When people fall out in words, and when others step in (Amendments A-82, A-83).
+[rules.quarrels]
+insult_above = 1500
+plead_above = 7000                  # a close friend of both
+
+# When a town will have its head no longer (Amendment A-85).
+[rules.heads]
+against_percent = 50
+anger_above = 1500
 
 # How long one waits for what one was promised, before it is a word broken (Amendment A-77).
 [rules.promises]

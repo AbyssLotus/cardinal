@@ -351,6 +351,10 @@ pub const TALE_GAVE: i64 = 2;
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
 pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16];
+/// [`TALE_KIND`]: insulted (Amendment A-82).
+pub const TALE_INSULTED: i64 = 18;
+/// [`TALE_KIND`]: spoke up for someone (Amendment A-83).
+pub const TALE_PLEADED: i64 = 19;
 /// [`TALE_KIND`]: killed.
 pub const TALE_KILLED: i64 = 7;
 /// [`TALE_KIND`]: died.
@@ -393,6 +397,12 @@ pub const SAY_STOP: i64 = 11;
 pub const SAY_REFUSE: i64 = 12;
 /// [`ACT_SAY`]: will do what they asked.
 pub const SAY_AGREE: i64 = 13;
+/// [`ACT_SAY`]: insults them (Amendment A-82).
+pub const SAY_INSULT: i64 = 14;
+/// [`ACT_SAY`]: speaks up for someone they are angry with (Amendment A-83).
+pub const SAY_PLEAD: i64 = 15;
+/// [`ACT_SAY`]: would, but does not know how (Amendment A-81).
+pub const SAY_CANNOT: i64 = 16;
 /// Whom a mind has told a tale (Amendment A-61): a fact about the pair (mind, tale), a set.
 pub const TOLD: FactType = FactType::new("mind.told");
 /// Whom a mind last asked where there is food, and by its tick when (Amendment A-61).

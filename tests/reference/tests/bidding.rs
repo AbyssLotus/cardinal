@@ -3,7 +3,7 @@
 
 use information::schema::{AFFECTION, HEARD, TALE, TALE_BY, TALE_KIND};
 use information::tales::{GAVE, REFUSED, STRUCK};
-use information::talk::{AGREE, BRING, FOLLOW, HUNGRY, REFUSE, STOP, STRIKE};
+use information::talk::{AGREE, BRING, CANNOT, FOLLOW, HUNGRY, REFUSE, STOP, STRIKE};
 use kernel::fact::FactKey;
 use kernel::system::CommittedView;
 use kernel::value::Value;
@@ -147,4 +147,57 @@ fn being_fond_is_not_the_same_as_being_asked() {
         .read(FactKey::pair(e(ERIN), AFFECTION, e(ALICE)));
     assert!(fond.is_some());
     assert!(!told(&city, ALICE, GAVE, ERIN));
+}
+
+#[test]
+fn one_gives_ones_word_only_for_what_one_could_do() {
+    // Something Erin has never seen or heard of, whoever may ask, and nobody holds it against her.
+    const NOWHERE: u64 = 999_999;
+    let mut city = by_the_lamp(&[ALICE, ERIN], true, &[]);
+    city.say(ALICE, BRING, ERIN, NOWHERE);
+    city.run(5);
+    assert_eq!(answer(&city, ALICE), Some(CANNOT));
+    assert!(!told(&city, ALICE, REFUSED, ERIN));
+    let word = FactKey::pair(e(ALICE), information::schema::PROMISED, e(ERIN));
+    assert!(city.store().read(word).is_none());
+}
+
+#[test]
+fn the_honourable_leave_what_they_are_about_to_keep_their_word_to_a_stranger() {
+    // Alice and Erin are down in the cellar, where Erin means to be all day; the lamp is above.
+    let brings = |honour: i64| {
+        let mut pkg = with_tick_seconds(60);
+        pkg.minds.retain(|m| m.0 == ERIN);
+        pkg.motives = vec![(ERIN, vec![(MOTIVE_KINDNESS, 80), (MOTIVE_HONOR, honour)])];
+        pkg.roles.clear();
+        pkg.post_rules = None;
+        pkg.routines = vec![(ERIN, 6, 22, CELLAR)];
+        pkg.information_rules.as_mut().unwrap().affection_per_hour = 0;
+        pkg.likes.clear();
+        pkg.kin.clear();
+        for (n, who) in [ALICE, ERIN].into_iter().enumerate() {
+            let body = pkg.organisms.iter_mut().find(|o| o.id == who);
+            body.unwrap().region_id = CELLAR;
+            let at = pkg.positions.iter_mut().find(|p| p.entity_id == who);
+            let at = at.unwrap();
+            (at.x, at.y) = (60 * n as i64, 100);
+        }
+        let knows = pkg.knows.iter_mut().find(|(who, _)| *who == ERIN).unwrap();
+        knows.1.push(LAMP);
+        let mut city = City::from(pkg);
+        city.rest(ERIN, false);
+        city.run(11 * HOUR);
+        city.release(ERIN);
+        city.say(ALICE, BRING, ERIN, LAMP);
+        city.run(5);
+        let said = answer(&city, ALICE);
+        city.run(5 * HOUR);
+        (said, told(&city, ALICE, GAVE, ERIN))
+    };
+    assert_eq!(brings(80), (Some(AGREE), true));
+    assert_eq!(
+        brings(20),
+        (Some(AGREE), false),
+        "to some it is only a word"
+    );
 }

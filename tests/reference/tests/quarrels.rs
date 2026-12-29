@@ -1,20 +1,23 @@
 //! Grounds for quarrel that are no blow and no theft: a word not kept (Amendment A-77), wrongs that add
-//! up (A-78), a love won by another (A-79), and a place another has (A-80).
+//! up (A-78), a love won by another (A-79), and a place another has (A-80). And what comes of them:
+//! insults (A-82), good words (A-83), feuds (A-84), and heads cast down (A-85).
 
 use information::schema::{AFFECTION, PROMISED, TALE, TALE_BY, TALE_KIND, TALE_TO};
-use information::tales::{FORSOOK, OUTDONE, STRUCK, TOOK, WON};
-use information::talk::{AGREE, BRING, STOP};
+use information::tales::{FORSOOK, INSULTED, OUTDONE, PLEADED, STRUCK, TOOK, WON};
+use information::talk::{AGREE, BRING, INSULT, PLEAD, STOP};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
 use kernel::time::SimClock;
 use kernel::value::Value;
 use living::schema::{ANGER, GUILT};
-use minds::schema::{MOTIVE_POWER, MOTIVE_STATUS};
+use minds::schema::{
+    MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_KINDNESS, MOTIVE_POWER, MOTIVE_STATUS, MOTIVE_VENGEANCE,
+};
 use packages::WorldPackage;
 use reference::id::*;
 use reference::{e, with_tick_seconds, City};
-use society::schema::BOND;
+use society::schema::{BOND, HEAD, MEMBER};
 
 const HOUR: u64 = 60;
 
@@ -178,4 +181,165 @@ fn the_ambitious_begrudge_whoever_has_the_place_they_want() {
     assert_eq!(tales(&city, BOB, OUTDONE, STEWARD, BOB), 1);
     assert!(feels(&city, BOB, ANGER, STEWARD) > 0);
     assert_eq!(tales(&city, FINN, OUTDONE, STEWARD, FINN), 0);
+}
+
+/// Ashford's speech and `minds` for `who`, once Alice has struck Bob before them all and an hour has
+/// gone by; `kin` as in the package.
+fn after_a_blow(who: &[u64], speaks: u64, dials: &[(i64, i64)], kin: &[(u64, u64, i64)]) -> City {
+    let rules = with_tick_seconds(60);
+    let mut city = together(who, |p| {
+        p.minds = rules
+            .minds
+            .iter()
+            .filter(|m| m.0 == speaks)
+            .copied()
+            .collect();
+        p.speech_rules = rules.speech_rules;
+        p.motives = vec![(speaks, dials.to_vec())];
+        p.kin = kin.to_vec();
+        p.roles.clear();
+        p.post_rules = None;
+        p.routines.clear();
+    });
+    // They stay where they are, but say what they like.
+    city.strike(ALICE, BOB).run(6);
+    city.release(speaks);
+    city.run(HOUR);
+    city
+}
+
+#[test]
+fn the_angry_insult_whom_they_are_angry_with_and_the_honourable_hold_their_tongue() {
+    let who = [ALICE, BOB, ERIN];
+    let blunt = after_a_blow(&who, BOB, &[(MOTIVE_HONOR, 20)], &[]);
+    assert_eq!(tales(&blunt, ALICE, INSULTED, BOB, ALICE), 1, "once");
+    assert_eq!(feels(&blunt, ALICE, ANGER, BOB), 0, "she had it coming");
+    let proper = after_a_blow(&who, BOB, &[(MOTIVE_HONOR, 100)], &[]);
+    assert_eq!(tales(&proper, ALICE, INSULTED, BOB, ALICE), 0);
+}
+
+#[test]
+fn saying_an_insult_lets_off_steam() {
+    let mut city = together(&[ALICE, BOB, ERIN], |_| {});
+    city.strike(ALICE, BOB).run(6);
+    let angry = feels(&city, BOB, ANGER, ALICE);
+    city.say(BOB, INSULT, ALICE, 0).run(4);
+    assert!(feels(&city, BOB, ANGER, ALICE) < angry - 500);
+    // And angers whoever did nothing.
+    city.say(ALICE, INSULT, BOB, 0).run(4);
+    city.say(BOB, INSULT, ERIN, 0).run(4);
+    assert!(feels(&city, ERIN, ANGER, BOB) > 0);
+}
+
+#[test]
+fn a_friend_of_both_speaks_up_and_is_listened_to_as_a_friend() {
+    let who = [ALICE, BOB, ERIN];
+    let friends = [
+        (ERIN, ALICE, 9_000),
+        (ERIN, BOB, 9_000),
+        (BOB, ERIN, 9_000),
+        (ALICE, ERIN, 9_000),
+    ];
+    let kind = [(MOTIVE_KINDNESS, 80), (MOTIVE_COMPASSION, 80)];
+    let city = after_a_blow(&who, ERIN, &kind, &friends);
+    assert_eq!(tales(&city, BOB, PLEADED, ERIN, BOB), 1);
+    let strangers = after_a_blow(&who, ERIN, &kind, &[]);
+    assert_eq!(tales(&strangers, BOB, PLEADED, ERIN, BOB), 0);
+    // What it does, to one who is fond of whoever says it, and to one who is not.
+    let eased = |kin: &[(u64, u64, i64)]| {
+        let mut city = together(&who, |p| p.kin = kin.to_vec());
+        city.strike(ALICE, BOB).run(6);
+        let angry = feels(&city, BOB, ANGER, ALICE);
+        city.say(ERIN, PLEAD, BOB, ALICE).run(4);
+        angry - feels(&city, BOB, ANGER, ALICE)
+    };
+    assert!(eased(&friends) > 1_000);
+    assert!(eased(&[]) < 300);
+}
+
+#[test]
+fn a_grave_wrong_is_held_against_the_family() {
+    let against_erin = |kin: &[(u64, u64, i64)]| {
+        let mut city = together(&[ALICE, BOB, ERIN], |p| p.kin = kin.to_vec());
+        city.strike(ALICE, BOB).run(6);
+        assert!(feels(&city, BOB, ANGER, ALICE) > 0);
+        feels(&city, BOB, ANGER, ERIN)
+    };
+    let sisters = [(ALICE, ERIN, 9_000), (ERIN, ALICE, 9_000)];
+    assert!(against_erin(&sisters) > 300);
+    assert_eq!(against_erin(&[]), 0);
+    // But not where they are one's own family too.
+    let cousins = [sisters[0], sisters[1], (BOB, ERIN, 0), (ERIN, BOB, 0)];
+    assert_eq!(against_erin(&cousins), 0);
+}
+
+#[test]
+fn a_head_whom_the_town_is_against_is_cast_down() {
+    const TOWN: u64 = 10;
+    // A town of four, whose head strikes `struck` of the others.
+    let town = |struck: &[u64]| {
+        let mut city = together(&[STEWARD, ALICE, BOB, FINN], |p| {
+            for (town, people) in &mut p.towns {
+                if *town == TOWN {
+                    *people = vec![STEWARD, ALICE, BOB, FINN];
+                }
+            }
+        });
+        for who in struck {
+            city.strike(STEWARD, *who).run(6);
+        }
+        city.run(2 * HOUR);
+        city
+    };
+    let head = |city: &City| city.read(TOWN, HEAD);
+    assert_eq!(head(&town(&[])), Some(Value::Entity(e(STEWARD))));
+    let city = town(&[ALICE, BOB, FINN]);
+    let next = head(&city).expect("someone else");
+    assert_ne!(next, Value::Entity(e(STEWARD)));
+    assert!(
+        city.read(STEWARD, MEMBER).is_some(),
+        "he is one of them still"
+    );
+}
+
+#[test]
+fn nobody_blames_whoever_strikes_the_one_they_are_angry_with() {
+    let blames_bob = |first: bool| {
+        let mut city = together(&[ALICE, BOB, ERIN], |_| {});
+        if first {
+            city.strike(ALICE, ERIN).run(6);
+        }
+        let angry = feels(&city, ERIN, ANGER, ALICE);
+        city.strike(BOB, ALICE).run(6);
+        let eased = feels(&city, ERIN, ANGER, ALICE) < angry;
+        (feels(&city, ERIN, ANGER, BOB) > 0, eased)
+    };
+    assert_eq!(blames_bob(false), (true, false));
+    assert_eq!(blames_bob(true), (false, true), "it settles something");
+}
+
+#[test]
+fn whoever_has_struck_back_leaves_it_at_that_for_a_while() {
+    let rules = with_tick_seconds(60);
+    let mut city = together(&[ALICE, BOB], |p| {
+        p.minds = rules.minds.iter().filter(|m| m.0 == BOB).copied().collect();
+        p.motives = vec![(BOB, vec![(MOTIVE_VENGEANCE, 100), (MOTIVE_HONOR, 0)])];
+        p.roles.clear();
+        p.post_rules = None;
+        p.routines.clear();
+        // Anger that a blow does not spend.
+        p.norms.as_mut().unwrap().struck = -9_000;
+        p.feeling_rules.as_mut().unwrap().again_percent = 100;
+    });
+    city.take(ALICE, LAMP).run(6);
+    city.strike(ALICE, BOB).run(6);
+    city.release(BOB);
+    let mut blows = 0;
+    let did = FactKey::new(e(BOB), physical::schema::DID);
+    for _ in 0..3 * HOUR {
+        city.run(1);
+        let last = city.store().read(did);
+        blows += u32::from(last.is_some_and(|f| f.provenance.tick == city.tick));
+    }
+    assert_eq!(blows, 1);
 }

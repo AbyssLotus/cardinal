@@ -290,6 +290,7 @@ pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
         bond_above: r.bond_above,
         part_below: r.part_below,
         judgement: package.judgement_rules,
+        heads: package.head_rules,
         // The city tier's rhythm (Amendment A-23), at Living's rates: the same person hungers and
         // tires at the same pace at every tier.
         rhythm: package.residents_rules.map(|rr| {
@@ -325,6 +326,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
         rules: MindRules {
             safety: package.safety_rules,
             speech: package.speech_rules,
+            quarrels: package.quarrel_rules,
             regard: package.regard_rules,
             bidding: package.bidding_rules,
             posts: package.post_rules,

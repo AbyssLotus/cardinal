@@ -5,14 +5,15 @@
 
 use crate::judgement::BANISHED;
 use crate::schema::{
-    ACT_TAKE_POST, AFFECTION, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE, OWNER,
-    ROLE, SENTENCE, TEMPERAMENT,
+    ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE,
+    OWNER, ROLE, SENTENCE, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
+use kernel::level::Level;
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
-use kernel::time::Step;
+use kernel::time::{SimClock, Step};
 use kernel::value::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -27,6 +28,7 @@ const AMBITION: i64 = 40;
 const POSTS_READS: &[FactType] = &[
     ACT_TAKE_POST,
     AFFECTION,
+    ANGER,
     HEAD,
     HEALTH,
     JOB_LAST,
@@ -41,15 +43,44 @@ const POSTS_READS: &[FactType] = &[
 ];
 const POSTS_WRITES: &[FactType] = &[ACT_TAKE_POST, HEAD, JOB_LAST, JOB_OPEN, MEMBER, ROLE];
 
+kernel::world_rules! {
+    /// When a town will have its head no longer (Amendment A-85). Without these, one is head for life.
+    pub struct HeadRules in "rules.heads" {
+        /// How many of a town's people must be against its head, in percent.
+        against_percent,
+        /// How angry with them one must be, to be against them, in hundredths of a percent.
+        anger_above,
+    }
+}
+
 /// Who holds what, as people die and others come forward.
 pub struct Posts {
+    clock: SimClock,
     step: Step,
+    heads: Option<HeadRules>,
 }
 
 impl Posts {
-    /// Look for what has fallen open as often as `step` says.
-    pub const fn new(step: Step) -> Self {
-        Self { step }
+    /// Look for what has fallen open as often as `step` says; a town turns against its head by `heads`,
+    /// if ever.
+    pub const fn new(clock: SimClock, step: Step, heads: Option<HeadRules>) -> Self {
+        Self { clock, step, heads }
+    }
+
+    /// Whether the people of `town` will have `head` no longer (Amendment A-85).
+    fn against(&self, view: &dyn CommittedView, town: EntityId, head: EntityId) -> bool {
+        let Some(r) = self.heads else {
+            return false;
+        };
+        let people = view.holding(MEMBER, Value::Entity(town)).into_iter();
+        let people: Vec<EntityId> = people.filter(|p| *p != head && person(view, *p)).collect();
+        let against = people.iter().filter(|p| {
+            view.read(FactKey::pair(**p, ANGER, head))
+                .and_then(|f| Level::from_value(f.value))
+                .is_some_and(|l| l.at(self.clock, view.tick(), 0, 10_000) >= r.anger_above)
+        });
+        let against = against.count() as i64;
+        against > 0 && against * 100 >= people.len() as i64 * r.against_percent
     }
 
     /// The town whose `job` it is: the one that owns the job's store, or that its owner is of.
@@ -73,8 +104,8 @@ impl Posts {
     }
 
     /// Whom the people of `town` would have for their head: of those living, whoever the others
-    /// together are fondest of, and who is not unwilling; the lowest id among equals.
-    fn choice(view: &dyn CommittedView, town: EntityId) -> Option<EntityId> {
+    /// together are fondest of, and who is not unwilling; the lowest id among equals. Never `but`.
+    fn choice(view: &dyn CommittedView, town: EntityId, but: Option<EntityId>) -> Option<EntityId> {
         let people: Vec<EntityId> = view
             .holding(MEMBER, Value::Entity(town))
             .into_iter()
@@ -98,8 +129,14 @@ impl Posts {
         people
             .iter()
             .copied()
+            .filter(|p| Some(*p) != but)
             .max_by_key(|p| (worth(*p), std::cmp::Reverse(*p)))
     }
+}
+
+/// Whether `who` is someone living, and not a household or a beast.
+fn person(view: &dyn CommittedView, who: EntityId) -> bool {
+    view.read(FactKey::new(who, TEMPERAMENT)).is_some() && lives(view, who)
 }
 
 /// Whether `who` is a person, and alive.
@@ -229,11 +266,21 @@ impl System for Posts {
         }
         for town in view.entities_with(HEAD) {
             let key = FactKey::new(town, HEAD);
-            let Some(gone) = entity(view, key).filter(|h| !lives(view, *h)) else {
+            let Some(head) = entity(view, key) else {
                 continue;
             };
-            let died = Some(FactKey::new(gone, HEALTH));
-            match Self::choice(view, town) {
+            if lives(view, head) {
+                // They stay unless there is someone to follow them.
+                let next = self
+                    .against(view, town, head)
+                    .then(|| Self::choice(view, town, Some(head)));
+                if let Some(next) = next.flatten() {
+                    push(key, Change::Set(Value::Entity(next)), "cast_down", None);
+                }
+                continue;
+            }
+            let died = Some(FactKey::new(head, HEALTH));
+            match Self::choice(view, town, None) {
                 Some(next) => push(key, Change::Set(Value::Entity(next)), "chosen", died),
                 None => push(key, Change::Tombstone, "gone", died),
             }

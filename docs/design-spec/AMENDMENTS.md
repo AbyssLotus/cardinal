@@ -3166,3 +3166,101 @@ mind. It gives them nothing to have out with anyone, so it is not reproached.
 **Tests:** `quarrels.rs` (Bob, ambitious, and Osric, who heads the town; Finn, who is content).
 
 **Rationale.** Ambition moved people to take what was open, and to nothing at all where it was not.
+
+---
+
+## A-81 — A word binds (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+
+**Change.**
+- What one agreed to is worth doing by how honourable one is, up to twice as much for someone one thinks the world of
+  as for someone one thinks nothing of. It used to be worth next to nothing if one did not care for them.
+- Asked to bring something one knows of nowhere, or can neither have nor pay for, one says so, and gives no word. It is
+  no refusal, and nobody minds it.
+
+**Tests:** `tests/reference/tests/bidding.rs` (Erin leaves the cellar for a stranger's sake, or does not; a thing nobody
+has heard of).
+
+**Rationale.** Once words were kept count of (Amendment A-77), nearly all were broken. In thirty days of one Ashford, 36
+of them were given and none kept: most were for flour, by people who knew of none.
+
+---
+
+## A-82 — Insults (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.quarrels]`: `insult_above`; `[norms]`: `insulted`
+
+**Change.** Angry enough, a mind insults whom it is angry with when they are in earshot, once a day at most: the vengeful
+sooner, the honourable later. It lets off steam, and angers whoever is insulted. Like other words, it is between the two
+of them: it does not count among wrongs that add up, and nobody else takes it up.
+
+**Tests:** `quarrels.rs` (Bob, struck, and blunt or proper; what an insult does to each).
+
+**Rationale.** Between a reproach and a blow there was nothing. Insults that counted as wrongs fed on themselves, and
+killed four people in Ashford in a month.
+
+---
+
+## A-83 — A good word (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.quarrels]`: `plead_above`; `[norms]`: `pleaded`
+
+**Change.** Whoever is fond of two people, and learned within the day that one wronged, reproached or insulted the other,
+speaks up to one for the other. It takes away some of their anger: the more, the fonder they are of whoever says it, and
+the less, the more vengeful they are.
+
+**Tests:** `quarrels.rs` (Erin, a friend of both, and a stranger to both).
+
+---
+
+## A-84 — Feuds, and where they end (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`, `[rules.feelings]`: `kin_percent`, `kin_above`
+
+**Change.**
+- A wrong that angers one by `kin_above` or more is held against the kin of whoever did it too, by `kin_percent`, unless
+  they are one's own; less against those one is fond of.
+- What is done to someone one is angry with settles some of that anger, and whoever did it is blamed the less.
+- Whoever has struck back leaves it at that for `retry_seconds`.
+
+**Tests:** `quarrels.rs` (Alice's sister; whoever strikes the one Erin is angry with; one blow in three hours).
+
+**Rationale.** Families had no part in each other's quarrels. An avenger struck until someone was dead, and was then
+killed by the dead person's friends.
+
+---
+
+## A-85 — Heads cast down (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9, *Succession*
+- `worlds/ashford.world`: `[rules.heads]`
+
+**Change.** When `against_percent` of a town's other people are angry with its head by `anger_above` or more, the town
+has them no longer, and chooses another as it does when a head dies (Amendment A-65). They stay one of its people.
+
+**Tests:** `quarrels.rs` (Osric strikes the three others of his town, or none).
+
+**Rationale.** A head was head for life, whatever they did.
+
+---
+
+## A-86 — Letting go (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4, *Memory*
+
+**Change.** A head forgets having judged what they no longer remember being done. Asleep, a mind lets go of what it gave
+up on, and of the places it found no way to, once twice `retry_seconds` have passed.
+
+**Tests:** `tests/reference/tests/memory.rs` (what is given up on and what is judged do not pile up).
+
+**Rationale.** Neither had been let go of at all, and both grew for as long as the world ran.

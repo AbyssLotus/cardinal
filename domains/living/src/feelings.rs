@@ -16,8 +16,8 @@
 //! Each is a level (Amendment A-20) that fades by the world's rules, and is gone when it is spent.
 
 use crate::schema::{
-    AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, TALE, TALE_BY, TALE_KIND,
-    TALE_TO, TEMPERAMENT,
+    AFFECTION, ANGER, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, SOCIETY_BOND, TALE, TALE_BY,
+    TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -66,6 +66,11 @@ kernel::world_rules! {
         won,
         /// Having the place another wanted (Amendment A-80), to one of ordinary ambition.
         outdone,
+        /// Insulting another (Amendment A-82).
+        insulted,
+        /// Speaking up to another for someone they are angry with (Amendment A-83): how much of their
+        /// anger it takes away, from one they think the world of.
+        pleaded,
     }
 }
 
@@ -89,6 +94,8 @@ impl Norms {
             15 => self.forsook,
             WON => self.won,
             OUTDONE => self.outdone,
+            INSULTED => self.insulted,
+            PLEADED => self.pleaded,
             _ => 0,
         }
     }
@@ -118,12 +125,17 @@ kernel::world_rules! {
         again_percent,
         /// How many others count, at most.
         again_most,
+        /// How much of what one blames someone for one holds against their kin too, in percent, where
+        /// it is grave (Amendment A-84).
+        kin_percent,
+        /// How grave, in hundredths of a percent of all one can feel.
+        kin_above,
     }
 }
 
 /// Between these are words said to someone, and sentences passed.
 const fn said(kind: i64) -> bool {
-    kind >= REPROACHED && kind <= 14
+    (kind >= REPROACHED && kind <= 14) || kind == INSULTED || kind == PLEADED
 }
 
 // Motives, as the mind holds them: `[motive, dial, 0]`, ordinary 50.
@@ -141,6 +153,12 @@ const FINED: i64 = 13;
 /// Tales of what one begrudges someone, who may have done nothing wrong (Amendments A-79, A-80).
 const WON: i64 = 16;
 const OUTDONE: i64 = 17;
+/// Words said in anger (Amendment A-82).
+const INSULTED: i64 = 18;
+/// Someone spoke up for whoever the tale is of (Amendment A-83).
+const PLEADED: i64 = 19;
+/// `society.bond`: kin — Society's.
+const KIN: i64 = 2;
 
 const READS: &[FactType] = &[
     TEMPERAMENT,
@@ -155,7 +173,9 @@ const READS: &[FactType] = &[
     TALE,
     TALE_BY,
     TALE_KIND,
+    TALE_OF,
     TALE_TO,
+    SOCIETY_BOND,
 ];
 const WRITES: &[FactType] = &[ANGER, GRATITUDE, GRIEF, GUILT, PRIDE];
 
@@ -268,6 +288,19 @@ impl Feelings {
         let Some(by) = by else {
             return out;
         };
+        if kind == PLEADED {
+            // From someone one thinks much of, it takes some of one's anger away; the vengeful are
+            // slower to be talked round (Amendment A-83).
+            if let (true, Some(about)) = (to == mind, who(TALE_OF)) {
+                let heard = worth * fond(by) / FULL * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY;
+                let key = FactKey::pair(mind, ANGER, about);
+                let eased = self.held(view, key).min(sure(heard));
+                if eased > 0 {
+                    out.push((key, -eased));
+                }
+            }
+            return out;
+        }
         // Done to one, or by one: what is owed between the two is settled first (Amendment A-62).
         // Good done to one by someone one is angry with eases the anger before it earns thanks; done
         // by one to someone one has wronged, it eases the guilt before it is anything to be proud of;
@@ -312,6 +345,22 @@ impl Feelings {
                 // One is slower to blame a friend.
                 let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
                 out.push((FactKey::pair(mind, ANGER, by), blamed));
+                // What is grave is held against their kin as well, but not one's own, nor much
+                // against those one is fond of (Amendment A-84).
+                if blamed >= self.rules.kin_above && !begrudged {
+                    let kin = |a, b| {
+                        view.read(FactKey::pair(a, SOCIETY_BOND, b))
+                            .map(|f| f.value)
+                            == Some(Value::Int(KIN))
+                    };
+                    for (one, _) in view.read_about(by, SOCIETY_BOND) {
+                        if one != mind && kin(by, one) && !kin(mind, one) && !kin(mind, by) {
+                            let share = blamed * self.rules.kin_percent / 100;
+                            let share = share * (FULL - fond(one)) / FULL;
+                            out.push((FactKey::pair(mind, ANGER, one), share));
+                        }
+                    }
+                }
             } else {
                 // The vengeful are slow to be made it up to.
                 let due = sure(worth) * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY;
@@ -341,8 +390,12 @@ impl Feelings {
         let near = fond(to).max(self.rules.stranger_percent * 100);
         let felt = sure(worth.abs()) * near / FULL;
         if worth < 0 {
+            // What is done to someone one is angry with settles that, and one blames whoever did it
+            // the less (Amendment A-84).
+            let deserved = self.held(view, FactKey::pair(mind, ANGER, to));
+            let rest = owed(ANGER, to, felt, &mut out) * (FULL - deserved) / FULL;
             // One is slower to blame a friend.
-            let blamed = felt * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
+            let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
             out.push((FactKey::pair(mind, ANGER, by), blamed));
         } else {
             out.push((FactKey::pair(mind, GRATITUDE, by), felt));

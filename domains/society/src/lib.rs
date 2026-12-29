@@ -68,6 +68,8 @@ pub mod schema {
     pub const HEALTH: FactType = FactType::new("living.vital.health");
     /// A mind's motives — **Minds'** (A-51).
     pub const MOTIVE: FactType = FactType::new("mind.motive");
+    /// How angry one is with another — **Living Systems'** (Amendment A-60).
+    pub const ANGER: FactType = FactType::new("living.feeling.anger");
     /// A person's temperament — **Minds'** (A-61): what a person has and a beast has not.
     pub const TEMPERAMENT: FactType = FactType::new("mind.temperament");
     /// Whose a thing is — **Economy's** (A-19).
@@ -359,6 +361,8 @@ pub struct SocietyConfig {
     pub rhythm: Option<residents::RhythmRules>,
     /// What becomes of the judged (Amendment A-67), if anyone is.
     pub judgement: Option<judgement::JudgementRules>,
+    /// When a town will have its head no longer (Amendment A-85), if ever.
+    pub heads: Option<posts::HeadRules>,
 }
 
 /// The Society domain, plugged into the kernel as the owner of bonds between persons.
@@ -390,7 +394,7 @@ impl Domain for SocietyDomain {
             c.part_below,
         ))];
         let hourly = c.clock.step(3_600_000);
-        systems.push(Box::new(posts::Posts::new(hourly)));
+        systems.push(Box::new(posts::Posts::new(c.clock, hourly, c.heads)));
         if let Some(rules) = c.judgement {
             systems.push(Box::new(judgement::Judgement::new(c.clock, rules)));
         }

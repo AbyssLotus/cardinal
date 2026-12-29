@@ -23,8 +23,9 @@ impl Think {
             if agreed <= 0 || lapsed || mind.shut.contains(&asker) || mind.knows_dead(asker) {
                 continue;
             }
-            // How much one thinks of whoever asked was reckoned when one agreed.
-            let points = r.duty_points * agreed / 10_000 * word / ORDINARY;
+            // One's word is one's word, whoever has it; for one thought the world of, one does twice as
+            // much as for one thought nothing of (Amendment A-81).
+            let points = r.duty_points * (10_000 + agreed) / 20_000 * word / ORDINARY;
             let of = (of > 0).then(|| EntityId::from_raw(of as u64));
             match (kind, of) {
                 (SAY_BRING, Some(what)) if !mind.gave_up_on(what) => {

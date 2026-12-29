@@ -7,8 +7,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, Account, APOLOGISED, BROKE, BURNED, KILLED, REFUSED, REPROACHED, STRUCK, SURE,
-    THANKED, TOOK,
+    facts_of, known, Account, APOLOGISED, BROKE, BURNED, INSULTED, KILLED, PLEADED, REFUSED,
+    REPROACHED, STRUCK, SURE, THANKED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -58,6 +58,12 @@ pub const STOP: i64 = 11;
 pub const REFUSE: i64 = 12;
 /// [`ACT_SAY`]: will do what they asked.
 pub const AGREE: i64 = 13;
+/// [`ACT_SAY`]: insults them (Amendment A-82).
+pub const INSULT: i64 = 14;
+/// [`ACT_SAY`]: speaks up to them for someone, [`ACT_SAY_OF`], they are angry with (Amendment A-83).
+pub const PLEAD: i64 = 15;
+/// [`ACT_SAY`]: would do what they asked, but does not know how (Amendment A-81).
+pub const CANNOT: i64 = 16;
 
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
@@ -66,6 +72,8 @@ const fn deed_of(kind: i64) -> Option<i64> {
         SORRY => Some(APOLOGISED),
         THANKS => Some(THANKED),
         REFUSE => Some(REFUSED),
+        INSULT => Some(INSULTED),
+        PLEAD => Some(PLEADED),
         _ => None,
     }
 }
@@ -484,7 +492,7 @@ impl System for Hearing {
                     kind: done,
                     by: Some(speaker),
                     to: whom,
-                    of: None,
+                    of: of.filter(|_| kind == PLEAD),
                 };
                 let old = known(view, self.clock, &account, 12 * 3_600_000);
                 let tale = old.unwrap_or_else(|| {

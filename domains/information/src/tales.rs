@@ -70,6 +70,10 @@ pub const FORSOOK: i64 = 15;
 pub const WON: i64 = 16;
 /// [`TALE_KIND`]: has the place another wanted (Amendment A-80).
 pub const OUTDONE: i64 = 17;
+/// [`TALE_KIND`]: insulted another (Amendment A-82).
+pub const INSULTED: i64 = 18;
+/// [`TALE_KIND`]: spoke up to another for someone, [`TALE_OF`], they are angry with (Amendment A-83).
+pub const PLEADED: i64 = 19;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;

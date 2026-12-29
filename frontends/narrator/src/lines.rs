@@ -87,6 +87,8 @@ pub const DEEDS: &[(i64, &str)] = &[
     (15, "{by} broke their word to {to}"),
     (16, "{by} had the love {to} longed for"),
     (17, "{by} had the place {to} wanted"),
+    (18, "{by} insulted {to}"),
+    (19, "{by} spoke up to {to} for someone"),
 ];
 
 /// Every sentence.
@@ -184,6 +186,12 @@ pub const LINES: &[Line] = &[
         "mind.duty",
         "refused",
         "{s} would not do as {a} asked",
+    ),
+    line(
+        Everyday,
+        "mind.duty",
+        "cannot",
+        "{s} did not know how to do as {a} asked",
     ),
     once(line(
         Telling,
@@ -329,6 +337,12 @@ pub const LINES: &[Line] = &[
     line(Great, "society.sentence", "banished", "{s} cast {a} out"),
     line(Great, "society.sentence", "let_back", "{s} let {a} back in"),
     line(Great, "society.head", "chosen", "{s} chose {v} as its head"),
+    line(
+        Great,
+        "society.head",
+        "cast_down",
+        "{s} would have its head no longer, and chose {v}",
+    ),
     line(Telling, "society.role", "took_up", "{s} took up {v}"),
     line(
         Great,

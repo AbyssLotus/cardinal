@@ -191,6 +191,8 @@ pub const TALE_KIND: FactType = FactType::new("info.tale.kind");
 pub const TALE_BY: FactType = FactType::new("info.tale.by");
 /// To whom, in a tale — **the information layer's**.
 pub const TALE_TO: FactType = FactType::new("info.tale.to");
+/// The thing, or whom, it was about, in the tale — **Information's**.
+pub const TALE_OF: FactType = FactType::new("info.tale.of");
 /// How fond a mind is of another — **the information layer's**.
 pub const AFFECTION: FactType = FactType::new("info.affection");
 /// How much each motive matters to a mind — **its own**.
