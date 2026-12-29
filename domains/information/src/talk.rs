@@ -187,6 +187,8 @@ impl System for Earshot {
 }
 
 const HEARING_READS: &[FactType] = &[
+    HEARD,
+    PROMISED,
     ACT_SAY,
     ACT_SAY_TO,
     ACT_SAY_OF,
@@ -224,6 +226,7 @@ const HEARING_WRITES: &[FactType] = &[
     ACT_SAY_OF,
     ACT_SAY_AS,
     HEARD,
+    PROMISED,
     TALKED,
     TALE,
     TALE_KIND,
@@ -450,6 +453,29 @@ impl System for Hearing {
                             push(FactKey::new(a, TALKED), with, "talked", Some(act));
                         }
                     }
+                }
+            }
+            // Whoever is told that one will do as they asked has one's word for it, until they ask
+            // nothing more (Amendment A-77).
+            if let Some(whom) = to {
+                let asked = view.read(FactKey::pair(speaker, HEARD, whom));
+                let asked = asked.and_then(|f| f.value.as_vec3());
+                let word = FactKey::pair(whom, PROMISED, speaker);
+                let had = FactKey::pair(speaker, PROMISED, whom);
+                match (kind, asked) {
+                    (AGREE, Some([BRING | STRIKE, _, _])) => {
+                        let what = asked.unwrap_or_default();
+                        push(
+                            word,
+                            Change::Set(Value::Vec3(what)),
+                            "gave_their_word",
+                            Some(act),
+                        );
+                    }
+                    (STOP, _) if view.read(had).is_some() => {
+                        push(had, Change::Tombstone, "let_off", Some(act));
+                    }
+                    _ => {}
                 }
             }
             // Some words are deeds, and everyone who hears them has a tale of it.

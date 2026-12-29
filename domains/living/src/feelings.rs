@@ -60,6 +60,12 @@ kernel::world_rules! {
         fined,
         /// Casting another out of their town.
         banished,
+        /// Not keeping one's word to another (Amendment A-77).
+        forsook,
+        /// Having the love of someone another is in love with (Amendment A-79).
+        won,
+        /// Having the place another wanted (Amendment A-80), to one of ordinary ambition.
+        outdone,
     }
 }
 
@@ -80,6 +86,9 @@ impl Norms {
             12 => self.refused,
             FINED => self.fined,
             14 => self.banished,
+            15 => self.forsook,
+            WON => self.won,
+            OUTDONE => self.outdone,
             _ => 0,
         }
     }
@@ -104,11 +113,22 @@ kernel::world_rules! {
         grief_fade_per_day,
         /// The least fondness for the dead that is grieved.
         grief_above,
+        /// How much more a wrong weighs, and how much longer one is angry over it, for each other one
+        /// remembers being done by the same person, in percent (Amendment A-78).
+        again_percent,
+        /// How many others count, at most.
+        again_most,
     }
+}
+
+/// Between these are words said to someone, and sentences passed.
+const fn said(kind: i64) -> bool {
+    kind >= REPROACHED && kind <= 14
 }
 
 // Motives, as the mind holds them: `[motive, dial, 0]`, ordinary 50.
 const STATUS: i64 = 10;
+const POWER: i64 = 11;
 const HONOR: i64 = 12;
 const COMPASSION: i64 = 15;
 const VENGEANCE: i64 = 16;
@@ -118,6 +138,9 @@ const ORDINARY: i64 = 50;
 const REPROACHED: i64 = 9;
 /// And from here on, what the head of a town did about someone (Amendment A-67).
 const FINED: i64 = 13;
+/// Tales of what one begrudges someone, who may have done nothing wrong (Amendments A-79, A-80).
+const WON: i64 = 16;
+const OUTDONE: i64 = 17;
 
 const READS: &[FactType] = &[
     TEMPERAMENT,
@@ -177,6 +200,23 @@ impl Feelings {
             .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL))
     }
 
+    /// How much more what `by` does to `mind` weighs for what it remembers them doing before, in percent
+    /// of what it would if it were the first time (Amendment A-78).
+    fn again(&self, view: &dyn CommittedView, mind: EntityId, by: EntityId) -> i64 {
+        let one = |t, fact, who| {
+            view.read(FactKey::new(t, fact)).map(|f| f.value) == Some(Value::Entity(who))
+        };
+        let wrongs = view
+            .read_about(mind, TALE)
+            .into_iter()
+            .filter(|(t, _)| one(*t, TALE_BY, by) && one(*t, TALE_TO, mind))
+            .filter_map(|(t, _)| view.read(FactKey::new(t, TALE_KIND))?.value.as_int())
+            .filter(|kind| !said(*kind) && self.norms.worth(*kind) < 0)
+            .count() as i64;
+        let others = (wrongs - 1).clamp(0, self.rules.again_most.max(0));
+        100 + others * self.rules.again_percent
+    }
+
     /// What `mind` comes to feel, on believing `tale` more surely by `more`: each feeling, about
     /// whom, and by how much.
     fn stirs(
@@ -214,6 +254,12 @@ impl Feelings {
         };
         let sure = |v: i64| v * more / FULL;
         let worth = self.norms.worth(kind);
+        // Another's place is begrudged by how much one wanted it.
+        let worth = match kind {
+            OUTDONE => worth * (dial(STATUS) + dial(POWER)) / (2 * ORDINARY),
+            _ => worth,
+        };
+        let begrudged = kind == WON || kind == OUTDONE;
         let mut out = Vec::new();
         let death = kind == 7 || kind == 8;
         if death && mind != to && by != Some(mind) && fond(to) >= self.rules.grief_above {
@@ -235,13 +281,16 @@ impl Feelings {
             due - settled.max(0)
         };
         if by == mind {
+            if begrudged {
+                return out; // one has done nothing
+            }
             if worth < 0 {
                 // One's conscience: how much honour and other people's pain matter to one. What
                 // one thinks was coming to them weighs less.
                 let conscience = (dial(HONOR) + dial(COMPASSION)) / 2;
                 let deserved = self.held(view, FactKey::pair(mind, ANGER, to));
                 owed(ANGER, to, sure(-worth), &mut out);
-                if kind < REPROACHED {
+                if !said(kind) {
                     let guilt = -worth * conscience / ORDINARY * (FULL - deserved) / FULL;
                     out.push((FactKey::pair(mind, GUILT, to), sure(guilt)));
                 }
@@ -255,6 +304,11 @@ impl Feelings {
         if to == mind {
             if worth < 0 {
                 let rest = owed(GUILT, by, sure(-worth), &mut out);
+                // It weighs the more, the more there has been before.
+                let rest = match said(kind) {
+                    true => rest,
+                    false => rest * self.again(view, mind, by) / 100,
+                };
                 // One is slower to blame a friend.
                 let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
                 out.push((FactKey::pair(mind, ANGER, by), blamed));
@@ -266,7 +320,7 @@ impl Feelings {
             }
             return out;
         }
-        if kind >= FINED {
+        if kind == FINED || kind == 14 {
             // What is done about someone one is angry with settles it, and one is glad of whoever
             // did it; done to a friend, one takes it as they would (Amendment A-67).
             let due = sure(-worth);
@@ -276,8 +330,11 @@ impl Feelings {
             out.push((FactKey::pair(mind, ANGER, by), blamed));
             return out;
         }
-        if kind >= REPROACHED {
+        if said(kind) {
             return out;
+        }
+        if begrudged {
+            return out; // nobody else thinks it a wrong
         }
         // How near it comes to one: as fond as one is of whom it was done to, and at least as a
         // stranger.
@@ -352,7 +409,13 @@ impl System for Feelings {
             let (change, why) = if now == 0 {
                 (Change::Tombstone, "made_up")
             } else {
-                let level = Level::new(now, self.fade(key.fact_type), basis);
+                let fade = match (key.fact_type == ANGER, key.about) {
+                    (true, Some(by)) => {
+                        self.fade(ANGER) * 100 / self.again(view, key.entity, by).max(1)
+                    }
+                    _ => self.fade(key.fact_type),
+                };
+                let level = Level::new(now, fade.min(-1), basis);
                 let why = if now > held { "came_to_know" } else { "eased" };
                 (Change::Set(level.to_value()), why)
             };

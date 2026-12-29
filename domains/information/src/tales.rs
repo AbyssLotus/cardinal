@@ -64,6 +64,13 @@ pub const FINED: i64 = 13;
 /// [`TALE_KIND`]: cast another out of their town.
 pub const BANISHED: i64 = 14;
 
+/// [`TALE_KIND`]: gave another their word, and did not keep it (Amendment A-77).
+pub const FORSOOK: i64 = 15;
+/// [`TALE_KIND`]: has the love of someone another is in love with (Amendment A-79).
+pub const WON: i64 = 16;
+/// [`TALE_KIND`]: has the place another wanted (Amendment A-80).
+pub const OUTDONE: i64 = 17;
+
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
 
@@ -76,14 +83,14 @@ const DID_LIGHT: i64 = 5;
 
 const HOUR_MS: u64 = 3_600_000;
 
-fn entity(view: &dyn CommittedView, key: FactKey) -> Option<EntityId> {
+pub(crate) fn entity(view: &dyn CommittedView, key: FactKey) -> Option<EntityId> {
     match view.read(key)?.value {
         Value::Entity(e) => Some(e),
         _ => None,
     }
 }
 
-fn int(view: &dyn CommittedView, key: FactKey) -> Option<i64> {
+pub(crate) fn int(view: &dyn CommittedView, key: FactKey) -> Option<i64> {
     view.read(key).and_then(|f| f.value.as_int())
 }
 
@@ -152,7 +159,8 @@ const WITNESS_READS: &[FactType] = &[
     TALE_OF,
     TALE_WHEN,
 ];
-const TALE_WRITES: &[FactType] = &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
+pub(crate) const TALE_WRITES: &[FactType] =
+    &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
 
 /// Everyone who sees a deed, and whoever did it, has a tale of it (Amendment A-59).
 pub struct Witness {
@@ -268,7 +276,7 @@ impl System for Witness {
         let basis = ctx.basis_tick();
         let same = self.rules.same_hours.max(0) as u64 * HOUR_MS;
         // Each account, who has it, and what it follows from.
-        let mut accounts: BTreeMap<Account, (Vec<EntityId>, FactKey, u64)> = BTreeMap::new();
+        let mut accounts = Accounts::new();
         let doers = match basis {
             0 => None,
             b => view.changed_since(PHYS_DID, b - 1),
@@ -390,51 +398,66 @@ impl System for Witness {
                 }
             }
         }
-        let now = self.clock.ms_at(view.tick());
-        let mut out = Vec::new();
-        for (account, (minds, follows, within)) in accounts {
-            let known = known(view, self.clock, &account, within);
-            let minds: Vec<EntityId> = minds
-                .into_iter()
-                .filter(|m| known.map_or(true, |t| !sure_of(view, *m, t)))
-                .collect();
-            if minds.is_empty() {
-                continue;
-            }
-            let mut push = |key: FactKey, change: Change, why: &'static str, from: FactKey| {
-                out.push(
-                    Proposal::new(self.id(), key, basis, change, Cause::new(why)).because(from),
-                );
-            };
-            let tale = known.unwrap_or_else(|| {
-                let tale = ctx.new_entity();
-                for (fact, value) in facts_of(&account, now) {
-                    push(
-                        FactKey::new(tale, fact),
-                        Change::Set(value),
-                        "seen",
-                        follows,
-                    );
-                }
-                tale
-            });
-            for mind in minds {
-                let why = if account.by == Some(mind) {
-                    "did_it"
-                } else {
-                    "saw_it"
-                };
-                let believed = Value::Vec3([SURE, mind.raw() as i64, 0]);
+        remember(self.id(), self.clock, view, ctx, accounts)
+    }
+}
+
+/// Accounts of deeds: who has each, what it follows from, and for how many milliseconds more of the
+/// same is the same deed.
+pub(crate) type Accounts = BTreeMap<Account, (Vec<EntityId>, FactKey, u64)>;
+
+/// Proposals, by `system`, that each of `accounts` is believed by those who have it: as a new tale, or
+/// as the one already told of the same deed.
+pub(crate) fn remember(
+    system: SystemId,
+    clock: SimClock,
+    view: &dyn CommittedView,
+    ctx: &TickContext,
+    accounts: Accounts,
+) -> Vec<Proposal> {
+    let basis = ctx.basis_tick();
+    let now = clock.ms_at(view.tick());
+    let mut out = Vec::new();
+    for (account, (minds, follows, within)) in accounts {
+        let known = known(view, clock, &account, within);
+        let minds: Vec<EntityId> = minds
+            .into_iter()
+            .filter(|m| known.map_or(true, |t| !sure_of(view, *m, t)))
+            .collect();
+        if minds.is_empty() {
+            continue;
+        }
+        let mut push = |key: FactKey, change: Change, why: &'static str, from: FactKey| {
+            out.push(Proposal::new(system, key, basis, change, Cause::new(why)).because(from));
+        };
+        let tale = known.unwrap_or_else(|| {
+            let tale = ctx.new_entity();
+            for (fact, value) in facts_of(&account, now) {
                 push(
-                    FactKey::pair(mind, TALE, tale),
-                    Change::Set(believed),
-                    why,
+                    FactKey::new(tale, fact),
+                    Change::Set(value),
+                    "seen",
                     follows,
                 );
             }
+            tale
+        });
+        for mind in minds {
+            let why = if account.by == Some(mind) {
+                "did_it"
+            } else {
+                "saw_it"
+            };
+            let believed = Value::Vec3([SURE, mind.raw() as i64, 0]);
+            push(
+                FactKey::pair(mind, TALE, tale),
+                Change::Set(believed),
+                why,
+                follows,
+            );
         }
-        out
     }
+    out
 }
 
 /// Whether `mind` is already as sure of `tale` as one can be.

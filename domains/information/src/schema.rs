@@ -275,8 +275,19 @@ pub const SOC_MEMBER: FactType = FactType::new("society.member_of");
 /// To whom, or to what — **Physical Reality's**.
 pub const PHYS_DID_TO: FactType = FactType::new("physical.body.did_to");
 
+/// What another gave one their word to do (Amendment A-77): a fact about the pair (whom it was given,
+/// who gave it), `[what was asked, of what, 0]`. By its tick, since when one waits.
+pub const PROMISED: FactType = FactType::new("info.promised");
+/// What two people are to each other — **Society's** (Amendment A-11).
+pub const SOC_BOND: FactType = FactType::new("society.bond");
+/// The intent to take up a post — **Society's** (Amendment A-65).
+pub const SOC_ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+/// What a mind is driven by, `[motive, dial, 0]` — **decision systems'** (Amendment A-51).
+pub const MIND_MOTIVE: FactType = FactType::new("mind.motive");
+
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
+    PROMISED,
     IN_EARSHOT,
     HEARD,
     TALKED,

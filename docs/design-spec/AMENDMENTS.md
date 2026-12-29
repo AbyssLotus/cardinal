@@ -3101,3 +3101,68 @@ else whatever there is (Amendment A-64). It used to look first for anything it c
 
 **Rationale.** Tam set out hungry to take a bannock he could not pay for. In the hall there was barley he could, and
 nobody eats barley in the sheaf: so he saw no meal there, went out, and set out for the bannock again, for a day.
+
+---
+
+## A-77 — One's word (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Grounds for quarrel*)
+- `worlds/ashford.world`: `[rules.promises]`; `[norms]`: `forsook`
+
+**Change.** Whoever is told that another will bring them something, or strike someone for them, has their word for it
+(`info.promised`). It is kept when it is done, and let off when they are told to stop. If it is not done within
+`kept_within_seconds`, both of them have a tale of a word broken: one is angry and the other guilty, as with any other
+wrong. A blow promised and struck unseen counts as broken until one hears of it.
+
+**Tests:** `tests/reference/tests/quarrels.rs` (Erin and the lamp: not brought, brought, let off).
+
+**Rationale.** People agreed to do things for each other, and nobody noticed when they did not.
+
+---
+
+## A-78 — Wrongs that add up (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Grounds for quarrel*)
+- `worlds/ashford.world`, `[rules.feelings]`: `again_percent`, `again_most`
+
+**Change.** For each other wrong one remembers being done to one by the same person, up to `again_most`, a wrong
+weighs `again_percent` more, and one's anger with them lasts as much longer. What is only said — a refusal, a
+reproach — does not count, nor does a sentence passed.
+
+**Tests:** `quarrels.rs` (a blow from whoever took one's lamp).
+
+**Rationale.** Each wrong was weighed as if it were the first, so no quarrel could outlast its cause.
+
+---
+
+## A-79 — Rivals (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Grounds for quarrel*)
+- `worlds/ashford.world`: `[rules.rivalry]`: `fond_above`; `[norms]`: `won`
+
+**Change.** Whoever has no lover, and is fonder than `fond_above` of the person they are fondest of, is in love with
+them. Coming on them together with a lover, they hold it against the lover. It is a tale only they have, as nobody else
+would call it a wrong, and the lover feels no guilt for it.
+
+**Tests:** `quarrels.rs` (Finn, Gwen, and Dave, who is a little too unlike her); `love.rs`, as before.
+
+**Rationale.** People fell in love, one at a time, and whoever was left over did not mind.
+
+---
+
+## A-80 — Envy (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Grounds for quarrel*)
+- `worlds/ashford.world`: `[rules.rivalry]`: `ambition_above`; `[norms]`: `outdone`
+
+**Change.** Whoever cares for standing and power, together, by more than `ambition_above` each on average, begrudges the
+head of their town the place, and begrudges whoever has a post they came to take. The more they care, the more they
+mind. It gives them nothing to have out with anyone, so it is not reproached.
+
+**Tests:** `quarrels.rs` (Bob, ambitious, and Osric, who heads the town; Finn, who is content).
+
+**Rationale.** Ambition moved people to take what was open, and to nothing at all where it was not.

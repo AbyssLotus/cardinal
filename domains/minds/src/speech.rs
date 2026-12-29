@@ -228,7 +228,8 @@ impl Speech {
         // Whoever it was done to has the best right to hear it, and a death is everyone's news.
         let mut worth = self.rules.tale_points + moved / 10;
         // What was only said is less of a tale than what was done.
-        let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()? > TALE_DIED;
+        let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+        let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words);
         if words {
             worth /= 3;
         }

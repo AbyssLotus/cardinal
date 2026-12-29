@@ -15,6 +15,7 @@ use crate::model::{
 };
 use crate::version::{EngineReq, Version};
 use economy::TradeRules;
+use information::grounds::{PromiseRules, RivalryRules};
 use information::tales::TaleRules;
 use information::talk::TalkRules;
 use information::MemoryRules;
@@ -79,6 +80,8 @@ const RULE_TABLES: &[&str] = &[
     Norms::SECTION,
     BlowRules::SECTION,
     TaleRules::SECTION,
+    PromiseRules::SECTION,
+    RivalryRules::SECTION,
 ];
 
 impl fmt::Display for ParseError {
@@ -1595,6 +1598,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let tale_rules = table(TaleRules::SECTION)
         .map(TaleRules::from_table)
         .transpose()?;
+    let promise_rules = table(PromiseRules::SECTION)
+        .map(PromiseRules::from_table)
+        .transpose()?;
+    let rivalry_rules = table(RivalryRules::SECTION)
+        .map(RivalryRules::from_table)
+        .transpose()?;
     let blow_rules = table(BlowRules::SECTION)
         .map(BlowRules::from_table)
         .transpose()?;
@@ -1662,6 +1671,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         norms,
         blow_rules,
         tale_rules,
+        promise_rules,
+        rivalry_rules,
         names: crate::names::Names::new(
             names,
             pieces,

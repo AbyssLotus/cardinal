@@ -350,11 +350,15 @@ pub const TALE_GAVE: i64 = 2;
 /// [`TALE_KIND`]: mended what is another's.
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
-pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7];
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16];
 /// [`TALE_KIND`]: killed.
 pub const TALE_KILLED: i64 = 7;
 /// [`TALE_KIND`]: died.
 pub const TALE_DIED: i64 = 8;
+/// [`TALE_KIND`]s from the first of these to the last are words said, and sentences passed.
+pub const TALE_REPROACHED: i64 = 9;
+/// [`TALE_KIND`]: cast out.
+pub const TALE_BANISHED: i64 = 14;
 /// The intent to say something (Amendment A-61).
 pub const ACT_SAY: FactType = FactType::new("info.act.say");
 /// To whom.

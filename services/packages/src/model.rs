@@ -24,6 +24,10 @@ pub struct WorldPackage {
     pub memory_rules: Option<information::MemoryRules>,
     /// What is remembered of what people do (Amendment A-59).
     pub tale_rules: Option<information::tales::TaleRules>,
+    /// How long one waits for what one was promised (Amendment A-77), if anyone does.
+    pub promise_rules: Option<information::grounds::PromiseRules>,
+    /// What people begrudge one another (Amendments A-79, A-80), if anything.
+    pub rivalry_rules: Option<information::grounds::RivalryRules>,
     /// What a blow does to a body (Amendment A-59).
     pub blow_rules: Option<living::systems::BlowRules>,
     /// How the world regards what people do to one another (Amendment A-60).

@@ -218,6 +218,9 @@ thanked = 600
 refused = -400
 fined = -1200
 banished = -6000
+forsook = -1500                     # a word not kept
+won = -3000                         # the love of someone one longs for oneself
+outdone = -1500                     # a place one wanted
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -227,6 +230,17 @@ guilt_fade_per_day = 200
 pride_fade_per_day = 1000
 grief_fade_per_day = 150            # grief for one's nearest lasts two months
 grief_above = 1500
+again_percent = 50                  # each other wrong by the same person makes one weigh half as much more
+again_most = 4
+
+# How long one waits for what one was promised, before it is a word broken (Amendment A-77).
+[rules.promises]
+kept_within_seconds = 43200
+
+# What people begrudge each other (Amendments A-79, A-80).
+[rules.rivalry]
+fond_above = 8000                   # of whom one is fondest of; at 8500, both ways, two are lovers
+ambition_above = 65                 # of a hundred; fifty is ordinary
 
 # Talk (Amendment A-61).
 [rules.talk]

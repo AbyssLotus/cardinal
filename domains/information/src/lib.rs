@@ -12,6 +12,7 @@
 //! and what a body feels of itself, and writes beliefs as facts about a pair (Amendment A-7).
 
 pub mod forget;
+pub mod grounds;
 pub mod schema;
 pub mod seam;
 pub mod systems;
@@ -53,6 +54,10 @@ pub struct InformationConfig {
     pub memory: Option<MemoryRules>,
     /// What is remembered of what people do (Amendment A-59), if anything is.
     pub tales: Option<tales::TaleRules>,
+    /// How long one waits for what one was promised (Amendment A-77), if anyone does.
+    pub promises: Option<grounds::PromiseRules>,
+    /// What people begrudge one another (Amendments A-79, A-80), if anything.
+    pub rivalry: Option<grounds::RivalryRules>,
     /// How talk carries, and how far it is believed (Amendment A-61), if anyone hears.
     pub talk: Option<talk::TalkRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
@@ -136,6 +141,12 @@ impl Domain for InformationDomain {
             systems.push(Box::new(tales::Witness::new(c.clock, seeing, rules)));
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
+            if let Some(rules) = c.promises {
+                systems.push(Box::new(grounds::Promises::new(c.clock, hourly, rules)));
+            }
+            if let Some(rules) = c.rivalry {
+                systems.push(Box::new(grounds::Rivalry::new(c.clock, hourly, rules)));
+            }
         }
         // What people say to one another (Amendment A-61).
         if let Some(rules) = c.talk {

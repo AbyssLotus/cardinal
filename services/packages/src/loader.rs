@@ -377,6 +377,8 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         need_resolution: rules.need_resolution,
         memory: package.memory_rules,
         tales: package.tale_rules,
+        promises: package.promise_rules,
+        rivalry: package.rivalry_rules,
         talk: package.talk_rules,
         affection_step_seconds: rules.affection_step_seconds,
         affection_per_hour: rules.affection_per_hour,
