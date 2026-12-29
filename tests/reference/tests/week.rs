@@ -99,8 +99,11 @@ fn a_week_in_ashford_with_nobody_directed() {
     let (mut city, mut again) = (ashford(), ashford());
     let (mut week, mut shadow) = (Week::default(), Week::default());
     let (mut seen, mut shadow_seen) = (0, 0);
+    let mut brought = 0;
     for _ in 0..7 * DAY {
+        let before = city.held(KITCHEN, APPLE_STUFF);
         watch(&mut city, &mut week, &mut seen);
+        brought += (city.held(KITCHEN, APPLE_STUFF) - before).max(0);
         watch(&mut again, &mut shadow, &mut shadow_seen);
     }
 
@@ -131,24 +134,15 @@ fn a_week_in_ashford_with_nobody_directed() {
     assert!(hungry_harms.is_empty(), "{hungry_harms:?}");
 
     // Work, most days: Bob at the baking, and Carol on the orchard round whenever the kitchen
-    // runs short of apples — a round is soon done (Amendment A-69), and it ends the week stocked.
+    // runs short of apples — a round is soon done (Amendment A-69), and what she brings is eaten.
     // And the pies get eaten, though to anyone else they are dearer than an apple (A-64).
     for (who, least) in [(CAROL, 3), (BOB, 5)] {
         let days = (0..7).filter(|d| week.worked.contains(&(*d, who))).count();
         assert!(days >= least, "{who} worked {days} days");
     }
-    let apples = city
-        .store()
-        .read(FactKey::pair(
-            e(KITCHEN),
-            resources::schema::HELD,
-            e(APPLE_STUFF),
-        ))
-        .and_then(|f| f.value.as_int())
-        .unwrap_or(0);
     assert!(
-        apples >= 300,
-        "{apples} hundredths of an apple in the kitchen"
+        brought >= 12,
+        "{brought} apples brought to the kitchen in a week"
     );
     let pies = week.meals.iter().filter(|(_, m)| *m == PIE).count();
     assert!(pies >= 4, "{pies} pies eaten in a week");

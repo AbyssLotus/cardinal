@@ -196,6 +196,13 @@ pub const TRAVEL_CLEAR: FactType = FactType::new("physical.travel.clear");
 /// blocked.
 pub const TRAVEL_BLOCKED: FactType = FactType::new("physical.travel.blocked");
 
+/// The way a body last came (Amendment A-71): a cardinality-many set of entity references — both
+/// faces of every opening it passed, and every place without walls whose edge it crossed, in the
+/// last tick in which it passed or crossed any. Where ticks are long that is several, and it
+/// stands in none of the places between. Written by Physical Reality only when a body changes
+/// places; the information layer reads it while it is fresh.
+pub const CAME_BY: FactType = FactType::new("physical.travel.came_by");
+
 /// A decider's intent that a body open a door (Appendix A, Ruling 13 as amended by A-5): an
 /// entity reference to the portal. Carried out by Physical Reality only if the body is within
 /// reach of it — both faces of the opening then open together — and cleared either way.

@@ -251,8 +251,8 @@ fn open_place(view: &dyn CommittedView, place: EntityId) -> bool {
 /// place that holds where one is going. Breadth first; openings before edges, and openings in
 /// ascending id, so the answer is deterministic. Edges are taken only along the lines of
 /// containers — up from where one is, down toward where one is going, and down toward any
-/// opening that leads onto that line (Amendment A-47: a hall whose door opens from the grounds
-/// beside the house) — so a search across a city's open ground does not wander into every street
+/// opening that leads onto that line, or into the rooms that do (Amendment A-47: a hall whose door
+/// opens from the grounds beside the house) — so a search across a city's open ground does not wander into every street
 /// in it.
 fn ways_between(
     view: &dyn CommittedView,
@@ -266,14 +266,22 @@ fn ways_between(
     }
     let mut toward: Vec<EntityId> = kernel::hierarchy::ancestry(view, to, CONTAINED_IN);
     let mut beside: Vec<EntityId> = Vec::new();
-    for &onto in &toward {
-        for opening in view.holding(LEADS_TO, Value::Entity(onto)) {
+    // Through as many rooms as there are between it and open ground (Amendment A-71): the cellar
+    // under the hall is reached from those grounds too.
+    let mut onto: Vec<EntityId> = toward.clone();
+    let mut looked = 0;
+    while let Some(&place) = onto.get(looked) {
+        looked += 1;
+        for opening in view.holding(LEADS_TO, Value::Entity(place)) {
             let Some(from_place) = container_of(view, opening) else {
                 continue;
             };
             for p in kernel::hierarchy::ancestry(view, from_place, CONTAINED_IN) {
                 if !toward.contains(&p) && !beside.contains(&p) {
                     beside.push(p);
+                    if is_true(view, p, ENCLOSED) {
+                        onto.push(p);
+                    }
                 }
             }
         }
@@ -948,6 +956,7 @@ const TRAVEL_READS: &[FactType] = &[
     TRAVEL_CLEAR,
     TRAVEL_SPEED,
     TRAVEL_BLOCKED,
+    crate::schema::CAME_BY,
     MOBILE,
     SOLID,
     CONTAINED_IN,
@@ -968,6 +977,7 @@ const TRAVEL_WRITES: &[FactType] = &[
     TRAVEL_TO,
     TRAVEL_CLEAR,
     TRAVEL_BLOCKED,
+    crate::schema::CAME_BY,
     CONTAINED_IN,
     POSITION,
     HEADING,
@@ -1218,6 +1228,8 @@ impl Travel {
         // last faced.
         let mut from = start.at;
         let mut crossed: Option<&'static str> = None;
+        // Everything it passed on the way (Amendment A-71).
+        let mut came_by: BTreeSet<EntityId> = BTreeSet::new();
         let mut facing: Option<i64> = None;
         let mut stopped = false;
         let moments = rules.moments();
@@ -1282,6 +1294,8 @@ impl Travel {
                         portal_destination(view, portal).expect("a routed portal leads somewhere");
                     let face = far_side(view, portal, dest);
                     taken.insert((portal, now));
+                    came_by.insert(portal);
+                    came_by.extend(face);
                     if let Some(q) = face {
                         taken.insert((q, now));
                     }
@@ -1303,6 +1317,10 @@ impl Travel {
                         _ => container_of(view, spot.here),
                     };
                     let Some(into) = into else { break };
+                    came_by.insert(match step {
+                        Step::Enter(inner) => inner,
+                        _ => spot.here,
+                    });
                     let why = match step {
                         Step::Enter(_) => "entered",
                         _ => "left",
@@ -1322,6 +1340,24 @@ impl Travel {
         if spot.here != start.here || crossed.is_some() {
             let place = Change::Set(Value::Entity(spot.here));
             changes.push((CONTAINED_IN, place, crossed.unwrap_or("walk")));
+        }
+        if !came_by.is_empty() {
+            let before: BTreeSet<EntityId> = view
+                .read_all(FactKey::new(body, crate::schema::CAME_BY))
+                .into_iter()
+                .filter_map(|f| match f.value {
+                    Value::Entity(e) => Some(e),
+                    _ => None,
+                })
+                .collect();
+            for gone in before.difference(&came_by) {
+                let gone = Change::Remove(Value::Entity(*gone));
+                changes.push((crate::schema::CAME_BY, gone, "another_way"));
+            }
+            for passed in came_by.difference(&before) {
+                let passed = Change::Add(Value::Entity(*passed));
+                changes.push((crate::schema::CAME_BY, passed, "came_by"));
+            }
         }
         if still && crossed.is_none() {
             if stopped && had_leg {

@@ -2984,3 +2984,28 @@ the walk mended, against 19 before; from the first day to the 260th, 1,948 times
 kitchen next door), `labour.rs` (a sheaf let fall in a bare field; a sheaf in the arms of one it is no use to).
 
 **Rationale.** People weighed the world by its doors, which is right in a house and wrong in a country.
+
+---
+
+## A-71 — The way back (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1, *Travel*
+- Vol. V Ch. 9 §9.3 (*The way back*)
+
+**Change.**
+- **Whoever goes somewhere knows the way they came.** Physical Reality reports both faces of every opening a body
+  passed, and every open place whose edge it crossed, in the last tick in which it did (`physical.travel.came_by`).
+  A mind learns those while the report is fresh, light or dark: where each is, where it leads, what it lies in. It
+  used to learn only what it saw at the end of a tick. In the dark it did not know the door it had just come in by,
+  and where ticks are long (Amendment A-69) it never knew the places it had walked through.
+- **A way is found through as many rooms as there are.** The search for a way into a building looked one door deep
+  past the places that hold the destination. A cellar under a hall whose door opens from the grounds beside the house
+  could be reached from the hall and from nowhere else. It now follows doors back through walled rooms to open ground.
+
+**Tests:** `tests/reference/tests/movement.rs`: the miller, sent at midnight from the mill to the manor's undercroft,
+at ticks of a minute and of five, and the way back on his own map.
+
+**Rationale.** The miller starved in the manor's undercroft with 638 coin in his purse, knowing of thirteen meals at
+his own mill and of no way out of the room.
+

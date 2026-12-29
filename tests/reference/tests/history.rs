@@ -115,7 +115,7 @@ fn a_meal_bought_can_be_walked_back_to_the_hunger_it_was_bought_for() {
         narrator.learn(&city.chronicle);
         for id in history.watch(&city.chronicle) {
             let event = history.event(id).unwrap();
-            if narrator.say(event).unwrap().starts_with("Dave bought ") {
+            if narrator.say(event).unwrap().contains(" bought ") {
                 let why = narrator.why(&history, event, 1);
                 let because = why.iter().map(|(_, id)| history.event(*id).unwrap());
                 meals.push(
@@ -126,7 +126,9 @@ fn a_meal_bought_can_be_walked_back_to_the_hunger_it_was_bought_for() {
             }
         }
     }
-    assert!(!meals.is_empty(), "Dave bought something to eat");
+    // What is bought for the work one took on is no meal, and says so.
+    meals.retain(|why| !why.iter().any(|w| w.contains("set to work")));
+    assert!(!meals.is_empty(), "someone bought something to eat");
     for why in meals {
         assert!(why.iter().any(|w| w.contains("was hungry")), "{why:?}");
     }

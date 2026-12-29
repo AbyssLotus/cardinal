@@ -458,3 +458,63 @@ fn a_long_walk_costs_a_choice_more_than_a_short_one() {
     assert!((130..=210).contains(&far), "{far}");
     assert!((0..=10).contains(&near), "{near}");
 }
+
+#[test]
+fn whoever_goes_somewhere_knows_the_way_back() {
+    // At midnight Amos goes from the mill to the manor's undercroft, where he has never been. He
+    // sees nothing on the way, and where ticks are long he stands in none of the places between.
+    // Yet he knows each door he went through and what each place he crossed lies in: from where he
+    // is, his own map leads back to the mill (Amendment A-71).
+    const AMOS: u64 = 2062;
+    const MILL: u64 = 604;
+    const UNDERCROFT: u64 = 302;
+    let place_of = FactType::new("info.belief.place_of");
+    let leads_to = FactType::new("info.belief.leads_to");
+    let walled = FactType::new("info.belief.walled");
+    for seconds in [60, 300] {
+        let mut city = City::from(with_tick_seconds(seconds));
+        city.go(AMOS, UNDERCROFT, 140);
+        city.run_until(4 * 3_600 / seconds, |c| c.room_of(AMOS) == UNDERCROFT);
+        assert_eq!(city.room_of(AMOS), UNDERCROFT);
+        city.run(3);
+        let believes = |fact, thing| match city.store().read(FactKey::pair(e(AMOS), fact, thing)) {
+            Some(f) => Some(f.value),
+            None => None,
+        };
+        // Everywhere his own map leads from where he is.
+        let mut known = vec![e(UNDERCROFT)];
+        let mut next = 0;
+        while next < known.len() {
+            let here = known[next];
+            next += 1;
+            let mut to = Vec::new();
+            for (opening, leads) in city.store().read_about(e(AMOS), leads_to) {
+                if believes(place_of, opening) == Some(Value::Entity(here)) {
+                    to.push(leads.value);
+                }
+            }
+            for (place, walls) in city.store().read_about(e(AMOS), walled) {
+                if walls.value != Value::Bool(false) {
+                    continue;
+                }
+                match believes(place_of, place) {
+                    Some(around) if place == here => to.push(around),
+                    Some(Value::Entity(around)) if around == here => to.push(Value::Entity(place)),
+                    _ => {}
+                }
+            }
+            for place in to {
+                if let Value::Entity(place) = place {
+                    if !known.contains(&place) {
+                        known.push(place);
+                    }
+                }
+            }
+        }
+        assert!(
+            known.contains(&e(MILL)),
+            "at {seconds} s a tick he knows only the way to {:?}",
+            ids(known)
+        );
+    }
+}

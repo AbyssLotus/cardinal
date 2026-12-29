@@ -376,6 +376,9 @@ pub const PHYS_TEMPERATURE: FactType = FactType::new("physical.environment.tempe
 pub const PHYS_TRAVEL_TO: FactType = FactType::new("physical.travel.to");
 /// Whether a body's travel is blocked — **Physical Reality's** report.
 pub const PHYS_TRAVEL_BLOCKED: FactType = FactType::new("physical.travel.blocked");
+/// The openings a body last passed and the open places it last crossed the edge of — **Physical
+/// Reality's** (a set; Amendment A-71).
+pub const PHYS_CAME_BY: FactType = FactType::new("physical.travel.came_by");
 /// What a body last could not do — **Physical Reality's** report.
 pub const PHYS_ACT_REFUSED: FactType = FactType::new("physical.act.refused");
 /// An organism's body heat, centidegrees — **Living Systems'**.

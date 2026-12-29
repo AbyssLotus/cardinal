@@ -217,6 +217,7 @@ pub const RESTRICTED: &[FactType] = &[
     schema::PORTAL_OPEN,
     schema::FALL_HEIGHT,
     schema::TRAVEL_BLOCKED,
+    schema::CAME_BY,
     schema::ACT_REFUSED,
     schema::PORTAL_DANGER,
     schema::IN_VIEW,
@@ -332,6 +333,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::TRAVEL_SPEED
             || fact_type == schema::TRAVEL_CLEAR
             || fact_type == schema::TRAVEL_BLOCKED
+            || fact_type == schema::CAME_BY
             || fact_type == schema::FALL_HEIGHT
             || fact_type == schema::ACT_OPEN
             || fact_type == schema::ACT_CLOSE
@@ -424,6 +426,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::MADE_OF
             || fact_type == schema::TERRAIN_SAMPLE
             || fact_type == schema::IN_VIEW
+            || fact_type == schema::CAME_BY
             || fact_type == schema::STORM
             || fact_type == schema::FLOODS
             || fact_type == schema::ACT_DROP
@@ -792,6 +795,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::IN_REGION
             || fact_type == schema::MADE_OF
             || fact_type == schema::IN_VIEW
+            || fact_type == schema::CAME_BY
             || fact_type == schema::ACT_DROP
         {
             for v in values {

@@ -129,6 +129,7 @@ const PERCEPTION_READS: &[FactType] = &[
     PHYS_TEMPERATURE,
     PHYS_TRAVEL_TO,
     PHYS_TRAVEL_BLOCKED,
+    crate::schema::PHYS_CAME_BY,
     PHYS_ACT_REFUSED,
     LIVING_BODY_HEAT,
     LIVING_FATIGUE,
@@ -334,6 +335,55 @@ impl Perception {
         let lies = value(view, FactKey::new(thing, crate::schema::PHYS_POSITION));
         let key = FactKey::pair(mind, crate::schema::LIES_AT, thing);
         self.mirror(view, ctx, out, key, lies, why);
+    }
+
+    /// The way one just came (Amendment A-71): whoever goes through a door knows that it is there,
+    /// where it leads, and that it leads back, light or dark; and whoever crosses open ground knows
+    /// what it lies in, though it never stopped there. What is in sight is known by sight.
+    #[allow(clippy::too_many_arguments)]
+    fn know_way_back(
+        &self,
+        view: &dyn CommittedView,
+        ctx: &TickContext,
+        out: &mut Vec<Proposal>,
+        mind: EntityId,
+        here: Option<Value>,
+        in_sight: &BTreeSet<EntityId>,
+    ) {
+        for passed in view.read_all(FactKey::new(mind, crate::schema::PHYS_CAME_BY)) {
+            let Value::Entity(by) = passed.value else {
+                continue;
+            };
+            // Only as it happens: a door far behind may have been shut since.
+            let ago = view.tick().saturating_sub(passed.provenance.tick);
+            if ago > self.step.period_ticks || in_sight.contains(&by) {
+                continue;
+            }
+            let about = |fact| FactKey::pair(mind, fact, by);
+            let place = value(view, FactKey::new(by, PHYS_CONTAINED_IN));
+            if place.is_some() {
+                self.mirror(view, ctx, out, about(PLACE_OF), place, "came_by");
+            }
+            if let Some(leads) = value(view, FactKey::new(by, PHYS_LEADS_TO)) {
+                self.know_where(view, ctx, out, mind, by, "came_by");
+                self.mirror(view, ctx, out, about(LEADS_TO), Some(leads), "came_by");
+                let open = Some(Value::Bool(true));
+                self.mirror(view, ctx, out, about(OPEN), open, "came_by");
+            } else if here != Some(passed.value) {
+                self.know_where(view, ctx, out, mind, by, "came_by");
+                let walled = value(view, FactKey::new(by, crate::schema::PHYS_ENCLOSED))
+                    == Some(Value::Bool(true));
+                let walled = Some(Value::Bool(walled));
+                self.mirror(
+                    view,
+                    ctx,
+                    out,
+                    about(crate::schema::WALLED),
+                    walled,
+                    "came_by",
+                );
+            }
+        }
     }
 
     fn propose(
@@ -721,6 +771,7 @@ impl Perception {
             self.mirror(view, ctx, out, key, owner, "felt");
             materials.extend(held);
         }
+        self.know_way_back(view, ctx, out, mind, here, &now);
         for &seen in now.iter().filter(|e| **e != mind) {
             let place = value(view, FactKey::new(seen, PHYS_CONTAINED_IN));
             let key = FactKey::pair(mind, PLACE_OF, seen);
