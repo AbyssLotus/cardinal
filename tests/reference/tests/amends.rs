@@ -209,3 +209,28 @@ fn a_death_is_laid_on_whoever_struck_last_before_it() {
     assert!(tale(&city, ERIN, KILLED, ALICE, BOB).is_some());
     assert!(tale(&city, ALICE, KILLED, ERIN, BOB).is_none());
 }
+
+#[test]
+fn whoever_cannot_hear_a_reproach_is_left_be_for_a_while() {
+    // Alice, who took Bob's lamp, is asleep by it. He comes to have it out with her, and does not
+    // stand over her all afternoon (Amendment A-69).
+    let mut city = by_the_lamp(&[ALICE, BOB], &[BOB], |p| {
+        p.roles.clear();
+        p.post_rules = None;
+        p.routines.clear();
+        p.living_rules.as_mut().unwrap().hunger_per_hour = 0;
+    });
+    city.take(ALICE, LAMP);
+    city.run(5);
+    city.rest(ALICE, true);
+    city.run(3);
+    city.release(BOB);
+    let seen = city.chronicle.len();
+    city.run(4 * HOUR);
+    let came = city.chronicle[seen..]
+        .iter()
+        .filter(|c| c.subject() == e(BOB) && c.fact_type() == minds::schema::GOAL)
+        .filter(|c| c.cause().event() == "aggrieved")
+        .count();
+    assert!((1..=4).contains(&came), "he came {came} times");
+}

@@ -384,21 +384,21 @@ fn in_the_sleeping_hours_only_what_presses_gets_a_sleeper_up() {
 #[test]
 fn without_a_bedtime_erin_lies_down_when_tired_and_gets_up_rested() {
     // A world with no sleeping hours, and Erin at 6% an hour: rested at midnight, tired by noon,
-    // she lies down in the yard, and gets up in the afternoon.
+    // she lies down in the yard once she has finished what she is about, and gets up that evening.
     let mut city = ashford(600, |p| {
         p.minds_rules.as_mut().unwrap().sleep_hours = (0, 0);
         p.living_rules.as_mut().unwrap().tire_per_hour = 600;
         // And with no post to take up: work would keep her on her feet (Amendment A-65).
         p.post_rules = None;
     });
-    let rests = sleeps(&mut city, ERIN, 18 * HOUR);
+    let rests = sleeps(&mut city, ERIN, 23 * HOUR);
     assert!(rests.len() >= 2, "{rests:?}");
     let (down, true, ref why) = rests[0] else {
         panic!("{rests:?}")
     };
     assert_eq!(*why, Cause::new("tired"));
     assert!(
-        (11 * HOUR..13 * HOUR).contains(&down),
+        (11 * HOUR..15 * HOUR).contains(&down),
         "lay down at hour {}",
         down / HOUR
     );
@@ -407,7 +407,7 @@ fn without_a_bedtime_erin_lies_down_when_tired_and_gets_up_rested() {
     };
     assert_eq!(*why, Cause::new("rested"));
     assert!(
-        (15 * HOUR..18 * HOUR).contains(&up),
+        (down + 4 * HOUR..down + 7 * HOUR).contains(&up),
         "got up at hour {}",
         up / HOUR
     );

@@ -130,12 +130,26 @@ fn a_week_in_ashford_with_nobody_directed() {
         .collect();
     assert!(hungry_harms.is_empty(), "{hungry_harms:?}");
 
-    // Work, most days: Carol on the orchard round, Bob at the baking; and the pies get
-    // eaten, though to anyone else they are dearer than an apple (Amendment A-64).
-    for who in [CAROL, BOB] {
+    // Work, most days: Bob at the baking, and Carol on the orchard round whenever the kitchen
+    // runs short of apples — a round is soon done (Amendment A-69), and it ends the week stocked.
+    // And the pies get eaten, though to anyone else they are dearer than an apple (A-64).
+    for (who, least) in [(CAROL, 3), (BOB, 5)] {
         let days = (0..7).filter(|d| week.worked.contains(&(*d, who))).count();
-        assert!(days >= 5, "{who} worked {days} days");
+        assert!(days >= least, "{who} worked {days} days");
     }
+    let apples = city
+        .store()
+        .read(FactKey::pair(
+            e(KITCHEN),
+            resources::schema::HELD,
+            e(APPLE_STUFF),
+        ))
+        .and_then(|f| f.value.as_int())
+        .unwrap_or(0);
+    assert!(
+        apples >= 300,
+        "{apples} hundredths of an apple in the kitchen"
+    );
     let pies = week.meals.iter().filter(|(_, m)| *m == PIE).count();
     assert!(pies >= 4, "{pies} pies eaten in a week");
 

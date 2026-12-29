@@ -148,7 +148,8 @@ impl Think {
                     && mind.belief_entity(BELIEF_OWNER, *thing) == Some(who)
                     && !mind.gave_up_on(*thing)
             });
-        if give_back.is_none() && mine.iter().all(|t| mind.has_told(t.tale, who)) {
+        let unsaid = !mind.gave_up_on(who) && mine.iter().any(|t| !mind.has_told(t.tale, who));
+        if give_back.is_none() && !unsaid {
             return;
         }
         let points = urgency(
@@ -179,10 +180,23 @@ impl Think {
         let unsaid = wrongs
             .iter()
             .any(|t| t.by == Some(who) && t.to == Some(mind.me) && !mind.has_told(t.tale, who));
-        if unsaid {
+        if unsaid && !mind.gave_up_on(who) {
             let candour = mind.dial(STYLE, STYLE_CANDOUR);
             let worth = points(anger) * candour / ORDINARY;
             self.offer(w, who, REASON_GRIEVANCE, worth, None);
+        }
+    }
+
+    /// One has come to have something out with `who`, or to say one is sorry, and they cannot hear
+    /// it: asleep, or a beast, or gone from there. It rests for a while (Amendment A-69).
+    pub(crate) fn unheard(mind: &Mind, acts: &mut Acts, who: EntityId) {
+        let reason = mind.own_int(REASON);
+        if !matches!(reason, Some(REASON_GRIEVANCE | REASON_AMENDS)) {
+            return;
+        }
+        let near = mind.view.read_all(FactKey::new(mind.me, IN_EARSHOT));
+        if !near.iter().any(|f| f.value == Value::Entity(who)) {
+            acts.give_up_on(who);
         }
     }
 

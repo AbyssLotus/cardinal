@@ -17,7 +17,7 @@ use physical::space::{
 };
 use physical::terrain::{ground, slope_percent};
 use reference::id::*;
-use reference::{e, City};
+use reference::{e, with_tick_seconds, without_minds, City};
 
 fn door_open(city: &City, door: u64) -> bool {
     city.read(door, PORTAL_OPEN) != Some(Value::Bool(false))
@@ -381,4 +381,46 @@ fn where_an_opening_leads_decides_where_you_can_get_to() {
     city.go(STEWARD, GROUNDS, 140);
     city.run(3);
     assert!(city.blocked(STEWARD));
+}
+
+#[test]
+fn a_walk_takes_as_long_however_long_the_ticks_are() {
+    // From the forge cabin, over the rough ground of the Hill, and down to Millside (Amendment
+    // A-69): a mile or so, a door, and three places' edges.
+    let minutes = |tick_seconds: u64, who: &[u64]| -> Vec<u64> {
+        let mut city = City::from(without_minds(with_tick_seconds(tick_seconds)));
+        for w in who {
+            city.go(*w, 14, 140);
+        }
+        let mut there = vec![None; who.len()];
+        while there.contains(&None) {
+            city.run(1);
+            assert!(
+                city.tick * tick_seconds < 10 * 3600,
+                "they get there: {there:?}"
+            );
+            for (i, w) in who.iter().enumerate() {
+                let at = city.store().read(FactKey::new(e(*w), CONTAINED_IN));
+                if there[i].is_none() && at.map(|f| f.value) == Some(Value::Entity(e(14))) {
+                    there[i] = Some(city.tick * tick_seconds / 60);
+                }
+            }
+        }
+        there.into_iter().flatten().collect()
+    };
+    // Bram, Jory and Kit, all out of one door.
+    let who = [2070, 2080, 2081];
+    let by_the_second = minutes(1, &who);
+    let by_the_minute = minutes(60, &who);
+    let by_five = minutes(300, &who);
+    for i in 0..who.len() {
+        assert!(
+            by_the_minute[i].abs_diff(by_the_second[i]) <= 3,
+            "{by_the_second:?} {by_the_minute:?}"
+        );
+        assert!(
+            by_five[i].abs_diff(by_the_second[i]) <= 12,
+            "{by_the_second:?} {by_five:?}"
+        );
+    }
 }

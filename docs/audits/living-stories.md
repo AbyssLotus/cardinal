@@ -199,9 +199,11 @@ Each of these showed only after weeks or months of the world's time.
 - **Winter is too hungry, and the grain is there.** Between days 223 and 292 people in Ashford are often close to
   starving. A second run of the same months, in the test city, lost Perrin too by day 300, and nobody else. In
   that one the field was full and the mill held some thirty sheaves from day 240 to 300, with next to no flour or
-  bread. Over two of those days the miller spent seven hours getting warm, seven mending a millstone that was 94%
-  whole, and three and a half at the grinding. That is the likeliest cause, not a proven one, and the first thing
-  to mend.
+  bread. **Found and mended since (Amendment A-69).** At five minutes to a tick, walking over rough ground was many
+  times too slow, so that whoever left the mill spent hours on the way back to it, cold and hungry, and turned round
+  again. (An earlier version of this page said that the miller spent those hours mending a nearly whole millstone.
+  That was wrong: nothing was mended.) With the walk mended, the miller of the shipped world grinds 207 times from
+  day 231 to 260, where it was 19.
 - **Few years have been tried.** The same world and seed give the same year, line for line: the year above was run
   twice to be sure. How often other years come out as full is not known.
 - **The test city is not quite the shipped world.** `reference::City` adds a system of its own, to give orders

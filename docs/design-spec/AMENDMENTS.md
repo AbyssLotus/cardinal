@@ -2928,3 +2928,32 @@ nobody brings it any. The two heads have nothing to do with each other, and neit
 
 **Rationale.** Two places that each have what the other lacks give people a reason to travel, and news a way to
 go. `docs/audits/living-stories.md`, step 6.
+
+---
+
+## A-69 — A journey takes the time it takes (2026-12)
+
+**Edits:**
+- Vol. III Ch. 1 (*Travel*)
+- Vol. V Ch. 9 §9.3 (*Amends and grievances*)
+
+**Change.**
+- **A walk no longer slows down as ticks grow longer.** Travel took one step a tick: one leg, one opening, or one
+  edge of a place. On rough ground a leg is a few metres, so that a walker stays on the ground. At five minutes to a
+  tick a person crossed the Hill at a few metres every five minutes, and a walk of a quarter of an hour took two hours.
+  A tick is now carried out in moments of at most a second, and a body takes as many steps in it as there is time for.
+  Ticks of a second or less are as they were.
+- **One body per opening at a time** is now counted by the moment, not by the tick. A family leaves the house in
+  one tick, one after another.
+- **A leg that is over within a tick may be longer on rough ground**, since nobody could have seen the walker in between.
+- **A reproach or an apology that cannot be heard is left for a while.** Speech is only between people who are awake and
+  near. Whoever went to have it out with a sleeper, or with a raccoon, got there, had said nothing, and set off again:
+  every forty minutes, for days on end and without sleep.
+
+**Tests:** `tests/reference/tests/movement.rs`: the same walk of three people from the forge cabin to Millside, at
+ticks of a second, a minute and five minutes. `tests/reference/tests/amends.rs`: Bob, whose lamp was taken, and Alice
+asleep; he used to come sixty times in four hours.
+
+**Rationale.** The same city at any resolution (A-1). It was also why Ashford went hungry in winter: see
+`docs/audits/living-stories.md`, section 6. In the same world, from day 231 to 260, the miller ground 207 times with
+the walk mended, against 19 before; from the first day to the 260th, 1,948 times against 1,535.

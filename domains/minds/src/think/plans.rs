@@ -640,6 +640,7 @@ impl Think {
                 // The walk ended short of the goal — or, for a thing in this place, beside it.
                 if mind.place_of(goal) == Some(here) && !mind.knows_as_place(goal) {
                     acts.set(AT, Value::Entity(goal), "arrived");
+                    Self::unheard(mind, acts, goal);
                     Self::settle(acts, "arrived");
                 } else {
                     Self::go(acts, goal, speed, "resume");

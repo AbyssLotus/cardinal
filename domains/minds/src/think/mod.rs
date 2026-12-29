@@ -505,6 +505,7 @@ impl Think {
             if reason == Some(REASON_NEED) {
                 Self::not_there(&mind, &mut acts, goal);
             }
+            Self::unheard(&mind, &mut acts, goal);
             Self::settle(&mut acts, "arrived");
             return;
         }
