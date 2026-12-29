@@ -33,6 +33,10 @@ kernel::world_rules! {
         burned,
         /// Killing another.
         killed,
+        /// Demanding money with threats (Amendment A-96).
+        extorted,
+        /// Plotting against the head themself (Amendment A-98).
+        plotted,
         /// How much more it comes to for each time one was judged before, in percent.
         again_percent,
         /// What must come to so much, or more, is not to be paid for: one is cast out.
@@ -92,6 +96,8 @@ impl Judging {
             5 => r.burned,
             6 => r.broke,
             7 => r.killed,
+            TALE_EXTORTED => r.extorted,
+            TALE_PLOTTED => r.plotted,
             _ => 0,
         }
     }

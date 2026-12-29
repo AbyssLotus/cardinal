@@ -7,8 +7,9 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, INSULTED,
-    KILLED, LIED, PLEADED, REFUSED, REPROACHED, STRUCK, SURE, THANKED, THREATENED, TOOK,
+    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, EXTORTED,
+    INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK, SURE, THANKED,
+    THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -69,6 +70,13 @@ pub const CANNOT: i64 = 16;
 /// [`ACT_SAY`]: threatens them (Amendment A-91).
 pub const THREATEN: i64 = 17;
 
+/// [`ACT_SAY`]: demands money of them, with threats (Amendment A-96).
+pub const DEMAND: i64 = 18;
+/// [`ACT_SAY`]: says that [`ACT_SAY_AS`] struck [`ACT_SAY_OF`], who did not (Amendment A-97).
+pub const SLANDER: i64 = 19;
+/// [`ACT_SAY`]: asks them to help be rid of the head of their town, [`ACT_SAY_OF`] (Amendment A-98).
+pub const PLOT: i64 = 20;
+
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
     match kind {
@@ -79,6 +87,8 @@ const fn deed_of(kind: i64) -> Option<i64> {
         INSULT => Some(INSULTED),
         PLEAD => Some(PLEADED),
         THREATEN => Some(THREATENED),
+        DEMAND => Some(EXTORTED),
+        PLOT => Some(PLOTTED),
         _ => None,
     }
 }
@@ -213,6 +223,7 @@ const HEARING_READS: &[FactType] = &[
     FELT_ANGER,
     TALE,
     TALE_FROM,
+    TALE_MADE_UP,
     TALE_KIND,
     TALE_BY,
     TALE_TO,
@@ -249,6 +260,7 @@ const HEARING_WRITES: &[FactType] = &[
     TALE_OF,
     TALE_WHEN,
     TALE_FROM,
+    TALE_MADE_UP,
     PLACE_OF,
     MADE_OF,
     OWNER,
@@ -277,9 +289,9 @@ pub struct Hearing {
     rules: TalkRules,
 }
 
-/// What one hears told: the tale, how sure one now is of it, how sure one was, and from whom.
+/// What one hears told: by what, how sure one now is of it, how sure one was, and from whom.
 struct Told {
-    tale: EntityId,
+    why: FactKey,
     sure: i64,
     was: i64,
     from: EntityId,
@@ -374,6 +386,34 @@ impl Hearing {
         path
     }
 
+    /// `listener` hears `tale` from `speaker`, to be believed `as_told`: heard from more than one, one
+    /// is surer.
+    fn take_up(
+        view: &dyn CommittedView,
+        told: &mut BTreeMap<(EntityId, EntityId), Told>,
+        listener: EntityId,
+        tale: EntityId,
+        as_told: i64,
+        speaker: EntityId,
+        why: FactKey,
+    ) {
+        let was = view
+            .read(FactKey::pair(listener, TALE, tale))
+            .and_then(|f| f.value.as_vec3())
+            .map_or(0, |[sure, _, _]| sure);
+        let slot = told.entry((listener, tale)).or_insert(Told {
+            why,
+            sure: was,
+            was,
+            from: speaker,
+        });
+        if slot.sure < SURE {
+            let more = (FULL - slot.sure) * as_told / FULL;
+            slot.sure += if slot.sure == 0 { as_told } else { more / 2 };
+            slot.from = speaker;
+        }
+    }
+
     /// What `speaker` tells of `thing`: everything they believe of it, of what it is made of or
     /// gives, and of the way there. Hearsay of how much there is of something is not passed on.
     fn tells_of(
@@ -451,6 +491,10 @@ impl System for Hearing {
         let mut variants: BTreeMap<Account, EntityId> = BTreeMap::new();
         let mut learned: BTreeSet<(EntityId, FactType, EntityId)> = BTreeSet::new();
         let mut heard: BTreeSet<EntityId> = BTreeSet::new();
+        // What each comes to doubt: how sure they still are of it, from whom they had it, and why.
+        let mut doubted: BTreeMap<(EntityId, EntityId), (i64, i64, FactKey)> = BTreeMap::new();
+        // And what they learn by it: who did nothing after all, and who lied.
+        let mut learnt = Accounts::new();
         for speaker in view.entities_with(ACT_SAY) {
             let act = FactKey::new(speaker, ACT_SAY);
             let kind = int(view, act).unwrap_or(0);
@@ -506,14 +550,18 @@ impl System for Hearing {
                 }
             }
             // Some words are deeds, and everyone who hears them has a tale of it.
-            if let (Some(done), Some(whom)) = (deed_of(kind), to) {
+            // A plot is against whoever it is about, not whom it is confided to (Amendment A-98).
+            let whom = if kind == PLOT { of } else { to };
+            if let (Some(done), Some(whom)) = (deed_of(kind), whom) {
                 let account = Account {
                     kind: done,
                     by: Some(speaker),
                     to: whom,
                     of: of.filter(|_| kind == PLEAD),
                 };
-                let old = known(view, self.clock, &account, 12 * 3_600_000);
+                // A plot is one deed, whoever else is asked into it that month (Amendment A-98).
+                let hours = if kind == PLOT { 30 * 24 } else { 12 };
+                let old = known(view, self.clock, &account, hours * 3_600_000);
                 let tale = old.unwrap_or_else(|| {
                     let new = ctx.new_entity();
                     for (fact, value) in facts_of(&account, self.clock.ms_at(view.tick())) {
@@ -535,6 +583,49 @@ impl System for Hearing {
                             "heard_it",
                             Some(act),
                         );
+                    }
+                }
+            }
+            // A blow that nobody struck (Amendment A-97): told as if it had been. Whoever is said to have
+            // struck it, or to have been struck, knows better.
+            if let (SLANDER, Some(whom), Some(by)) = (kind, of, laid_on) {
+                let account = Account {
+                    kind: STRUCK,
+                    by: Some(by),
+                    to: whom,
+                    of: None,
+                };
+                let old = known(view, self.clock, &account, 24 * 3_600_000);
+                let tale = old.unwrap_or_else(|| {
+                    let new = ctx.new_entity();
+                    let mut facts = facts_of(&account, self.clock.ms_at(view.tick()));
+                    facts.push((TALE_MADE_UP, Value::Entity(speaker)));
+                    for (fact, value) in facts {
+                        push(
+                            FactKey::new(new, fact),
+                            Change::Set(value),
+                            "made_up",
+                            Some(act),
+                        );
+                    }
+                    new
+                });
+                for &listener in &near {
+                    if listener == by || listener == whom {
+                        let lie = Account {
+                            kind: LIED,
+                            by: Some(speaker),
+                            to: by,
+                            of: None,
+                        };
+                        let entry = learnt.entry(lie);
+                        let new = || (vec![speaker], act, 12 * 3_600_000);
+                        entry.or_insert_with(new).0.push(listener);
+                        continue;
+                    }
+                    let as_told = SURE * self.trust(view, listener, speaker) / FULL;
+                    if as_told >= HEARSAY {
+                        Self::take_up(view, &mut told, listener, tale, as_told, speaker, act);
                     }
                 }
             }
@@ -595,9 +686,33 @@ impl System for Hearing {
                         }
                     }
                 }
+                // Whoever is blamed in it for what they did not do says so; and so does whoever it was
+                // never done to (Amendment A-97). Everyone there who believed it is the less sure, by
+                // how far they trust whoever says so.
+                let maker = read(TALE_MADE_UP);
+                let wrong = maker.is_some() || read(TALE_FROM).is_some();
+                let denies = |l: EntityId| {
+                    laid_on.is_none()
+                        && ((wrong && as_is.by == Some(l)) || (maker.is_some() && whom == l))
+                };
+                let deniers: Vec<EntityId> = near.iter().copied().filter(|l| denies(*l)).collect();
+                for &mind in near.iter().chain([&speaker]).filter(|m| !denies(**m)) {
+                    let held = view.read(FactKey::pair(mind, TALE, tale));
+                    let Some([sure, from, _]) = held.and_then(|f| f.value.as_vec3()) else {
+                        continue;
+                    };
+                    let trusted = deniers.iter().map(|d| self.trust(view, mind, *d)).max();
+                    if let Some(trusted) = trusted.filter(|_| from != mind.raw() as i64) {
+                        let left = sure - sure * trusted / FULL;
+                        doubted.insert((mind, tale), (left, from, act));
+                    }
+                }
                 for &listener in &near {
                     if as_is.by == Some(listener) || laid_on == Some(listener) {
                         continue; // one knows what one did, and did not
+                    }
+                    if !deniers.is_empty() {
+                        continue; // nobody takes up what is denied to their face
                     }
                     let saw = view.read(FactKey::pair(listener, TALE, tale));
                     let saw = saw.and_then(|f| f.value.as_vec3());
@@ -640,22 +755,7 @@ impl System for Hearing {
                     if as_told < HEARSAY {
                         continue;
                     }
-                    let was = view
-                        .read(FactKey::pair(listener, TALE, heard_as))
-                        .and_then(|f| f.value.as_vec3())
-                        .map_or(0, |[sure, _, _]| sure);
-                    // Heard from more than one, one is surer.
-                    let slot = told.entry((listener, heard_as)).or_insert(Told {
-                        tale,
-                        sure: was,
-                        was,
-                        from: speaker,
-                    });
-                    if slot.sure < SURE {
-                        let more = (FULL - slot.sure) * as_told / FULL;
-                        slot.sure += if slot.sure == 0 { as_told } else { more / 2 };
-                        slot.from = speaker;
-                    }
+                    Self::take_up(view, &mut told, listener, heard_as, as_told, speaker, from);
                 }
             }
             // Asked to fetch a thing, one is told where it is.
@@ -693,9 +793,8 @@ impl System for Hearing {
                 }
             }
         }
-        let mut cleared = Accounts::new();
         for ((listener, tale), t) in told {
-            if t.sure > t.was {
+            if t.sure > t.was && !doubted.contains_key(&(listener, tale)) {
                 // Surer now of this than of another account of the same deed, one lets go of that
                 // one; and whoever was blamed in it is cleared (Amendment A-93).
                 for (other, f) in view.read_about(listener, TALE) {
@@ -705,7 +804,7 @@ impl System for Hearing {
                         continue;
                     }
                     let gone = FactKey::pair(listener, TALE, other);
-                    let learned = Some(FactKey::pair(t.from, TALE, t.tale));
+                    let learned = Some(t.why);
                     push(gone, Change::Tombstone, "knows_better", learned);
                     let blamed = entity(view, FactKey::new(other, TALE_BY));
                     let whom = entity(view, FactKey::new(other, TALE_TO));
@@ -717,7 +816,7 @@ impl System for Hearing {
                             of: None,
                         };
                         let day = 24 * 3_600_000;
-                        let entry = cleared.entry(account);
+                        let entry = learnt.entry(account);
                         entry.or_insert((Vec::new(), gone, day)).0.push(listener);
                     }
                 }
@@ -726,11 +825,39 @@ impl System for Hearing {
                     FactKey::pair(listener, TALE, tale),
                     Change::Set(believed),
                     if t.was == 0 { "told" } else { "told_again" },
-                    Some(FactKey::pair(t.from, TALE, t.tale)),
+                    Some(t.why),
                 );
             }
         }
-        out.extend(remember(self.id(), self.clock, view, ctx, cleared));
+        for ((mind, tale), (left, from, act)) in doubted {
+            let key = FactKey::pair(mind, TALE, tale);
+            if left >= HEARSAY {
+                let less = Change::Set(Value::Vec3([left, from, left]));
+                push(key, less, "doubted", Some(act));
+                continue;
+            }
+            push(key, Change::Tombstone, "knows_better", Some(act));
+            let read = |fact| entity(view, FactKey::new(tale, fact));
+            let (Some(blamed), Some(whom)) = (read(TALE_BY), read(TALE_TO)) else {
+                continue;
+            };
+            let mut learns = |kind, by, to, ms| {
+                let account = Account {
+                    kind,
+                    by: Some(by),
+                    to,
+                    of: None,
+                };
+                let new = || (Vec::new(), act, ms);
+                learnt.entry(account).or_insert_with(new).0.push(mind);
+            };
+            learns(CLEARED, blamed, whom, 24 * 3_600_000);
+            // Whoever had it from the one who made it up knows them for a liar.
+            if let Some(maker) = read(TALE_MADE_UP).filter(|m| m.raw() as i64 == from) {
+                learns(LIED, maker, blamed, 12 * 3_600_000);
+            }
+        }
+        out.extend(remember(self.id(), self.clock, view, ctx, learnt));
         out
     }
 }

@@ -333,6 +333,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             bidding: package.bidding_rules,
             posts: package.post_rules,
             exile: package.exile_rules,
+            schemes: package.scheme_rules,
             judging: package.judge_rules,
             think_step_seconds: r.think_step_seconds,
             cold_below_centi_c: r.cold_below_centi_c,

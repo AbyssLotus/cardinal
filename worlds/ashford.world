@@ -228,6 +228,8 @@ inherited = -1500                   # what one hoped for from the dead
 lied = -2500                        # laying a deed on someone who did not do it
 cleared = 5000                      # what is forgiven whoever turns out not to have done it
 threatened = -600                   # a threat angers one a little; that it frightens is A-87's
+extorted = -1500                    # money demanded with threats
+plotted = -3000                     # to the head it is against
 richer = -800                       # having so much more
 
 [rules.feelings]
@@ -247,6 +249,7 @@ kin_above = 2500
 [rules.fear]
 struck = 1500
 threatened = 1200
+extorted = 1500                     # of whoever demands money with threats (A-96)
 killed = 4000
 sorry_percent = 50
 fade_per_day = 500                  # of a blow, three days
@@ -261,6 +264,22 @@ plead_above = 7000                  # a close friend of both
 [rules.heads]
 against_percent = 50
 anger_above = 1500
+sworn_weight = 2                    # and each of those in a plot together counts for two (A-98)
+
+# What people say to get something by it (Amendments A-96 to A-98).
+[rules.schemes]
+demand_above = 40                   # wants things and power, and has little honour or feeling for others
+demand_days = 7
+yield_above = 1500                  # the timid pay at once; the rest, once they have been hurt or threatened
+share_percent = 25
+make_good_above = 100               # most threats are idle
+make_good_points = 500
+slander_above = 3000
+slander_days = 7
+plot_above = 4000
+join_above = 4500
+confide_above = 5000
+plot_days = 30
 
 # How long one waits for what one was promised, before it is a word broken (Amendment A-77).
 [rules.promises]
@@ -337,6 +356,8 @@ struck = 20
 broke = 15
 burned = 60
 killed = 200
+extorted = 30                       # demanding money with threats (A-96)
+plotted = 60                        # against the head who judges it (A-98)
 again_percent = 25
 banish_above = 100
 

@@ -6,7 +6,7 @@
 //! player could use.
 
 use crate::schema::*;
-use crate::{BiddingRules, QuarrelRules, SpeechRules};
+use crate::{BiddingRules, QuarrelRules, SchemeRules, SpeechRules};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -35,6 +35,10 @@ const READS: &[FactType] = &[
     AFFECTION,
     TALE,
     TALE_WHEN,
+    MADE_UP,
+    SOUNDED_OUT,
+    SWORN,
+    TOWN_HEAD,
     TALE_KIND,
     TALE_BY,
     TALE_TO,
@@ -53,13 +57,24 @@ const READS: &[FactType] = &[
     LACKS,
     GOAL,
     FELT_COIN,
+    FELT_PURSE,
     FELT_HOUSEHOLD,
     ASKED_FOR,
     MOTIVE,
     STYLE,
 ];
 const WRITES: &[FactType] = &[
-    ACT_SAY, ACT_SAY_TO, ACT_SAY_OF, ACT_SAY_AS, TOLD, ASKED, ASKED_FOR, DUTY,
+    ACT_SAY,
+    ACT_SAY_TO,
+    ACT_SAY_OF,
+    ACT_SAY_AS,
+    TOLD,
+    ASKED,
+    ASKED_FOR,
+    DUTY,
+    MADE_UP,
+    SOUNDED_OUT,
+    SWORN,
 ];
 
 /// Every mind with company, speaking when it has something to say.
@@ -69,9 +84,16 @@ pub struct Speech {
     rules: SpeechRules,
     bidding: Option<BiddingRules>,
     quarrels: Option<QuarrelRules>,
+    schemes: Option<SchemeRules>,
     hungry_above: i64,
 }
 
+mod schemes;
+
+/// What wants an answer, or an end to what was asked.
+const ASKS: &[i64] = &[
+    SAY_BRING, SAY_FOLLOW, SAY_STRIKE, SAY_STOP, SAY_DEMAND, SAY_PLOT,
+];
 /// How long before one asks for the same thing again, in seconds: four hours.
 const ASK_AGAIN: i64 = 4 * 3600;
 /// How long before one insults, or speaks up to, the same person again, in seconds: a day.
@@ -242,6 +264,7 @@ impl Speech {
         rules: SpeechRules,
         bidding: Option<BiddingRules>,
         quarrels: Option<QuarrelRules>,
+        schemes: Option<SchemeRules>,
         hungry_above: i64,
     ) -> Self {
         let every = clock
@@ -254,6 +277,7 @@ impl Speech {
             rules,
             bidding,
             quarrels,
+            schemes,
             hungry_above,
         }
     }
@@ -263,6 +287,15 @@ impl Speech {
         let (by, whom) = (s.of_tale(tale, TALE_BY), s.of_tale(tale, TALE_TO)?);
         let from = s.about(TALE, tale)?.value.as_vec3()?[1] as u64;
         if by == Some(to) || from == to.raw() {
+            return None;
+        }
+        // Of a plot, nobody tells who is in it; nor whoever is fonder of the one whose it is than of
+        // the one it is against (Amendment A-98).
+        let kind = s.view.read(FactKey::new(tale, TALE_KIND));
+        if kind.map(|f| f.value) == Some(Value::Int(TALE_PLOTTED))
+            && (s.sworn(whom).is_some()
+                || by.map_or(true, |b| b == s.me || s.fond(b) > s.fond(whom)))
+        {
             return None;
         }
         // Not to one already told, nor to one who has just told it oneself.
@@ -395,14 +428,18 @@ impl Speech {
         let answered = s
             .about(DUTY, to)
             .is_some_and(|d| d.provenance.tick >= heard.provenance.tick);
-        ([SAY_BRING, SAY_FOLLOW, SAY_STRIKE, SAY_STOP].contains(&kind) && fresh && !answered)
-            .then_some([kind, of])
+        (ASKS.contains(&kind) && fresh && !answered).then_some([kind, of])
     }
 
     /// Whether `s` will do what `to` asks, and what it says to that: with how much it thinks of them,
     /// or nought if it will not.
-    fn answer(&self, s: &Speaker, to: EntityId, kind: i64) -> Option<i64> {
+    fn answer(&self, s: &Speaker, to: EntityId, [kind, of]: [i64; 2]) -> Option<i64> {
         let r = self.bidding?;
+        match kind {
+            SAY_DEMAND => return Some(self.yields(s, to)),
+            SAY_PLOT => return Some(self.joins(s, to, EntityId::from_raw(of.max(0) as u64))),
+            _ => {}
+        }
         // Whom one fears one does as one is told by (Amendment A-91).
         let standing = (Self::standing(s, to) + s.feels(FELT_FEAR, to)).min(FULL);
         let conscience = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(MOTIVE, MOTIVE_COMPASSION);
@@ -558,9 +595,13 @@ impl Speech {
                 .unanswered(s, to)
                 .filter(|[k, _]| *k != SAY_STOP && self.bidding.is_some())
             {
-                let yes = self.answer(s, to, kind)? > 0;
-                let could =
-                    kind != SAY_BRING || s.could_bring(EntityId::from_raw(of.max(0) as u64));
+                let yes = self.answer(s, to, [kind, of])? > 0;
+                let coin = || s.own(FELT_PURSE).and_then(|f| f.value.as_int());
+                let could = match kind {
+                    SAY_BRING => s.could_bring(EntityId::from_raw(of.max(0) as u64)),
+                    SAY_DEMAND => coin().unwrap_or(0) > 0,
+                    _ => true,
+                };
                 let kind = match (yes, could) {
                     (true, true) => SAY_AGREE,
                     (true, false) => SAY_CANNOT,
@@ -571,6 +612,9 @@ impl Speech {
             said.extend(self.ask(s, to));
             said.extend(self.insult(s, to));
             said.extend(self.plead(s, to));
+            said.extend(self.demand(s, near, to));
+            said.extend(self.slander(s, near, to));
+            said.extend(self.sound_out(s, near, to));
             let angry = s.feels(FELT_ANGER, to);
             let asked = s.about(HEARD, to).filter(|f| {
                 f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY)
@@ -635,7 +679,7 @@ impl PerEntity for Speech {
                 .filter(|me| {
                     view.read_about(*me, HEARD).iter().any(|(_, f)| {
                         let kind = f.value.as_vec3().map_or(0, |[kind, _, _]| kind);
-                        f.provenance.tick == basis && (SAY_BRING..=SAY_STOP).contains(&kind)
+                        f.provenance.tick == basis && ASKS.contains(&kind)
                     })
                 })
                 .collect(),
@@ -686,6 +730,10 @@ impl PerEntity for Speech {
                 me,
                 clock: self.clock,
             };
+            for key in self.let_go(&speaker) {
+                let (gone, why) = (Change::Tombstone, Cause::new("came_to_nothing"));
+                out.push(Proposal::new(self.id(), key, ctx.basis_tick(), gone, why));
+            }
             // Told to stop, one is asked nothing more.
             for (to, _) in view.read_about(me, DUTY) {
                 if self
@@ -701,18 +749,21 @@ impl PerEntity for Speech {
                     ));
                 }
             }
-            let Some(saying) = self.choose(&speaker, &near) else {
-                // With nothing to say, one lets go of what was asked, and answered, a day ago
-                // (Amendment A-86).
-                for fact in [ASKED_FOR, DUTY] {
-                    for (about, f) in view.read_about(me, fact) {
-                        if speaker.seconds_since(f.provenance.tick) > SAY_AGAIN {
-                            let key = FactKey::pair(me, fact, about);
-                            let (gone, why) = (Change::Tombstone, Cause::new("long_past"));
-                            out.push(Proposal::new(self.id(), key, ctx.basis_tick(), gone, why));
-                        }
+            let saying = self.choose(&speaker, &near);
+            // One lets go of what was asked, and answered, a day ago (Amendment A-86): but not, just
+            // now, of what is between one and whoever one is speaking to, nor of what one speaks of.
+            for fact in [ASKED_FOR, DUTY] {
+                for (about, f) in view.read_about(me, fact) {
+                    let speaking = |s: &Saying| s.to == about || s.of == Some(about);
+                    let speaking = saying.as_ref().is_some_and(speaking);
+                    if !speaking && speaker.seconds_since(f.provenance.tick) > SAY_AGAIN {
+                        let key = FactKey::pair(me, fact, about);
+                        let (gone, why) = (Change::Tombstone, Cause::new("long_past"));
+                        out.push(Proposal::new(self.id(), key, ctx.basis_tick(), gone, why));
                     }
                 }
+            }
+            let Some(saying) = saying else {
                 continue;
             };
             let because = match (saying.kind, saying.of) {
@@ -725,6 +776,10 @@ impl PerEntity for Speech {
                 (SAY_BRING, Some(what)) => FactKey::pair(me, BELIEF_PLACE_OF, what),
                 (SAY_STRIKE, Some(whom)) => FactKey::pair(me, FELT_ANGER, whom),
                 (SAY_INSULT | SAY_THREATEN, _) => FactKey::pair(me, FELT_ANGER, saying.to),
+                (SAY_SLANDER, _) => {
+                    FactKey::pair(me, FELT_ANGER, saying.laid_on.unwrap_or(saying.to))
+                }
+                (SAY_PLOT, Some(head)) => FactKey::pair(me, FELT_ANGER, head),
                 (SAY_PLEAD, _) => FactKey::pair(me, AFFECTION, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),
@@ -751,6 +806,28 @@ impl PerEntity for Speech {
             if let (SAY_BRING | SAY_STRIKE, Some(what)) = (saying.kind, saying.of) {
                 push(FactKey::pair(me, ASKED_FOR, what), Value::Entity(saying.to));
             }
+            // What one is up to, one keeps in mind (Amendments A-97, A-98).
+            if let (SAY_SLANDER, Some(whom), Some(other)) = (saying.kind, saying.of, saying.laid_on)
+            {
+                push(FactKey::pair(me, MADE_UP, other), Value::Entity(whom));
+            }
+            if let (SAY_PLOT, Some(head)) = (saying.kind, saying.of) {
+                push(
+                    FactKey::pair(me, SOUNDED_OUT, saying.to),
+                    Value::Entity(head),
+                );
+                if speaker.sworn(head).is_none() {
+                    push(FactKey::pair(me, SWORN, head), Value::Entity(me));
+                }
+            }
+            if let (SAY_AGREE, Some([SAY_PLOT, head])) =
+                (saying.kind, self.unanswered(&speaker, saying.to))
+            {
+                let head = EntityId::from_raw(head.max(0) as u64);
+                if speaker.sworn(head).is_none() {
+                    push(FactKey::pair(me, SWORN, head), Value::Entity(saying.to));
+                }
+            }
             if saying.kind == SAY_HUNGRY {
                 push(FactKey::new(me, ASKED), Value::Entity(saying.to));
             }
@@ -758,7 +835,7 @@ impl PerEntity for Speech {
             if let (SAY_AGREE | SAY_REFUSE | SAY_CANNOT, Some([kind, of])) =
                 (saying.kind, self.unanswered(&speaker, saying.to))
             {
-                let much = self.answer(&speaker, saying.to, kind).unwrap_or(0);
+                let much = self.answer(&speaker, saying.to, [kind, of]).unwrap_or(0);
                 let (much, why) = match saying.kind {
                     SAY_CANNOT => (0, "cannot"),
                     _ if much > 0 => (much, "agreed"),

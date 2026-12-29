@@ -1,0 +1,184 @@
+//! Schemes: what is said to get something by it. Money demanded with threats (Amendment A-96), wrongs
+//! that nobody did (Amendment A-97), and plots against the head of one's town (Amendment A-98).
+
+use super::*;
+use crate::schema::{MOTIVE_ACQUISITIVENESS, STYLE_BOLDNESS, TALE_EXTORTED};
+
+/// A day, in seconds.
+const DAY: i64 = 86_400;
+
+impl Speaker<'_> {
+    fn whom(&self, f: Option<Fact>) -> Option<EntityId> {
+        match f?.value {
+            Value::Entity(e) => Some(e),
+            _ => None,
+        }
+    }
+
+    /// Whether it did `kind` to anyone in so many `seconds`, by its own tales.
+    fn did_within(&self, kind: i64, seconds: i64) -> bool {
+        self.view
+            .read_about(self.me, TALE)
+            .into_iter()
+            .any(|(t, f)| {
+                let is = self.view.read(FactKey::new(t, TALE_KIND));
+                is.map(|f| f.value) == Some(Value::Int(kind))
+                    && self.of_tale(t, TALE_BY) == Some(self.me)
+                    && self.seconds_since(f.provenance.tick) < seconds
+            })
+    }
+
+    /// How far it is against `head`, all in all: angry with them, or wanting their place; less how
+    /// fond of them it is, how thankful, how afraid, and how much honour matters to it.
+    fn against(&self, head: EntityId) -> i64 {
+        let angry = self.feels(FELT_ANGER, head) * self.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY;
+        let ambition =
+            (self.dial(MOTIVE, MOTIVE_STATUS) + self.dial(MOTIVE, MOTIVE_POWER)) / 2 - ORDINARY;
+        let honour = self.dial(MOTIVE, MOTIVE_HONOR) - ORDINARY;
+        angry + ambition.max(0) * 100
+            - self.fond(head)
+            - self.feels(FELT_GRATITUDE, head)
+            - self.feels(FELT_FEAR, head)
+            - honour * 40
+    }
+
+    /// Who heads its town, if someone else does.
+    fn head(&self) -> Option<EntityId> {
+        self.whom(self.own(TOWN_HEAD))
+    }
+
+    /// With whom it is in a plot against `head`, if with anyone.
+    pub(super) fn sworn(&self, head: EntityId) -> Option<EntityId> {
+        self.whom(self.about(SWORN, head))
+    }
+}
+
+impl Speech {
+    /// Money, or else (Amendment A-96): by whoever wants it and does not mind how, of someone they are
+    /// not fond of, nor afraid of, with nobody by.
+    pub(super) fn demand(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
+        let r = self.schemes?;
+        let ruthless = s.dial(MOTIVE, MOTIVE_ACQUISITIVENESS) + s.dial(MOTIVE, MOTIVE_POWER)
+            - s.dial(MOTIVE, MOTIVE_COMPASSION)
+            - s.dial(MOTIVE, MOTIVE_HONOR);
+        if ruthless < r.demand_above
+            || near.len() != 1
+            || s.fond(to) > FULL / 2
+            || s.feels(FELT_FEAR, to) > 0
+            || s.did_within(TALE_EXTORTED, r.demand_days * DAY)
+        {
+            return None;
+        }
+        Some(Saying {
+            worth: self.rules.ask_points + ruthless,
+            to,
+            kind: SAY_DEMAND,
+            of: None,
+            laid_on: None,
+        })
+    }
+
+    /// Whether `s` gives in to a demand of `to`'s: how afraid of them it is, and how timid.
+    pub(super) fn yields(&self, s: &Speaker, to: EntityId) -> i64 {
+        let Some(r) = self.schemes else {
+            return 0;
+        };
+        let timid = (2 * ORDINARY - s.dial(STYLE, STYLE_BOLDNESS)) * 20;
+        let dread = (timid + s.feels(FELT_FEAR, to)).min(FULL);
+        match dread >= r.yield_above {
+            true => dread,
+            false => 0,
+        }
+    }
+
+    /// A blow that was never struck (Amendment A-97): told by one with little honour, of whom they
+    /// have it in for, behind their back, and behind the back of whoever is said to have been struck.
+    pub(super) fn slander(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
+        let r = self.schemes?;
+        if s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY / 2 {
+            return None;
+        }
+        let other = s.grudge().filter(|g| !near.contains(g))?;
+        let roused = s.feels(FELT_ANGER, other) * s.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY;
+        if roused < r.slander_above
+            || s.about(MADE_UP, other).is_some()
+            || s.caught_lying_about(other)
+        {
+            return None;
+        }
+        // Of whom one knows, whoever one is fondest of is the first to come to mind.
+        let known = s.view.read_about(s.me, AFFECTION).into_iter();
+        let struck = known
+            .filter(|(who, _)| *who != other && !near.contains(who))
+            .filter_map(|(who, f)| Some((f.value.as_int()?, std::cmp::Reverse(who))))
+            .max()?;
+        Some(Saying {
+            worth: self.rules.tale_points + roused / 10,
+            to,
+            kind: SAY_SLANDER,
+            of: Some(struck.1 .0),
+            laid_on: Some(other),
+        })
+    }
+
+    /// A word against the head of their town (Amendment A-98), to a friend, with nobody by.
+    pub(super) fn sound_out(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
+        let r = self.schemes?;
+        let head = s.head().filter(|h| *h != to)?;
+        if near.len() != 1 || s.fond(to) < r.confide_above || s.about(SOUNDED_OUT, to).is_some() {
+            return None;
+        }
+        // One in someone else's plot leaves it to them.
+        let least = match s.sworn(head) {
+            Some(leader) if leader != s.me => return None,
+            Some(_) => 1,
+            None => r.plot_above,
+        };
+        let against = s.against(head);
+        (against >= least).then_some(Saying {
+            worth: self.rules.ask_points + against / 20,
+            to,
+            kind: SAY_PLOT,
+            of: Some(head),
+            laid_on: None,
+        })
+    }
+
+    /// Whether `s` joins `to` against `head`: how far it is against them already, and how much it
+    /// thinks of whoever asks, or fears them.
+    pub(super) fn joins(&self, s: &Speaker, to: EntityId, head: EntityId) -> i64 {
+        let Some(r) = self.schemes.filter(|_| s.head() == Some(head)) else {
+            return 0;
+        };
+        if let Some(leader) = s.sworn(head) {
+            return if leader == to { FULL } else { 0 };
+        }
+        let much = s.against(head) + s.fond(to) / 2 + s.feels(FELT_FEAR, to);
+        match much >= r.join_above {
+            true => much.min(FULL),
+            false => 0,
+        }
+    }
+
+    /// Schemes that are over: a plot against whoever is head no longer, or that came to nothing; and
+    /// what one said so long ago that one might say it again.
+    pub(super) fn let_go(&self, s: &Speaker) -> Vec<FactKey> {
+        let Some(r) = self.schemes else {
+            return Vec::new();
+        };
+        let mut gone = Vec::new();
+        for (fact, days) in [
+            (SWORN, r.plot_days),
+            (SOUNDED_OUT, r.plot_days),
+            (MADE_UP, r.slander_days),
+        ] {
+            for (about, f) in s.view.read_about(s.me, fact) {
+                let over = fact == SWORN && s.head() != Some(about);
+                if over || s.seconds_since(f.provenance.tick) > days * DAY {
+                    gone.push(FactKey::pair(s.me, fact, about));
+                }
+            }
+        }
+        gone
+    }
+}

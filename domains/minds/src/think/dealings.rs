@@ -114,7 +114,7 @@ impl Think {
             }
             Some(REASON_KINDNESS) => acts.give_up_on(who),
             // One has made oneself plain, and leaves it at that for a while (Amendment A-84).
-            Some(REASON_REVENGE) => acts.give_up_on(who),
+            Some(REASON_REVENGE | REASON_MENACE) => acts.give_up_on(who),
             _ => {}
         }
         Self::settle(acts, why);

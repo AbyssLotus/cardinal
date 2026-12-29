@@ -11,7 +11,7 @@
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO,
     PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY,
-    TALE_FROM, TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
+    TALE_FROM, TALE_KIND, TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -87,6 +87,10 @@ pub const LIED: i64 = 23;
 /// [`TALE_KIND`]: turned out not to have done what one had thought, to whomever it was done
 /// (Amendment A-93).
 pub const CLEARED: i64 = 24;
+/// [`TALE_KIND`]: demanded money of another, with threats (Amendment A-96).
+pub const EXTORTED: i64 = 25;
+/// [`TALE_KIND`]: plotted against the head of their town (Amendment A-98).
+pub const PLOTTED: i64 = 26;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -493,10 +497,24 @@ fn sure_of(view: &dyn CommittedView, mind: EntityId, tale: EntityId) -> bool {
 }
 
 const FADE_READS: &[FactType] = &[
-    TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
+    TALE_FROM,
+    TALE_MADE_UP,
 ];
 const FADE_WRITES: &[FactType] = &[
-    TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    TALE_WHEN,
+    TALE_FROM,
+    TALE_MADE_UP,
 ];
 
 /// Tales are let go of (Amendment A-59): sooner by those they do not concern; and one that no one
@@ -569,7 +587,15 @@ impl System for Oblivion {
             if believed.contains(&tale) {
                 continue;
             }
-            for fact in [TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM] {
+            for fact in [
+                TALE_KIND,
+                TALE_BY,
+                TALE_TO,
+                TALE_OF,
+                TALE_WHEN,
+                TALE_FROM,
+                TALE_MADE_UP,
+            ] {
                 if view.read(FactKey::new(tale, fact)).is_some() {
                     push(FactKey::new(tale, fact), Change::Retire);
                 }

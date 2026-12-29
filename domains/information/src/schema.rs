@@ -183,6 +183,12 @@ pub const HEARD: FactType = FactType::new("info.heard");
 pub const TALKED: FactType = FactType::new("info.self.talked");
 /// The tale a tale was misheard, or made, from.
 pub const TALE_FROM: FactType = FactType::new("info.tale.from");
+/// Who made a tale up, of a deed that was never done (Amendment A-97). Nobody who believes it knows.
+pub const TALE_MADE_UP: FactType = FactType::new("info.tale.made_up_by");
+/// How much coin one has on one (Amendment A-96): one's own alone.
+pub const FELT_PURSE: FactType = FactType::new("info.self.purse");
+/// Who heads the town one belongs to (Amendment A-98), if someone else does.
+pub const TOWN_HEAD: FactType = FactType::new("info.self.town_head");
 /// A request to say something (Amendment A-61): one of the kinds in [`crate::talk`]. The decider's
 /// intent; whoever is in earshot hears.
 pub const ACT_SAY: FactType = FactType::new("info.act.say");
@@ -299,6 +305,9 @@ pub const MIND_MOTIVE: FactType = FactType::new("mind.motive");
 pub const OWNED: &[FactType] = &[
     CAST_OUT,
     REFUGE,
+    TALE_MADE_UP,
+    TOWN_HEAD,
+    FELT_PURSE,
     PROMISED,
     IN_EARSHOT,
     HEARD,

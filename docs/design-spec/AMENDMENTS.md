@@ -3411,7 +3411,7 @@ three it never stopped growing, until a day took ten times as long to work out.
 
 **Edits:**
 - Vol. III Ch. 9 (*Institutions*, as built)
-- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- Vol. V Ch. 9 §9.3 (*Exile*)
 - `worlds/ashford.world`: `[rules.exile]`, `[rules.strangers]`
 
 **Change.**
@@ -3427,3 +3427,81 @@ three it never stopped growing, until a day took ten times as long to work out.
 
 **Rationale.** Someone cast out lost their household, post and town, and went on walking its streets. Now they are a
 stranger somewhere else, with a past.
+
+---
+
+## A-96 — Money, or else (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Schemes*)
+- `worlds/ashford.world`: `[rules.schemes]`; `extorted` in `[norms]`, `[rules.fear]` and `[rules.judging]`
+
+**Change.**
+- **Someone may demand money with threats** (a new thing to say, `DEMAND`): whoever cares more for having things and for
+  power than for others and for honour, by `demand_above`, of someone they are alone with, and neither love nor fear;
+  once in `demand_days`.
+- **Whoever is afraid enough pays**, by nature or by experience (`yield_above`): `share_percent` of what is in their own
+  purse, which a mind now knows (`info.self.purse`) apart from what its household has. Anyone else refuses.
+- **It is a wrong** (tale kind 25, `EXTORTED`): it angers, frightens, is told of, and a head judges it.
+- **Most threats are idle.** Only the bold for whom the same four dials come to `make_good_above` go after whoever refused
+  them, and once.
+- What was asked and answered a day ago is let go of whatever else one has to say. Before, only a mind with nothing to say
+  let go of it (A-86).
+
+**Tests:** `schemes.rs`; `memory.rs` (what was asked and answered).
+
+**Rationale.** A threat was only a way to be angry. Now it is also a way to get something. At first everyone who was
+refused made the threat good, and in sixty days one world of five had 135 blows in it, and another a killing.
+
+---
+
+## A-97 — What nobody did (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (tales)
+- Vol. V Ch. 9 §9.3 (*Schemes*)
+- `worlds/ashford.world`: `slander_above`, `slander_days` in `[rules.schemes]`
+
+**Change.**
+- **One may make a wrong up** (`SLANDER`). Whoever has little honour, and is angry enough with someone, says behind their
+  back that they struck somebody: whoever the teller is fondest of who is not there to say otherwise. Once in
+  `slander_days` about the same person, and not again once caught lying about them.
+- **It is a tale like any other** to all who believe it: they pass it on, are angry for it, and a head may judge it. Only
+  the world knows who made it up (`info.tale.made_up_by`), and no mind may read that.
+- **Those it is about know better.** Told such a tale, or one that was misheard or laid on the wrong person (A-92), whoever
+  is blamed in it for nothing says so, and so does whoever nothing was done to. All who are there and believed it are
+  the less sure of it, by how far they trust whoever says so. When they no longer believe it, they know the accused did
+  nothing (A-93); and whoever had it straight from the one who made it up knows them for a liar.
+- What did happen, nobody denies.
+
+**Tests:** `schemes.rs`.
+
+**Rationale.** A lie could only move a real deed from one person to another. Now there can be a quarrel over nothing at
+all, and it can come out.
+
+---
+
+## A-98 — Plots (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Institutions*, as built)
+- Vol. V Ch. 9 §9.3 (*Schemes*)
+- `worlds/ashford.world`: `plot_above`, `join_above`, `confide_above`, `plot_days` in `[rules.schemes]`; `sworn_weight` in
+  `[rules.heads]`; `plotted` in `[norms]` and `[rules.judging]`
+
+**Change.**
+- **One may plot against the head of one's town** (`PLOT`), by how angry with them one is and how much one wants to be
+  somebody, less one's liking, thanks and fear of them and one's honour (`plot_above`). One asks a friend
+  (`confide_above`), alone, and each friend once.
+- **The friend joins or does not** (`join_above`), by the same, and by what they think of whoever asks. Whoever is in it
+  holds that in `mind.sworn`. One is in one plot at a time, and a plot that comes to nothing is over in `plot_days`.
+- **The town counts them** (A-85). In a plot of two or more, each counts for `sworn_weight` of those who will have the
+  head no longer. If it is enough, whoever's plot has the most in it is head (`overthrown`).
+- **It may be given away.** That someone plots is a wrong to the head (tale kind 26, `PLOTTED`). Nobody in it tells, nor
+  whoever is fonder of the plotter than of the head; anyone else may. The head may judge it, and cast the plotter out
+  (A-95). However many are asked in a month, it is one plot.
+
+**Tests:** `schemes.rs`.
+
+**Rationale.** A head fell only when half the town happened to be angry at once. Now somebody can set out to bring it
+about, and somebody else can stop them.

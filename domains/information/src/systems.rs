@@ -39,6 +39,8 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::SOC_MEMBER,
     crate::schema::SOC_HEAD,
     crate::schema::FELT_HEADS,
+    crate::schema::TOWN_HEAD,
+    crate::schema::FELT_PURSE,
     crate::schema::FELT_COIN,
     crate::schema::FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
@@ -154,6 +156,8 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
     crate::schema::FELT_HEADS,
+    crate::schema::TOWN_HEAD,
+    crate::schema::FELT_PURSE,
     crate::schema::FELT_ANGER,
     crate::schema::FELT_GRATITUDE,
     crate::schema::FELT_GUILT,
@@ -568,6 +572,11 @@ impl Perception {
         let town = value(view, FactKey::new(mind, crate::schema::SOC_MEMBER));
         let heads = view.holding(crate::schema::SOC_HEAD, Value::Entity(mind));
         let heads = heads.first().map(|t| Value::Entity(*t));
+        let head = match town {
+            Some(Value::Entity(town)) => value(view, FactKey::new(town, crate::schema::SOC_HEAD)),
+            _ => None,
+        };
+        let head = head.filter(|h| *h != Value::Entity(mind));
         let purse = |e| int(view, FactKey::new(e, crate::schema::ECON_COIN));
         let shared = match house {
             Some(Value::Entity(h)) => purse(h),
@@ -581,7 +590,9 @@ impl Perception {
             (crate::schema::FELT_HOUSEHOLD, house),
             (crate::schema::FELT_TOWN, town),
             (crate::schema::FELT_HEADS, heads),
+            (crate::schema::TOWN_HEAD, head),
             (crate::schema::FELT_COIN, coin),
+            (crate::schema::FELT_PURSE, purse(mind).map(Value::Int)),
         ] {
             self.mirror(view, ctx, out, FactKey::new(mind, fact), now, "felt");
         }

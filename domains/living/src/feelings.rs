@@ -83,6 +83,10 @@ kernel::world_rules! {
         lied,
         /// Turning out not to have done it (Amendment A-93): how much anger with them is let go of.
         cleared,
+        /// Demanding money of another with threats (Amendment A-96).
+        extorted,
+        /// Plotting against another, who heads one's town (Amendment A-98).
+        plotted,
     }
 }
 
@@ -113,6 +117,8 @@ impl Norms {
             THREATENED => self.threatened,
             LIED => self.lied,
             CLEARED => self.cleared,
+            EXTORTED => self.extorted,
+            PLOTTED => self.plotted,
             _ => 0,
         }
     }
@@ -155,6 +161,8 @@ const fn said(kind: i64) -> bool {
     (kind >= REPROACHED && kind <= 14)
         || kind == INSULTED
         || kind == PLEADED
+        || kind == EXTORTED
+        || kind == PLOTTED
         || kind == THREATENED
         || kind == LIED
 }
@@ -166,6 +174,8 @@ kernel::world_rules! {
         struck,
         /// How afraid, of whoever threatened them (Amendment A-91).
         threatened,
+        /// How afraid, of whoever demanded money of them (Amendment A-96).
+        extorted,
         /// How afraid, of whoever one learns has killed someone.
         killed,
         /// How much of that goes, in percent, when they say they are sorry.
@@ -202,6 +212,10 @@ const RICHER: i64 = 21;
 const LIED: i64 = 23;
 /// Whoever the tale is by did not do what was thought (Amendment A-93).
 const CLEARED: i64 = 24;
+/// Money demanded with threats (Amendment A-96).
+const EXTORTED: i64 = 25;
+/// A plot against the head of a town (Amendment A-98).
+const PLOTTED: i64 = 26;
 /// Words said to frighten someone (Amendment A-91).
 const THREATENED: i64 = 22;
 /// Words said in anger (Amendment A-82).
@@ -373,6 +387,7 @@ impl Feelings {
             let how = match kind {
                 STRUCK if to == mind => afraid.struck,
                 THREATENED if to == mind => afraid.threatened,
+                EXTORTED if to == mind => afraid.extorted,
                 KILLED => afraid.killed,
                 _ => 0,
             };
@@ -411,8 +426,8 @@ impl Feelings {
             due - settled.max(0)
         };
         if by == mind {
-            if begrudged {
-                return out; // one has done nothing
+            if begrudged || kind == PLOTTED {
+                return out; // one has done nothing, or nothing yet
             }
             if worth < 0 {
                 // One's conscience: how much honour and other people's pain matter to one. What

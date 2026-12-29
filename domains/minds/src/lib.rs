@@ -119,6 +119,38 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What people say to get something by it (Amendments A-96 to A-98). Without these nobody demands
+    /// money with threats, makes up what nobody did, or plots.
+    pub struct SchemeRules in "rules.schemes" {
+        /// How much more one must care for having things and for power than for others and for honour,
+        /// by the four dials, to demand money with threats.
+        demand_above,
+        /// How many days apart one does.
+        demand_days,
+        /// How afraid one must be to pay, in hundredths of a percent: of them, and by nature.
+        yield_above,
+        /// How much of what one has one hands over, in percent.
+        share_percent,
+        /// How much more, by the same four dials, to do more than threaten.
+        make_good_above,
+        /// What it is worth to such a one to strike whoever would not pay.
+        make_good_points,
+        /// How angry one with little honour must be to make something up about someone.
+        slander_above,
+        /// How many days apart one does, about the same person.
+        slander_days,
+        /// How far against the head of one's town one must be to plot against them.
+        plot_above,
+        /// How far, together with what one thinks of whoever asks, to join them.
+        join_above,
+        /// How fond one must be of someone to ask them.
+        confide_above,
+        /// How many days a plot lasts.
+        plot_days,
+    }
+}
+
+kernel::world_rules! {
     /// What whoever is cast out of a town does (Amendment A-95). Without these, they stay.
     pub struct ExileRules in "rules.exile" {
         /// What it is worth to get away to another.
@@ -190,6 +222,7 @@ impl Domain for MindsDomain {
                 rules,
                 c.rules.bidding,
                 c.rules.quarrels,
+                c.rules.schemes,
                 hungry,
             )));
         }
@@ -257,8 +290,24 @@ mod tests {
                     broke: 15,
                     burned: 60,
                     killed: 200,
+                    extorted: 30,
+                    plotted: 60,
                     again_percent: 25,
                     banish_above: 100,
+                }),
+                schemes: Some(SchemeRules {
+                    demand_above: 40,
+                    demand_days: 7,
+                    yield_above: 1_500,
+                    share_percent: 25,
+                    make_good_above: 100,
+                    make_good_points: 500,
+                    slander_above: 3_000,
+                    slander_days: 7,
+                    plot_above: 4_000,
+                    join_above: 4_500,
+                    confide_above: 5_000,
+                    plot_days: 30,
                 }),
                 exile: Some(ExileRules { leave_points: 900 }),
                 posts: Some(PostRules {
@@ -378,6 +427,7 @@ mod tests {
             "economy.act.make",
             "economy.act.claim",
             "economy.act.pay",
+            "economy.act.pay_much",
             "society.act.take_post",
             "society.act.judge",
             "living.act.rest",

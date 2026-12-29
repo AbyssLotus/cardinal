@@ -94,6 +94,8 @@ pub const DEEDS: &[(i64, &str)] = &[
     (22, "{by} threatened {to}"),
     (23, "{by} lied about {to}"),
     (24, "{by} had done {to} no wrong after all"),
+    (25, "{by} demanded money of {to}, or else"),
+    (26, "{by} plotted against {to}"),
 ];
 
 /// Every sentence.
@@ -105,6 +107,12 @@ pub const LINES: &[Line] = &[
     line(Reason, "physical.body.blow", "", "{s} was struck"),
     // What people do to one another (Amendment A-59).
     line(Telling, "info.tale.kind", "", "{s}"),
+    line(
+        Telling,
+        "info.tale.kind",
+        "made_up",
+        "it was put about, falsely, that {s}",
+    ),
     line(
         Telling,
         "info.tale.kind",
@@ -180,6 +188,18 @@ pub const LINES: &[Line] = &[
         "{s} went to have it out with {v}",
     )),
     line(Great, GOAL, "vengeful", "{s} went after {v}"),
+    line(
+        Great,
+        GOAL,
+        "menacing",
+        "{s} went after {v}, who would not pay",
+    ),
+    line(
+        Telling,
+        "mind.duty",
+        "paid_up",
+        "{s} was afraid, and paid {a}",
+    ),
     // Cast out, and coming to belong (Amendment A-95).
     once(line(Great, GOAL, "leaving", "{s} left for {v}")),
     line(
@@ -361,6 +381,12 @@ pub const LINES: &[Line] = &[
         "society.head",
         "cast_down",
         "{s} would have its head no longer, and chose {v}",
+    ),
+    line(
+        Great,
+        "society.head",
+        "overthrown",
+        "{s} rose against its head, and {v} took their place",
     ),
     line(Telling, "society.role", "took_up", "{s} took up {v}"),
     line(

@@ -13,6 +13,7 @@ mod favour;
 mod forage;
 mod hunger;
 mod longing;
+mod menace;
 mod post;
 mod regard;
 mod routine;
@@ -102,6 +103,7 @@ impl Think {
         self.weigh_company(w);
         self.weigh_regard(w);
         self.weigh_favours(w);
+        self.weigh_menace(w);
         self.weigh_exile(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to

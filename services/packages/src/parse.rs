@@ -31,7 +31,7 @@ use minds::BiddingRules;
 use minds::PostRules;
 use minds::RegardRules;
 use minds::SafetyRules;
-use minds::{ExileRules, QuarrelRules, SpeechRules};
+use minds::{ExileRules, QuarrelRules, SchemeRules, SpeechRules};
 use society::judgement::JudgementRules;
 use society::posts::HeadRules;
 use society::strangers::StrangerRules;
@@ -87,6 +87,7 @@ const RULE_TABLES: &[&str] = &[
     HeadRules::SECTION,
     StrangerRules::SECTION,
     ExileRules::SECTION,
+    SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
 ];
@@ -1623,6 +1624,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let exile_rules = table(ExileRules::SECTION)
         .map(ExileRules::from_table)
         .transpose()?;
+    let scheme_rules = table(SchemeRules::SECTION)
+        .map(SchemeRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1700,6 +1704,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         head_rules,
         stranger_rules,
         exile_rules,
+        scheme_rules,
         names: crate::names::Names::new(
             names,
             pieces,

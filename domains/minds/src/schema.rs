@@ -167,6 +167,9 @@ pub const STYLES: &[(&str, i64)] = &[
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
     TOLD,
+    MADE_UP,
+    SOUNDED_OUT,
+    SWORN,
     JUDGED,
     ASKED,
     ASKED_FOR,
@@ -243,6 +246,8 @@ pub const REASON_KINDNESS: i64 = 19;
 pub const REASON_POST: i64 = 20;
 /// [`REASON`]: another town, being cast out of one's own (Amendment A-95).
 pub const REASON_LEAVING: i64 = 21;
+/// [`REASON`]: to strike whom the goal is, who would not pay (Amendment A-96).
+pub const REASON_MENACE: i64 = 22;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -362,13 +367,19 @@ pub const TALE_GAVE: i64 = 2;
 /// [`TALE_KIND`]: mended what is another's.
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
-pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23];
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
 pub const TALE_THREATENED: i64 = 22;
 /// [`TALE_KIND`]: lied about them (Amendment A-92).
 pub const TALE_LIED: i64 = 23;
+/// [`TALE_KIND`]: demanded money of them with threats (Amendment A-96).
+pub const TALE_EXTORTED: i64 = 25;
+/// [`TALE_KIND`]: plotted against them, who head the town (Amendment A-98).
+pub const TALE_PLOTTED: i64 = 26;
+/// [`TALE_KIND`]: refused what was asked (Amendment A-63).
+pub const TALE_REFUSED: i64 = 12;
 /// [`TALE_KIND`]: spoke up for someone (Amendment A-83).
 pub const TALE_PLEADED: i64 = 19;
 /// [`TALE_KIND`]: killed.
@@ -417,6 +428,26 @@ pub const SAY_AGREE: i64 = 13;
 pub const SAY_INSULT: i64 = 14;
 /// [`ACT_SAY`]: threatens them (Amendment A-91).
 pub const SAY_THREATEN: i64 = 17;
+/// [`ACT_SAY`]: demands money of them with threats (Amendment A-96).
+pub const SAY_DEMAND: i64 = 18;
+/// [`ACT_SAY`]: tells of a blow that nobody struck (Amendment A-97).
+pub const SAY_SLANDER: i64 = 19;
+/// [`ACT_SAY`]: asks them to help be rid of the head of the town (Amendment A-98).
+pub const SAY_PLOT: i64 = 20;
+/// Of whom one has made something up (Amendment A-97): a fact about the pair (mind, whom), whoever it
+/// was said to be done to.
+pub const MADE_UP: FactType = FactType::new("mind.made_up");
+/// Whom one has asked into a plot (Amendment A-98): a fact about the pair (mind, whom), and against whom.
+pub const SOUNDED_OUT: FactType = FactType::new("mind.sounded_out");
+/// With whom one is in a plot against the head of one's town: a fact about the pair (mind, head). The
+/// one whose plot it is, is in it with themself.
+pub const SWORN: FactType = FactType::new("mind.sworn");
+/// Information: how much coin one has on one (Amendment A-96).
+pub const FELT_PURSE: FactType = FactType::new("info.self.purse");
+/// Information: who heads one's town, if someone else does (Amendment A-98).
+pub const TOWN_HEAD: FactType = FactType::new("info.self.town_head");
+/// Economy: how much one gives whoever [`ACT_PAY`] names (Amendment A-96).
+pub const ACT_PAY_MUCH: FactType = FactType::new("economy.act.pay_much");
 /// [`ACT_SAY`]: speaks up for someone they are angry with (Amendment A-83).
 pub const SAY_PLEAD: i64 = 15;
 /// [`ACT_SAY`]: would, but does not know how (Amendment A-81).

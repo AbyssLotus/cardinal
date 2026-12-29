@@ -28,8 +28,8 @@ use crate::schema::{
     FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, IN_SIGHT, LACKS,
     MOTIVE_SOCIABILITY, MOTIVE_STATUS, MOTIVE_VENGEANCE, OPEN_POST, REASON_AMENDS, REASON_BIDDING,
     REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
-    REASON_LEAVING, REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF,
-    TALE_TO, TOLD,
+    REASON_LEAVING, REASON_MENACE, REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY,
+    TALE_KIND, TALE_OF, TALE_TO, TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -90,6 +90,8 @@ pub struct MindRules {
     pub posts: Option<crate::PostRules>,
     /// What whoever is cast out does (Amendment A-95), if anything.
     pub exile: Option<crate::ExileRules>,
+    /// What people say to get something by it (Amendments A-96 to A-98), if anything.
+    pub schemes: Option<crate::SchemeRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -178,6 +180,8 @@ const THINK_READS: &[FactType] = &[
     FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
     crate::schema::CAST_OUT,
+    crate::schema::FELT_PURSE,
+    crate::schema::TALE_WHEN,
     crate::schema::REFUGE,
     OPEN_POST,
     TOLD,
@@ -260,6 +264,7 @@ const THINK_WRITES: &[FactType] = &[
     ACT_DROP_INTO,
     ACT_STRIKE,
     ACT_PAY,
+    crate::schema::ACT_PAY_MUCH,
     ACT_TAKE_POST,
     DUTY,
     LACKS,
@@ -380,6 +385,9 @@ impl Think {
             from: [Some(FactKey::new(me, GOAL)), None],
         };
         let speed = mind.own_int(WALK_SPEED).unwrap_or(0);
+        if self.hand_over(&mind, &mut acts) {
+            return;
+        }
 
         // Tired, a mind lets its routines and its work wait; the cold still moves it. Already up
         // and about them, it carries on a little past the line (Amendment A-20). In the sleeping
@@ -593,6 +601,7 @@ impl Think {
             REASON_KINDNESS => "kindness",
             REASON_POST => "a_post",
             REASON_LEAVING => "leaving",
+            REASON_MENACE => "menacing",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -670,7 +679,7 @@ impl Think {
             REASON_GRIEVANCE | REASON_REVENGE => FactKey::pair(me, FELT_ANGER, target),
             REASON_ERRAND | REASON_FOLLOW => FactKey::pair(me, DUTY, target),
             REASON_BIDDING => FactKey::pair(me, DUTY, choice.about.unwrap_or(target)),
-            REASON_KINDNESS => FactKey::pair(me, HEARD, target),
+            REASON_KINDNESS | REASON_MENACE => FactKey::pair(me, HEARD, target),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -752,7 +761,10 @@ impl Think {
             (mind.own_int(REASON), mind.own_entity(ABOUT))
         {
             self.bring(mind, acts, here, goal, thing, tick, speed);
-        } else if matches!(mind.own_int(REASON), Some(REASON_REVENGE | REASON_BIDDING)) {
+        } else if matches!(
+            mind.own_int(REASON),
+            Some(REASON_REVENGE | REASON_BIDDING | REASON_MENACE)
+        ) {
             self.strike(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_POST) {
             self.take_post(mind, acts, here, goal, tick, speed);

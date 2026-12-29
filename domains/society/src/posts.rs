@@ -6,7 +6,7 @@
 use crate::judgement::BANISHED;
 use crate::schema::{
     ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE,
-    OWNER, ROLE, SENTENCE, TEMPERAMENT,
+    OWNER, ROLE, SENTENCE, SWORN, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -39,6 +39,7 @@ const POSTS_READS: &[FactType] = &[
     OWNER,
     ROLE,
     SENTENCE,
+    SWORN,
     TEMPERAMENT,
 ];
 const POSTS_WRITES: &[FactType] = &[ACT_TAKE_POST, HEAD, JOB_LAST, JOB_OPEN, MEMBER, ROLE];
@@ -50,6 +51,8 @@ kernel::world_rules! {
         against_percent,
         /// How angry with them one must be, to be against them, in hundredths of a percent.
         anger_above,
+        /// How many each of those counts for who are in a plot against them together (Amendment A-98).
+        sworn_weight,
     }
 }
 
@@ -67,20 +70,45 @@ impl Posts {
         Self { clock, step, heads }
     }
 
-    /// Whether the people of `town` will have `head` no longer (Amendment A-85).
-    fn against(&self, view: &dyn CommittedView, town: EntityId, head: EntityId) -> bool {
+    /// Whether the people of `town` will have `head` no longer (Amendment A-85); and if there is a plot
+    /// among them, whose it is (Amendment A-98).
+    fn against(
+        &self,
+        view: &dyn CommittedView,
+        town: EntityId,
+        head: EntityId,
+    ) -> (bool, Option<EntityId>) {
         let Some(r) = self.heads else {
-            return false;
+            return (false, None);
         };
         let people = view.holding(MEMBER, Value::Entity(town)).into_iter();
         let people: Vec<EntityId> = people.filter(|p| *p != head && person(view, *p)).collect();
-        let against = people.iter().filter(|p| {
-            view.read(FactKey::pair(**p, ANGER, head))
-                .and_then(|f| Level::from_value(f.value))
-                .is_some_and(|l| l.at(self.clock, view.tick(), 0, 10_000) >= r.anger_above)
-        });
-        let against = against.count() as i64;
-        against > 0 && against * 100 >= people.len() as i64 * r.against_percent
+        // Whom each is in it with. One alone is no plot.
+        let with = |p: &EntityId| {
+            entity(view, FactKey::pair(*p, SWORN, head)).filter(|l| people.contains(l))
+        };
+        let mut plots: BTreeMap<EntityId, i64> = BTreeMap::new();
+        for leader in people.iter().filter_map(with) {
+            *plots.entry(leader).or_default() += 1;
+        }
+        plots.retain(|_, sworn| *sworn > 1);
+        let against: i64 = people
+            .iter()
+            .map(|p| {
+                let angry = view
+                    .read(FactKey::pair(*p, ANGER, head))
+                    .and_then(|f| Level::from_value(f.value))
+                    .is_some_and(|l| l.at(self.clock, view.tick(), 0, 10_000) >= r.anger_above);
+                match with(p).is_some_and(|l| plots.contains_key(&l)) {
+                    true => r.sworn_weight,
+                    false => i64::from(angry),
+                }
+            })
+            .sum();
+        let plots = plots.into_iter().map(|(l, n)| (n, std::cmp::Reverse(l)));
+        let leader = plots.max().map(|(_, l)| l.0);
+        let enough = against > 0 && against * 100 >= people.len() as i64 * r.against_percent;
+        (enough, leader)
     }
 
     /// The town whose `job` it is: the one that owns the job's store, or that its owner is of.
@@ -271,11 +299,13 @@ impl System for Posts {
             };
             if lives(view, head) {
                 // They stay unless there is someone to follow them.
-                let next = self
-                    .against(view, town, head)
-                    .then(|| Self::choice(view, town, Some(head)));
-                if let Some(next) = next.flatten() {
-                    push(key, Change::Set(Value::Entity(next)), "cast_down", None);
+                let next = match self.against(view, town, head) {
+                    (false, _) => None,
+                    (true, Some(leader)) => Some((leader, "overthrown")),
+                    (true, None) => Self::choice(view, town, Some(head)).map(|n| (n, "cast_down")),
+                };
+                if let Some((next, why)) = next {
+                    push(key, Change::Set(Value::Entity(next)), why, None);
                 }
                 continue;
             }
