@@ -3522,3 +3522,25 @@ reproach.
 **Rationale.** A reproach is for something, and that is what one steps in over. Doing it over the reproach as well
 answered the same quarrel twice: in sixty days of one town there were 696 good words, and now there are 66. A month of it
 took twice as long to work out as the month before; now it does not.
+
+---
+
+## A-100 — Whom one goes after (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Going to someone*)
+
+**Change.**
+- **One goes by what one believes.** Whoever sets out to strike someone, to have something out with them, or to say sorry
+  goes to where they believe that person is. Before, the first steps led to wherever the person really was.
+- **Whoever is not there is let be.** Come to where one believed them to be, and neither seeing nor hearing them, one
+  gives up on them for a while, as on a thing that is not where one thought (`GAVE_UP_ON`). This holds for blows,
+  errands, kindness, things given back, and an order to strike someone.
+- **Revenge has a limit.** However vengeful somebody is, it is worth no more to them than food is to the starving.
+
+**Tests:** `quarrels.rs` (someone who left the town while one slept), `bidding.rs` (an order to strike them).
+
+**Rationale.** In one year of five a man starved to death on the road, with money in his purse. He was after someone who
+had left his town. In a lit room one sees at once who is not there (A-11), but nobody sees the whole of a town, so he
+went on believing she was in it, set out, came back, and set out again. It was worth five times to him what food is to
+the starving, and had no limit, so he never stopped to eat.

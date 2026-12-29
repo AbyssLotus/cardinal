@@ -31,7 +31,9 @@ impl Think {
                 (SAY_BRING, Some(what)) if !mind.gave_up_on(what) => {
                     self.offer(w, asker, REASON_ERRAND, points, Some(what));
                 }
-                (SAY_STRIKE, Some(whom)) if !mind.knows_dead(whom) => {
+                (SAY_STRIKE, Some(whom))
+                    if !mind.knows_dead(whom) && !mind.shut.contains(&whom) =>
+                {
                     self.offer(w, whom, REASON_BIDDING, points, Some(asker));
                 }
                 (SAY_FOLLOW, _) if mind.belief_entity(BELIEF_PLACE_OF, asker) == Some(w.here) => {

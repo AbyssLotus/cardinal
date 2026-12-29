@@ -201,3 +201,35 @@ fn the_honourable_leave_what_they_are_about_to_keep_their_word_to_a_stranger() {
         "to some it is only a word"
     );
 }
+
+#[test]
+fn whom_one_is_to_strike_one_does_not_look_for_where_they_are_not() {
+    // As devoted as above; but Dave has left the town while she slept.
+    let dials = [(MOTIVE_HONOR, 30), (MOTIVE_COMPASSION, 30)];
+    let mut city = by_the_lamp(&[ALICE, ERIN, DAVE], true, &dials);
+    city.run(1);
+    for who in [ALICE, ERIN, DAVE] {
+        city.go(who, ASHFORD, 140);
+    }
+    city.run(HOUR / 2);
+    city.rest(ERIN, true).run(3);
+    city.go(DAVE, SOUTHFEN, 140).run(HOUR / 2);
+    assert_ne!(city.room_of(DAVE), ASHFORD);
+    city.rest(ERIN, false).run(3);
+    assert_eq!(city.room_of(ERIN), ASHFORD);
+    city.say(ALICE, STRIKE, ERIN, DAVE).run(1);
+    city.release(ERIN);
+    let (mut set_out, mut after_him) = (0, false);
+    for _ in 0..HOUR {
+        city.run(1);
+        assert_ne!(
+            city.room_of(ERIN),
+            REACH,
+            "she cannot know he went that way"
+        );
+        let now = city.read(ERIN, minds::schema::GOAL) == Some(Value::Entity(e(DAVE)));
+        set_out += i32::from(now && !after_him);
+        after_him = now;
+    }
+    assert_eq!(set_out, 1, "and he is not there");
+}

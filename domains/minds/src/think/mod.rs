@@ -639,7 +639,19 @@ impl Think {
             acts.clear(STEP, why);
             return;
         }
-        if matches!(choice.reason, REASON_ERRAND | REASON_KINDNESS | REASON_POST) {
+        // Whoever goes to someone goes by where they believe them to be, and so begins on the next
+        // thought too (Amendment A-100). Only who comes along with them keeps them in view.
+        if matches!(
+            choice.reason,
+            REASON_ERRAND
+                | REASON_KINDNESS
+                | REASON_POST
+                | REASON_REVENGE
+                | REASON_MENACE
+                | REASON_BIDDING
+                | REASON_GRIEVANCE
+                | REASON_AMENDS
+        ) {
             acts.done_backing_off(why);
             acts.clear(STEP, why);
             return;
@@ -766,6 +778,13 @@ impl Think {
             Some(REASON_REVENGE | REASON_BIDDING | REASON_MENACE)
         ) {
             self.strike(mind, acts, here, goal, tick, speed);
+        } else if matches!(mind.own_int(REASON), Some(REASON_GRIEVANCE | REASON_AMENDS)) {
+            if !Self::not_here(mind, acts, here, goal, tick)
+                && self.beside(mind, acts, here, goal, tick, speed)
+            {
+                Self::unheard(mind, acts, goal);
+                Self::settle(acts, "arrived");
+            }
         } else if mind.own_int(REASON) == Some(REASON_POST) {
             self.take_post(mind, acts, here, goal, tick, speed);
         } else if mind.own_int(REASON) == Some(REASON_SAFETY) {

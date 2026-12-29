@@ -81,6 +81,9 @@ impl Mind<'_> {
     }
 }
 
+/// All one can feel.
+const FULL: i64 = 10_000;
+
 impl Think {
     /// What it costs a mind to hurt someone (Amendment A-62); `None` where the world has no such
     /// rules, and no one ever does.
@@ -217,7 +220,13 @@ impl Think {
         let (true, Some(effort)) = (points > 0, w.effort_to(place)) else {
             return;
         };
-        let points = w.weights.weigh(reason, points);
+        let mut points = w.weights.weigh(reason, points);
+        if reason == REASON_REVENGE {
+            // However vengeful, nobody is more set on it than the starving are on food (Amendment
+            // A-100).
+            let most = urgency(FULL, self.rules.urgency_doubling, self.rules.urgency_points);
+            points = points.min(most);
+        }
         let choice = Choice::new(who, reason, points, effort, Some(place));
         w.options.push(match about {
             Some(about) => choice.about(about),

@@ -128,6 +128,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Schemes** *(Amendments A-96 to A-98)*. Some things are said to get something by them. Whoever wants things and power, and cares little for others or for honour, demands money of someone it is alone with; and whoever is afraid enough pays. Whoever has little honour makes up a wrong by someone it hates, which holds until it is told to those it is about. And whoever is against the head of its town, out of anger or ambition, asks its friends to help be rid of them; those it asks join, or do not, or give it away.
 
+**Going to someone** *(Amendment A-100)*. Whoever goes to strike someone, to have something out with them, to say sorry or to bring them something goes to where it believes they are. If it neither sees nor hears them there, it lets them be for a while. And however much it wants to be avenged, it wants it no more than the starving want food.
+
 **Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
 
 **Bare, and full** *(Amendment A-62)*. A source found bare is left for a while. Hands too full to take what is wanted put down what they can best spare.

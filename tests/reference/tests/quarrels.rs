@@ -17,8 +17,8 @@ use kernel::time::SimClock;
 use kernel::value::Value;
 use living::schema::{ANGER, FEAR, GRATITUDE, GUILT, HEALTH};
 use minds::schema::{
-    MOTIVE_ACQUISITIVENESS, MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_KINDNESS, MOTIVE_POWER,
-    MOTIVE_STATUS, MOTIVE_VENGEANCE, STYLE_BOLDNESS,
+    GAVE_UP_ON, MOTIVE_ACQUISITIVENESS, MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_KINDNESS,
+    MOTIVE_POWER, MOTIVE_STATUS, MOTIVE_VENGEANCE, REASON, REASON_REVENGE, SCORE, STYLE_BOLDNESS,
 };
 use packages::WorldPackage;
 use reference::id::*;
@@ -686,4 +686,46 @@ fn nobody_steps_in_over_what_is_long_past_however_lately_they_heard_of_it() {
     // Nor over a complaint of it (Amendment A-99); but over an insult he does.
     assert_eq!(steps_in(30, BOB, REPROACH, ALICE), 0);
     assert_eq!(steps_in(30, BOB, INSULT, ALICE), 1);
+}
+
+#[test]
+fn whoever_goes_after_someone_who_is_gone_lets_it_rest() {
+    // Alice strikes Bob, who stops at nothing. Out in the town he falls asleep, and she leaves
+    // for good, or stays. Out there nobody sees the whole of the place, to know who is not in it.
+    let after_her = |goes: bool| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, BOB], |p| {
+            p.minds = rules.minds.iter().filter(|m| m.0 == BOB).copied().collect();
+            p.motives = vec![(BOB, vec![(MOTIVE_VENGEANCE, 100), (MOTIVE_HONOR, 0)])];
+            p.roles.clear();
+            p.post_rules = None;
+            p.safety_rules = None;
+            p.routines.clear();
+        });
+        city.strike(ALICE, BOB).run(6);
+        city.go(BOB, ASHFORD, 140);
+        city.go(ALICE, ASHFORD, 140).run(HOUR / 2);
+        assert_eq!((city.room_of(ALICE), city.room_of(BOB)), (ASHFORD, ASHFORD));
+        city.rest(BOB, true).run(3);
+        if goes {
+            city.go(ALICE, SOUTHFEN, 140).run(HOUR / 2);
+            assert_ne!(city.room_of(ALICE), ASHFORD);
+        }
+        city.rest(BOB, false).run(3);
+        city.release(BOB);
+        let mut set_on_it = 0;
+        for _ in 0..2 * HOUR {
+            city.run(1);
+            if city.int(BOB, REASON) == Some(REASON_REVENGE) {
+                set_on_it = set_on_it.max(city.int(BOB, SCORE).unwrap());
+            }
+        }
+        let rests = FactKey::pair(e(BOB), GAVE_UP_ON, e(ALICE));
+        assert!(city.store().read(rests).is_some());
+        assert!(set_on_it > 0);
+        assert!(set_on_it < 6_500, "{set_on_it}: as pressing as starving is");
+        tales(&city, BOB, STRUCK, BOB, ALICE)
+    };
+    assert_eq!(after_her(false), 1);
+    assert_eq!(after_her(true), 0, "he does not know where she went");
 }

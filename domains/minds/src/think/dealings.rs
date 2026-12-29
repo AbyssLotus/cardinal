@@ -6,6 +6,32 @@ use super::*;
 const HANDFUL: i64 = 3;
 
 impl Think {
+    /// Whether `who`, whom one believes to be here, is not to be seen or heard: then one lets it rest
+    /// for a while (Amendment A-100). Come in just now, one looks round first.
+    pub(crate) fn not_here(
+        mind: &Mind,
+        acts: &mut Acts,
+        here: EntityId,
+        who: EntityId,
+        tick: u64,
+    ) -> bool {
+        if mind.belief_entity(BELIEF_PLACE_OF, who) != Some(here) || Self::with(mind, who) {
+            return false;
+        }
+        let came = mind
+            .view
+            .read(FactKey::pair(mind.me, BELIEF_PLACE_OF, mind.me));
+        if came.is_some_and(|f| tick < f.provenance.tick + SETTLE_TICKS) {
+            return true;
+        }
+        acts.give_up_on(who);
+        if mind.own_entity(GOING_TO).is_some() {
+            acts.clear(TRAVEL_TO, "not_there");
+        }
+        Self::settle(acts, "not_there");
+        true
+    }
+
     /// Walk up to `who`, who is here: whether one is beside them now.
     pub(crate) fn beside(
         &self,
@@ -92,6 +118,9 @@ impl Think {
             }
             return;
         }
+        if Self::not_here(mind, acts, here, who, tick) {
+            return;
+        }
         if self.beside(mind, acts, here, who, tick, speed) {
             acts.set(STEP, Value::Int(STEP_DROP), "giving");
             acts.set(OBJECT, Value::Entity(who), "giving");
@@ -132,6 +161,8 @@ impl Think {
     ) {
         if mind.own_int(STEP) == Some(STEP_STRIKE) {
             self.done_for(mind, acts, who, "struck");
+        } else if Self::not_here(mind, acts, here, who, tick) {
+            // Then not now.
         } else if self.beside(mind, acts, here, who, tick, speed) {
             acts.set(STEP, Value::Int(STEP_STRIKE), "striking");
             acts.set(OBJECT, Value::Entity(who), "striking");

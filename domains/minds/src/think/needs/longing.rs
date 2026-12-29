@@ -43,7 +43,7 @@ impl Think {
     }
 
     /// Whether the mind can see or hear `who`.
-    fn with(mind: &Mind, who: EntityId) -> bool {
+    pub(crate) fn with(mind: &Mind, who: EntityId) -> bool {
         [IN_SIGHT, IN_EARSHOT].iter().any(|sense| {
             let all = mind.view.read_all(FactKey::new(mind.me, *sense));
             all.iter().any(|f| f.value == Value::Entity(who))
