@@ -9,7 +9,7 @@ use information::tales::{
     FORSOOK, GAVE, INHERITED, INSULTED, LIED, OUTDONE, PLEADED, RICHER, STRUCK, THREATENED, TOOK,
     WON,
 };
-use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP, TELL, THREATEN};
+use information::talk::{AGREE, BRING, INSULT, PLEAD, REPROACH, SORRY, STOP, TELL, THREATEN};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
@@ -641,8 +641,9 @@ fn what_others_said_is_forgotten_before_what_they_did() {
 
 #[test]
 fn nobody_steps_in_over_what_is_long_past_however_lately_they_heard_of_it() {
-    // Alice strikes Bob while Finn, a friend of both, is asleep; Erin tells him of it `later`.
-    let steps_in = |later: u64| {
+    // Alice strikes Bob while Finn, a friend of both, is asleep; `later`, he hears one of them say
+    // something of it.
+    let steps_in = |later: u64, who: u64, kind: i64, to: u64| {
         let rules = with_tick_seconds(60);
         let mut city = together(&[ALICE, BOB, ERIN, FINN], |p| {
             p.minds = rules
@@ -659,6 +660,9 @@ fn nobody_steps_in_over_what_is_long_past_however_lately_they_heard_of_it() {
                 (FINN, BOB, 9_500),
                 (FINN, ERIN, 9_500),
             ];
+            // Nor does he want for food, or for company, before anything else.
+            p.living_rules.as_mut().unwrap().hunger_per_hour = 0;
+            p.company_rules = None;
             p.roles.clear();
             p.post_rules = None;
             p.routines.clear();
@@ -672,12 +676,14 @@ fn nobody_steps_in_over_what_is_long_past_however_lately_they_heard_of_it() {
         city.run(later * HOUR);
         city.rest(FINN, false).run(3);
         assert_eq!(tales(&city, FINN, STRUCK, ALICE, BOB), 0, "he slept");
-        city.say(ERIN, TELL, FINN, blow.unwrap().raw()).run(3);
-        assert_eq!(tales(&city, FINN, STRUCK, ALICE, BOB), 1);
+        city.say(who, kind, to, blow.unwrap().raw()).run(3);
         city.release(FINN);
         city.run(HOUR);
         tales(&city, BOB, PLEADED, FINN, BOB)
     };
-    assert_eq!(steps_in(1), 1);
-    assert_eq!(steps_in(30), 0);
+    assert_eq!(steps_in(1, ERIN, TELL, FINN), 1);
+    assert_eq!(steps_in(30, ERIN, TELL, FINN), 0);
+    // Nor over a complaint of it (Amendment A-99); but over an insult he does.
+    assert_eq!(steps_in(30, BOB, REPROACH, ALICE), 0);
+    assert_eq!(steps_in(30, BOB, INSULT, ALICE), 1);
 }

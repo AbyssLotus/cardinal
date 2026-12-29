@@ -95,12 +95,14 @@ impl Speech {
     /// have it in for, behind their back, and behind the back of whoever is said to have been struck.
     pub(super) fn slander(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
         let r = self.schemes?;
-        if s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY / 2 {
+        let shameless = (ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR)).max(0);
+        if shameless == 0 {
             return None;
         }
         let other = s.grudge().filter(|g| !near.contains(g))?;
         let roused = s.feels(FELT_ANGER, other) * s.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY;
-        if roused < r.slander_above
+        // The less honour matters to one, the less it takes.
+        if roused * 2 * shameless / ORDINARY < r.slander_above
             || s.about(MADE_UP, other).is_some()
             || s.caught_lying_about(other)
         {

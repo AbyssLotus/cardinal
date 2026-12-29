@@ -135,7 +135,8 @@ kernel::world_rules! {
         make_good_above,
         /// What it is worth to such a one to strike whoever would not pay.
         make_good_points,
-        /// How angry one with little honour must be to make something up about someone.
+        /// How angry one must be to make something up about someone, if honour matters to one half as
+        /// much as to most: the less it does, the less angry. Those of ordinary honour never do.
         slander_above,
         /// How many days apart one does, about the same person.
         slander_days,
@@ -304,8 +305,8 @@ mod tests {
                     make_good_points: 500,
                     slander_above: 3_000,
                     slander_days: 7,
-                    plot_above: 4_000,
-                    join_above: 4_500,
+                    plot_above: 2_000,
+                    join_above: 3_000,
                     confide_above: 5_000,
                     plot_days: 30,
                 }),

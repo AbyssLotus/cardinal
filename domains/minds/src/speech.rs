@@ -542,7 +542,8 @@ impl Speech {
                 let kind = s.view.read(FactKey::new(t, TALE_KIND))?.value.as_int()?;
                 let (by, whom) = (s.of_tale(t, TALE_BY)?, s.of_tale(t, TALE_TO)?);
                 let other = match kind {
-                    TALE_REPROACHED | TALE_INSULTED | TALE_THREATENED if by == to => whom,
+                    // A reproach is only a complaint: it is what it is for that one steps in over.
+                    TALE_INSULTED | TALE_THREATENED if by == to => whom,
                     _ if WRONGS.contains(&kind) && whom == to => by,
                     _ => return None,
                 };

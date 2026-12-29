@@ -183,6 +183,9 @@ fn those_with_little_honour_make_up_what_whoever_they_hate_did() {
     assert!(!knows(&city, ERIN, STRUCK, DAVE, BOB), "she knows better");
     let mind = FactKey::pair(e(ERIN), MADE_UP, e(DAVE));
     assert!(city.store().read(mind).is_some());
+    // The less honour, the less it takes; and one to whom it matters as to most never does.
+    assert!(knows(&a_grudge(25), FINN, STRUCK, DAVE, BOB));
+    assert!(!knows(&a_grudge(45), FINN, STRUCK, DAVE, BOB));
     assert!(!knows(&a_grudge(60), FINN, STRUCK, DAVE, BOB));
 }
 
@@ -258,7 +261,7 @@ fn the_ambitious_plot_with_their_friends_and_take_the_heads_place() {
     assert!(!knows(&city, STEWARD, PLOTTED, BOB, STEWARD), "in secret");
     assert_eq!(city.read(TOWN, HEAD), Some(Value::Entity(e(STEWARD))));
     // Friendship alone is not enough for one to whom honour matters.
-    let upright = a_plot(0, 80, |_| {});
+    let upright = a_plot(0, 100, |_| {});
     assert!(sworn(&upright, BOB).is_some());
     assert_eq!(sworn(&upright, ALICE), None);
     assert_eq!(upright.read(TOWN, HEAD), Some(Value::Entity(e(STEWARD))));

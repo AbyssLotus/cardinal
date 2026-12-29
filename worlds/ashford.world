@@ -276,8 +276,8 @@ make_good_above = 100               # most threats are idle
 make_good_points = 500
 slander_above = 3000
 slander_days = 7
-plot_above = 4000
-join_above = 4500
+plot_above = 2000
+join_above = 3000
 confide_above = 5000
 plot_days = 30
 

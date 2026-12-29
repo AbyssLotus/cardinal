@@ -3463,9 +3463,10 @@ refused made the threat good, and in sixty days one world of five had 135 blows 
 - `worlds/ashford.world`: `slander_above`, `slander_days` in `[rules.schemes]`
 
 **Change.**
-- **One may make a wrong up** (`SLANDER`). Whoever has little honour, and is angry enough with someone, says behind their
-  back that they struck somebody: whoever the teller is fondest of who is not there to say otherwise. Once in
-  `slander_days` about the same person, and not again once caught lying about them.
+- **One may make a wrong up** (`SLANDER`). Whoever cares less for honour than most, and is angry enough with someone,
+  says behind their back that they struck somebody: whoever the teller is fondest of who is not there to say otherwise.
+  The less honour, the less anger it takes. Once in `slander_days` about the same person, and not again once caught
+  lying about them.
 - **It is a tale like any other** to all who believe it: they pass it on, are angry for it, and a head may judge it. Only
   the world knows who made it up (`info.tale.made_up_by`), and no mind may read that.
 - **Those it is about know better.** Told such a tale, or one that was misheard or laid on the wrong person (A-92), whoever
@@ -3505,3 +3506,19 @@ all, and it can come out.
 
 **Rationale.** A head fell only when half the town happened to be angry at once. Now somebody can set out to bring it
 about, and somebody else can stop them.
+
+---
+
+## A-99 — A reproach is only a complaint (2026-12)
+
+**Edits:**
+- none to the chapters: it narrows A-83
+
+**Change.** Whoever is fond of two people steps in between them over a wrong, an insult or a threat, and no longer over a
+reproach.
+
+**Tests:** `quarrels.rs` (a complaint of what is long past, and an insult).
+
+**Rationale.** A reproach is for something, and that is what one steps in over. Doing it over the reproach as well
+answered the same quarrel twice: in sixty days of one town there were 696 good words, and now there are 66. A month of it
+took twice as long to work out as the month before; now it does not.
