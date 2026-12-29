@@ -79,6 +79,8 @@ kernel::world_rules! {
         richer,
         /// Threatening another (Amendment A-91).
         threatened,
+        /// Laying what someone did on another, and being caught at it (Amendment A-92).
+        lied,
     }
 }
 
@@ -107,6 +109,7 @@ impl Norms {
             INHERITED => self.inherited,
             RICHER => self.richer,
             THREATENED => self.threatened,
+            23 => self.lied,
             _ => 0,
         }
     }

@@ -3345,3 +3345,27 @@ kin nor of their house, who has `richer_times` as much coin as they have, on see
 
 **Not yet:** nobody threatens someone in order to be given something: they threaten whom they are angry with. No head
 judges a threat.
+
+---
+
+## A-92 — Lies, and being caught in them (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.talk]`: `liar_percent`; `[norms]`: `lied`
+
+**Change.**
+- Whoever has little honour lays a wrong they tell of on whom they are angriest with, if they are angrier with them than
+  with whoever did it: not only their own wrongs (Amendment A-62), but anyone's.
+- Whoever it is laid on, and whoever saw who did it, knows it for a lie when they hear it. That is a wrong of its own,
+  told of like any other. They learn nothing else from it.
+- Whoever believes that someone has lied believes them by `liar_percent` less, as long as they remember it.
+
+**Tests:** `talk.rs` (Erin's lie, told to Bob, who saw, to Dave, whom it is laid on, and to Finn, who slept);
+`quarrels.rs` (Erin, with and without honour, and Dave, who struck her).
+
+**Rationale.** A lie could not be found out: one who had seen the deed took it in all the same, and whoever was blamed to
+their face learned who had really done it.
+
+**Not yet:** nobody makes up a wrong that was never done, and nobody who believed a lie learns later that it was one but
+by being told so.

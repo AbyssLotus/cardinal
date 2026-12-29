@@ -300,6 +300,16 @@ impl Speech {
                 worth = worth * s.dial(MOTIVE, MOTIVE_STATUS) / 100;
             }
         }
+        // And lays what others did on whom they are angrier with than that (Amendment A-92).
+        let deed = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+        let done = [TALE_TOOK, TALE_STRUCK, TALE_BURNED, TALE_BROKE, TALE_KILLED].contains(&deed);
+        if done && by != Some(s.me) && s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY / 2 {
+            let anger = |who| s.feels(FELT_ANGER, who);
+            let other = s
+                .grudge()
+                .filter(|g| *g != to && *g != whom && Some(*g) != by);
+            laid_on = other.filter(|g| anger(*g) > by.map_or(0, anger));
+        }
         Some(Saying {
             worth: worth * sure / FULL / (times + 1),
             to,

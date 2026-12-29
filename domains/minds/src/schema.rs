@@ -347,12 +347,18 @@ pub const TALE_TO: FactType = FactType::new("info.tale.to");
 pub const TALE_OF: FactType = FactType::new("info.tale.of");
 /// [`TALE_KIND`]: took what is another's.
 pub const TALE_TOOK: i64 = 1;
+/// [`TALE_KIND`]: struck another.
+pub const TALE_STRUCK: i64 = 3;
+/// [`TALE_KIND`]: set fire to what is another's.
+pub const TALE_BURNED: i64 = 5;
+/// [`TALE_KIND`]: broke what is another's.
+pub const TALE_BROKE: i64 = 6;
 /// [`TALE_KIND`]: gave another something.
 pub const TALE_GAVE: i64 = 2;
 /// [`TALE_KIND`]: mended what is another's.
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
-pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16];
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).

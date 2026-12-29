@@ -541,3 +541,35 @@ fn a_tale_is_forgotten_soonest_by_those_it_is_not_about_and_then_is_gone() {
         assert_eq!(is(&city, blow, fact), None, "nothing is left of it");
     }
 }
+
+#[test]
+fn those_with_little_honour_lay_what_others_did_on_whom_they_hate() {
+    // Dave has struck Erin. Alice takes Bob's lamp before her, while Finn sleeps; and he wakes.
+    let blames = |honour: i64| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, ERIN, DAVE, FINN], |p| {
+            p.minds = rules
+                .minds
+                .iter()
+                .filter(|m| m.0 == ERIN)
+                .copied()
+                .collect();
+            p.speech_rules = rules.speech_rules;
+            p.talk_rules.as_mut().unwrap().garble_percent = 0;
+            p.motives = vec![(ERIN, vec![(MOTIVE_HONOR, honour)])];
+            p.safety_rules = None;
+            p.roles.clear();
+            p.post_rules = None;
+            p.routines.clear();
+        });
+        city.strike(DAVE, ERIN).run(6);
+        city.rest(FINN, true).rest(DAVE, true).run(3);
+        city.take(ALICE, LAMP).run(6);
+        city.rest(FINN, false).run(3);
+        city.release(ERIN);
+        city.run(2 * HOUR);
+        [ALICE, DAVE].map(|by| tales(&city, FINN, TOOK, by, BOB))
+    };
+    assert_eq!(blames(5), [0, 1]);
+    assert_eq!(blames(60), [1, 0]);
+}

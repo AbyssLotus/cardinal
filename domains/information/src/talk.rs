@@ -7,7 +7,7 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, Account, APOLOGISED, BROKE, BURNED, INSULTED, KILLED, PLEADED, REFUSED,
+    facts_of, known, Account, APOLOGISED, BROKE, BURNED, INSULTED, KILLED, LIED, PLEADED, REFUSED,
     REPROACHED, STRUCK, SURE, THANKED, THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
@@ -29,6 +29,8 @@ kernel::world_rules! {
         trust_percent,
         /// How often, in percent, one with a grievance hears it confirmed in a tale of someone else.
         garble_percent,
+        /// How much less, in percent, one believes whoever one has caught in a lie (Amendment A-92).
+        liar_percent,
     }
 }
 
@@ -296,7 +298,20 @@ impl Hearing {
             .read(FactKey::pair(listener, FELT_ANGER, speaker))
             .and_then(|f| Level::from_value(f.value))
             .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL));
-        (base + (FULL - base) * fond / FULL - angry).clamp(0, FULL)
+        let trusted = (base + (FULL - base) * fond / FULL - angry).clamp(0, FULL);
+        // Once caught in a lie, one is not believed as one was, for as long as it is remembered
+        // (Amendment A-92).
+        let lied = view
+            .read_about(listener, TALE)
+            .into_iter()
+            .any(|(tale, _)| {
+                view.read(FactKey::new(tale, TALE_KIND)).map(|f| f.value) == Some(Value::Int(LIED))
+                    && entity(view, FactKey::new(tale, TALE_BY)) == Some(speaker)
+            });
+        match lied {
+            true => trusted * (100 - self.rules.liar_percent.clamp(0, 100)) / 100,
+            false => trusted,
+        }
     }
 
     /// Whom `listener` is angriest with, if anyone.
@@ -540,9 +555,54 @@ impl System for Hearing {
                     of: read(TALE_OF),
                 };
                 let when = int(view, FactKey::new(tale, TALE_WHEN)).unwrap_or(0).max(0) as u64;
+                // Whoever it is laid on, and whoever saw who did it, knows it for a lie
+                // (Amendment A-92). Whoever did it says nothing.
+                if let Some(blamed) = laid_on.filter(|b| as_is.by != Some(*b)) {
+                    let caught: Vec<EntityId> = near
+                        .iter()
+                        .copied()
+                        .filter(|l| as_is.by != Some(*l))
+                        .filter(|l| {
+                            let held = view.read(FactKey::pair(*l, TALE, tale));
+                            let held = held.and_then(|f| f.value.as_vec3());
+                            *l == blamed || held.is_some_and(|[_, from, _]| from == l.raw() as i64)
+                        })
+                        .collect();
+                    if !caught.is_empty() {
+                        let account = Account {
+                            kind: LIED,
+                            by: Some(speaker),
+                            to: blamed,
+                            of: None,
+                        };
+                        let old = known(view, self.clock, &account, 12 * 3_600_000);
+                        let lie = old.unwrap_or_else(|| {
+                            let new = ctx.new_entity();
+                            let now = self.clock.ms_at(view.tick());
+                            for (fact, value) in facts_of(&account, now) {
+                                let key = FactKey::new(new, fact);
+                                push(key, Change::Set(value), "lied", Some(act));
+                            }
+                            new
+                        });
+                        for mind in caught.into_iter().chain([speaker]) {
+                            let key = FactKey::pair(mind, TALE, lie);
+                            if view.read(key).is_none() {
+                                let sure = Value::Vec3([SURE, mind.raw() as i64, 0]);
+                                push(key, Change::Set(sure), "knew_better", Some(act));
+                            }
+                        }
+                    }
+                }
                 for &listener in &near {
-                    if as_is.by == Some(listener) && laid_on.is_none() {
-                        continue; // one knows what one did
+                    if as_is.by == Some(listener) || laid_on == Some(listener) {
+                        continue; // one knows what one did, and did not
+                    }
+                    let saw = view.read(FactKey::pair(listener, TALE, tale));
+                    let saw = saw.and_then(|f| f.value.as_vec3());
+                    if laid_on.is_some() && saw.is_some_and(|[_, f, _]| f == listener.raw() as i64)
+                    {
+                        continue; // and what one saw
                     }
                     let mut by = laid_on.or(as_is.by);
                     // Now and then one hears what one was ready to: that a wrong was done by whoever

@@ -80,6 +80,8 @@ pub const INHERITED: i64 = 20;
 pub const RICHER: i64 = 21;
 /// [`TALE_KIND`]: threatened another (Amendment A-91).
 pub const THREATENED: i64 = 22;
+/// [`TALE_KIND`]: laid what someone did on another, to one who knew better (Amendment A-92).
+pub const LIED: i64 = 23;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;

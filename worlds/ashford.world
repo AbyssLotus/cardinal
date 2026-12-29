@@ -224,6 +224,7 @@ outdone = -1500                     # a place one wanted
 insulted = -800
 pleaded = 1500                      # a good word for someone one is angry with
 inherited = -1500                   # what one hoped for from the dead
+lied = -2500                        # laying a deed on someone who did not do it
 threatened = -600                   # a threat angers one a little; that it frightens is A-87's
 richer = -800                       # having so much more
 
@@ -274,6 +275,7 @@ richer_times = 5
 earshot_cm = 800                    # across a room, or a table, or a lane
 trust_percent = 60                  # what a stranger says is more likely than not
 garble_percent = 6
+liar_percent = 60                   # caught in a lie, one is believed less than half as much
 
 [rules.company]
 rise_per_day = 4000                 # two days without a word are long

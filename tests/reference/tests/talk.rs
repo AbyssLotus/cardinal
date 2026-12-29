@@ -1,8 +1,10 @@
 //! Talk, rumour and company (Amendment A-61): who is in earshot, what is said, how far it is
 //! believed, and what becomes of it as it goes round.
 
-use information::schema::{HEARD, IN_EARSHOT, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_TO};
-use information::tales::TOOK;
+use information::schema::{
+    ACT_SAY_AS, HEARD, IN_EARSHOT, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_TO,
+};
+use information::tales::{LIED, TOOK};
 use information::talk::{TELL, WHERE};
 use kernel::fact::FactKey;
 use kernel::identity::EntityId;
@@ -129,6 +131,76 @@ fn a_tale_misheard_falls_on_whom_one_was_ready_to_blame() {
     let store = city.store();
     assert!(store.read(FactKey::new(other, TALE_KIND)).is_none());
     assert!(store.read(FactKey::new(other, TALE_FROM)).is_none());
+}
+
+/// `of` told by Erin to `to`, and laid on Dave.
+fn lie(city: &mut City, to: u64, of: EntityId) {
+    city.say(ERIN, TELL, to, of.raw());
+    city.ask(ERIN, ACT_SAY_AS, Value::Entity(e(DAVE)));
+    city.run(4);
+}
+
+/// Whether `who` thinks that Erin lied about Dave.
+fn thinks_erin_lied(city: &City, who: u64) -> bool {
+    let store = city.store();
+    let is = |t, fact, v| store.read(FactKey::new(t, fact)).map(|f| f.value) == Some(v);
+    store.read_about(e(who), TALE).into_iter().any(|(t, _)| {
+        is(t, TALE_KIND, Value::Int(LIED))
+            && is(t, TALE_BY, Value::Entity(e(ERIN)))
+            && is(t, TALE_TO, Value::Entity(e(DAVE)))
+    })
+}
+
+#[test]
+fn a_lie_is_found_out_by_whoever_knows_better_and_the_liar_is_believed_less() {
+    // Alice takes Bob's lamp while Finn sleeps. Bob saw it, and Dave knows what he did not do.
+    let after = |to: u64| {
+        let mut city = by_the_lamp(&[ALICE, BOB, ERIN, DAVE, FINN], |p| {
+            p.talk_rules.as_mut().unwrap().garble_percent = 0;
+        });
+        city.rest(FINN, true);
+        city.run(3);
+        city.take(ALICE, LAMP);
+        city.run(5);
+        let (tale, _) = theft(&city, ERIN, ALICE).expect("she saw it");
+        // Whoever it is not told to is asleep, or awake to hear it.
+        for who in [BOB, DAVE, FINN] {
+            city.rest(who, who != to);
+        }
+        city.run(3);
+        lie(&mut city, to, tale);
+        (city, tale)
+    };
+    let (city, _) = after(BOB);
+    assert!(thinks_erin_lied(&city, BOB), "he saw who it was");
+    assert_eq!(theft(&city, BOB, DAVE), None);
+    let (city, _) = after(DAVE);
+    assert!(thinks_erin_lied(&city, DAVE), "he did not");
+    let (mut fooled, tale) = after(FINN);
+    assert!(!thinks_erin_lied(&fooled, FINN));
+    assert!(theft(&fooled, FINN, DAVE).is_some(), "he believes it");
+    // The truth, told to one who has caught her lying and to one who has not.
+    fooled.say(ERIN, TELL, FINN, tale.raw()).run(4);
+    let (_, [trusting, ..]) = theft(&fooled, FINN, ALICE).expect("he believes that too");
+    let (mut wise, tale) = after(FINN);
+    let caught = |city: &City| {
+        let kinds = city.store().entities_with(TALE_KIND).into_iter();
+        let lied = Some(Value::Int(LIED));
+        let kind = |t: &EntityId| {
+            city.store()
+                .read(FactKey::new(*t, TALE_KIND))
+                .map(|f| f.value)
+        };
+        kinds.filter(|t| kind(t) == lied).last()
+    };
+    assert_eq!(caught(&wise), None, "nobody there knew better");
+    wise.rest(DAVE, false).run(3);
+    lie(&mut wise, FINN, tale);
+    let known = caught(&wise).expect("Dave heard it");
+    wise.say(DAVE, TELL, FINN, known.raw()).run(4);
+    wise.say(ERIN, TELL, FINN, tale.raw()).run(4);
+    let wary = theft(&wise, FINN, ALICE).map_or(0, |(_, [sure, ..])| sure);
+    assert!(wary * 2 < trusting, "{wary} against {trusting}");
 }
 
 #[test]
