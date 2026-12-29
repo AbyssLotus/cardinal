@@ -80,6 +80,9 @@ kernel::world_rules! {
         /// How roused one must be to insult whom one is angry with, in hundredths of a percent: one's
         /// anger, more for the vengeful and less for the honourable.
         insult_above,
+        /// How roused, to threaten them instead: more so for whoever cares for power, and less for whoever
+        /// feels for others (Amendment A-91).
+        threaten_above,
         /// How fond one must be of both, to speak up to one for the other.
         plead_above,
     }
@@ -271,6 +274,7 @@ mod tests {
                 }),
                 quarrels: Some(QuarrelRules {
                     insult_above: 1_500,
+                    threaten_above: 3_000,
                     plead_above: 4_000,
                 }),
                 speech: Some(SpeechRules {

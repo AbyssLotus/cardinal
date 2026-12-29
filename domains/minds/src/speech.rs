@@ -373,7 +373,8 @@ impl Speech {
     /// or nought if it will not.
     fn answer(&self, s: &Speaker, to: EntityId, kind: i64) -> Option<i64> {
         let r = self.bidding?;
-        let standing = Self::standing(s, to);
+        // Whom one fears one does as one is told by (Amendment A-91).
+        let standing = (Self::standing(s, to) + s.feels(FELT_FEAR, to)).min(FULL);
         let conscience = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(MOTIVE, MOTIVE_COMPASSION);
         // The independent like being told less.
         let own_way = s.dial(MOTIVE, MOTIVE_INDEPENDENCE);
@@ -423,7 +424,7 @@ impl Speech {
         })
     }
 
-    /// An insult for `to`, if `s` is roused enough and has not lately given them one (Amendment A-82).
+    /// An insult or a threat for `to`, if `s` is roused enough and has not lately given them one (Amendment A-82).
     fn insult(&self, s: &Speaker, to: EntityId) -> Option<Saying> {
         let r = self.quarrels?;
         let angry = s.feels(FELT_ANGER, to);
@@ -431,15 +432,22 @@ impl Speech {
             * (2 * ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR))
             / ORDINARY;
         let roused = roused - s.feels(FELT_FEAR, to);
-        (angry > 0 && roused >= r.insult_above && !Self::lately(s, TALE_INSULTED, to)).then_some(
-            Saying {
-                worth: self.rules.tale_points + roused / 20,
-                to,
-                kind: SAY_INSULT,
-                of: None,
-                laid_on: None,
-            },
-        )
+        if angry == 0 {
+            return None;
+        }
+        // Whoever cares for power, and little for others, would sooner frighten them (Amendment A-91).
+        let menace = roused * s.dial(MOTIVE, MOTIVE_POWER) / ORDINARY
+            * (2 * ORDINARY - s.dial(MOTIVE, MOTIVE_COMPASSION))
+            / ORDINARY;
+        let threat = menace >= r.threaten_above && !Self::lately(s, TALE_THREATENED, to);
+        let insult = roused >= r.insult_above && !Self::lately(s, TALE_INSULTED, to);
+        (threat || insult).then_some(Saying {
+            worth: self.rules.tale_points + roused.max(0) / 20,
+            to,
+            kind: if threat { SAY_THREATEN } else { SAY_INSULT },
+            of: None,
+            laid_on: None,
+        })
     }
 
     /// A word to `to` for someone else, if `s` is fond of both and has a tale of `to` having been
@@ -460,7 +468,7 @@ impl Speech {
                 let kind = s.view.read(FactKey::new(t, TALE_KIND))?.value.as_int()?;
                 let (by, whom) = (s.of_tale(t, TALE_BY)?, s.of_tale(t, TALE_TO)?);
                 let other = match kind {
-                    TALE_REPROACHED | TALE_INSULTED if by == to => whom,
+                    TALE_REPROACHED | TALE_INSULTED | TALE_THREATENED if by == to => whom,
                     _ if WRONGS.contains(&kind) && whom == to => by,
                     _ => return None,
                 };
@@ -682,7 +690,7 @@ impl PerEntity for Speech {
                 }
                 (SAY_BRING, Some(what)) => FactKey::pair(me, BELIEF_PLACE_OF, what),
                 (SAY_STRIKE, Some(whom)) => FactKey::pair(me, FELT_ANGER, whom),
-                (SAY_INSULT, _) => FactKey::pair(me, FELT_ANGER, saying.to),
+                (SAY_INSULT | SAY_THREATEN, _) => FactKey::pair(me, FELT_ANGER, saying.to),
                 (SAY_PLEAD, _) => FactKey::pair(me, AFFECTION, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),

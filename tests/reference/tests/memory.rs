@@ -153,11 +153,16 @@ fn a_city_left_to_itself_does_not_grow_without_end() {
     let mut city = City::from(with_tick_seconds(600));
     let day = 144;
     // What people come to know of a world that lasts, and have told each other of it, is not counted:
-    // that goes on growing until they know it all, for some hundred days (Amendment A-86).
+    // that goes on growing until they know it all, for some hundred days (Amendment A-86). Nor are the
+    // tales themselves: those that concern someone last a season.
     let counted = |city: &City| {
         let store = city.store();
         let knowledge = information::schema::OWNED.iter();
-        let knowledge = knowledge.filter(|f| f.name().starts_with("info.belief."));
+        let knowledge = knowledge.filter(|f| {
+            ["info.belief.", "info.tale."]
+                .iter()
+                .any(|s| f.name().starts_with(s))
+        });
         let known = knowledge.chain([&HEARD, &TOLD]).map(|fact| {
             let minds = store.entities_with(*fact).into_iter();
             minds

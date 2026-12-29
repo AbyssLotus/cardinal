@@ -1,13 +1,14 @@
 //! Grounds for quarrel that are no blow and no theft: a word not kept (Amendment A-77), wrongs that add
 //! up (A-78), a love won by another (A-79), and a place another has (A-80). And what comes of them:
 //! insults (A-82), good words (A-83), feuds (A-84), heads cast down (A-85), and fear (A-87). And whose
-//! side one is on (A-88), what the dead leave (A-89), and what one's neighbours have (A-90).
+//! side one is on (A-88), what the dead leave (A-89), what one's neighbours have (A-90), and
+//! threats (A-91).
 
 use information::schema::{AFFECTION, PROMISED, TALE, TALE_BY, TALE_KIND, TALE_TO};
 use information::tales::{
-    FORSOOK, GAVE, INHERITED, INSULTED, OUTDONE, PLEADED, RICHER, STRUCK, TOOK, WON,
+    FORSOOK, GAVE, INHERITED, INSULTED, OUTDONE, PLEADED, RICHER, STRUCK, THREATENED, TOOK, WON,
 };
-use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP};
+use information::talk::{AGREE, BRING, INSULT, PLEAD, SORRY, STOP, THREATEN};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
@@ -465,4 +466,78 @@ fn the_grasping_begrudge_a_neighbour_who_has_so_much_more() {
     assert_eq!(minds_it(90, 5_000), 1);
     assert_eq!(minds_it(90, 20), 0, "not so much more");
     assert_eq!(minds_it(50, 5_000), 0, "it does not matter to him so");
+}
+
+#[test]
+fn whoever_likes_power_and_feels_for_nobody_threatens_instead() {
+    let who = [ALICE, BOB, ERIN];
+    let says = |compassion: i64| {
+        let dials = [
+            (MOTIVE_POWER, 90),
+            (MOTIVE_HONOR, 20),
+            (MOTIVE_COMPASSION, compassion),
+        ];
+        let city = after_a_blow(&who, BOB, &dials, &[]);
+        [THREATENED, INSULTED].map(|kind| tales(&city, ALICE, kind, BOB, ALICE))
+    };
+    assert_eq!(says(10)[0], 1, "once");
+    assert_eq!(says(95), [0, 1]);
+}
+
+#[test]
+fn one_does_what_one_is_told_by_whom_one_is_afraid_of() {
+    // Alice, whom Erin thinks nothing of, asks her for the lamp.
+    let answer = |threat: bool| {
+        let rules = with_tick_seconds(60);
+        let mut city = together(&[ALICE, ERIN], |p| {
+            p.minds = rules
+                .minds
+                .iter()
+                .filter(|m| m.0 == ERIN)
+                .copied()
+                .collect();
+            p.speech_rules = rules.speech_rules;
+            let dials = vec![(MOTIVE_KINDNESS, 0), (MOTIVE_VENGEANCE, 0)];
+            p.motives = vec![(ERIN, dials)];
+            p.style = vec![(ERIN, vec![(STYLE_BOLDNESS, 5)])];
+            // She stays, for the test: it is what she says that matters.
+            p.safety_rules = None;
+        });
+        if threat {
+            city.say(ALICE, THREATEN, ERIN, 0).run(4);
+            assert_eq!(tales(&city, ERIN, THREATENED, ALICE, ERIN), 1);
+            assert!(feels(&city, ERIN, FEAR, ALICE) > 1_500);
+        }
+        city.release(ERIN);
+        city.say(ALICE, BRING, ERIN, LAMP).run(4);
+        city.store()
+            .read(FactKey::pair(e(ERIN), minds::schema::DUTY, e(ALICE)))
+            .and_then(|f| f.value.as_vec3())
+            .map(|[_, _, much]| much > 0)
+    };
+    assert_eq!(answer(false), Some(false), "she will not");
+    assert_eq!(answer(true), Some(true));
+}
+
+#[test]
+fn a_tale_is_forgotten_soonest_by_those_it_is_not_about_and_then_is_gone() {
+    let mut city = together(&[ALICE, BOB, ERIN], |p| {
+        let tales = p.tale_rules.as_mut().unwrap();
+        (tales.remember_days, tales.concern_days) = (1, 3);
+    });
+    city.strike(ALICE, BOB).run(6);
+    let knows = |city: &City| [BOB, ERIN].map(|who| tales(city, who, STRUCK, ALICE, BOB));
+    assert_eq!(knows(&city), [1, 1]);
+    let is = |city: &City, t, fact| city.store().read(FactKey::new(t, fact)).map(|f| f.value);
+    let kinds = city.store().entities_with(TALE_KIND).into_iter();
+    let struck = Some(Value::Int(STRUCK));
+    let blow = kinds.filter(|t| is(&city, *t, TALE_KIND) == struck).last();
+    let blow = blow.expect("it is told of");
+    city.run(36 * HOUR);
+    assert_eq!(knows(&city), [1, 0], "it did not concern her");
+    city.run(48 * HOUR);
+    assert_eq!(knows(&city), [0, 0]);
+    for fact in [TALE_KIND, TALE_BY, TALE_TO] {
+        assert_eq!(is(&city, blow, fact), None, "nothing is left of it");
+    }
 }

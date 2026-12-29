@@ -11,7 +11,7 @@
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO,
     PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY,
-    TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
+    TALE_FROM, TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -78,6 +78,8 @@ pub const PLEADED: i64 = 19;
 pub const INHERITED: i64 = 20;
 /// [`TALE_KIND`]: has many times as much as another, who would have it (Amendment A-90).
 pub const RICHER: i64 = 21;
+/// [`TALE_KIND`]: threatened another (Amendment A-91).
+pub const THREATENED: i64 = 22;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -475,7 +477,12 @@ fn sure_of(view: &dyn CommittedView, mind: EntityId, tale: EntityId) -> bool {
         .is_some_and(|[sure, _, _]| sure >= SURE)
 }
 
-const FADE_READS: &[FactType] = &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
+const FADE_READS: &[FactType] = &[
+    TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM,
+];
+const FADE_WRITES: &[FactType] = &[
+    TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM,
+];
 
 /// Tales are let go of (Amendment A-59): sooner by those they do not concern; and one that no one
 /// believes any more is gone.
@@ -500,7 +507,7 @@ impl System for Oblivion {
         FADE_READS
     }
     fn writes(&self) -> &'static [FactType] {
-        TALE_WRITES
+        FADE_WRITES
     }
     fn cadence(&self) -> Cadence {
         self.step.cadence()
@@ -542,7 +549,7 @@ impl System for Oblivion {
             if believed.contains(&tale) {
                 continue;
             }
-            for fact in [TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN] {
+            for fact in [TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN, TALE_FROM] {
                 if view.read(FactKey::new(tale, fact)).is_some() {
                     push(FactKey::new(tale, fact), Change::Retire);
                 }

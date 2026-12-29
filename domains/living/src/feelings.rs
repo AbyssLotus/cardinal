@@ -77,6 +77,8 @@ kernel::world_rules! {
         /// Having many times as much as another (Amendment A-90), to one who cares for having things as
         /// most do.
         richer,
+        /// Threatening another (Amendment A-91).
+        threatened,
     }
 }
 
@@ -104,6 +106,7 @@ impl Norms {
             PLEADED => self.pleaded,
             INHERITED => self.inherited,
             RICHER => self.richer,
+            THREATENED => self.threatened,
             _ => 0,
         }
     }
@@ -143,7 +146,7 @@ kernel::world_rules! {
 
 /// Between these are words said to someone, and sentences passed.
 const fn said(kind: i64) -> bool {
-    (kind >= REPROACHED && kind <= 14) || kind == INSULTED || kind == PLEADED
+    (kind >= REPROACHED && kind <= 14) || kind == INSULTED || kind == PLEADED || kind == THREATENED
 }
 
 kernel::world_rules! {
@@ -151,6 +154,8 @@ kernel::world_rules! {
     pub struct FearRules in "rules.fear" {
         /// How afraid one of ordinary boldness is of whoever struck them, in hundredths of a percent.
         struck,
+        /// How afraid, of whoever threatened them (Amendment A-91).
+        threatened,
         /// How afraid, of whoever one learns has killed someone.
         killed,
         /// How much of that goes, in percent, when they say they are sorry.
@@ -183,6 +188,8 @@ const WON: i64 = 16;
 const OUTDONE: i64 = 17;
 const INHERITED: i64 = 20;
 const RICHER: i64 = 21;
+/// Words said to frighten someone (Amendment A-91).
+const THREATENED: i64 = 22;
 /// Words said in anger (Amendment A-82).
 const INSULTED: i64 = 18;
 /// Someone spoke up for whoever the tale is of (Amendment A-83).
@@ -343,6 +350,7 @@ impl Feelings {
             let key = FactKey::pair(mind, FEAR, by);
             let how = match kind {
                 STRUCK if to == mind => afraid.struck,
+                THREATENED if to == mind => afraid.threatened,
                 KILLED => afraid.killed,
                 _ => 0,
             };

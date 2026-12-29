@@ -3260,7 +3260,8 @@ has them no longer, and chooses another as it does when a head dies (Amendment A
 
 **Change.** A head forgets having judged what they no longer remember being done. Asleep, a mind lets go of what it gave
 up on, and of the places it found no way to, once twice `retry_seconds` have passed. With nothing to say, one lets go
-of what one asked for, and what one answered, more than a day ago.
+of what one asked for, and what one answered, more than a day ago. When a misheard tale is forgotten, so is what it was
+misheard from.
 
 **Tests:** `tests/reference/tests/memory.rs` (what is given up on, judged, asked and answered does not pile up).
 
@@ -3324,3 +3325,23 @@ kin nor of their house, who has `richer_times` as much coin as they have, on see
 **Tests:** `quarrels.rs` (Bob, with ten coins, grasping or not, and Finn, with five thousand or twenty).
 
 **Not yet:** what someone has is taken to be known to all their town. Nobody hides their wealth, or shows it off.
+
+---
+
+## A-91 — Threats (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.quarrels]`: `threaten_above`; `[rules.fear]`: `threatened`; `[norms]`: `threatened`
+
+**Change.**
+- Whoever is angry enough to insult someone, cares for power and feels little for others, threatens them instead, once a
+  day. It angers them a little and frightens them more (Amendment A-87).
+- Whoever is asked for something counts how afraid they are of whoever asks as if they were as fond of them.
+
+**Tests:** `quarrels.rs` (Bob, with and without compassion; Erin, asked for a lamp by Alice, threatened by her or not).
+
+**Rationale.** Fear came only of blows. Now it can be used, and so there can be bullies, and people who give in to them.
+
+**Not yet:** nobody threatens someone in order to be given something: they threaten whom they are angry with. No head
+judges a threat.

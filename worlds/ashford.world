@@ -224,6 +224,7 @@ outdone = -1500                     # a place one wanted
 insulted = -800
 pleaded = 1500                      # a good word for someone one is angry with
 inherited = -1500                   # what one hoped for from the dead
+threatened = -600                   # a threat angers one a little; that it frightens is A-87's
 richer = -800                       # having so much more
 
 [rules.feelings]
@@ -242,6 +243,7 @@ kin_above = 2500
 # Whom people come to be afraid of (Amendment A-87).
 [rules.fear]
 struck = 1500
+threatened = 1200
 killed = 4000
 sorry_percent = 50
 fade_per_day = 500                  # of a blow, three days
@@ -249,6 +251,7 @@ fade_per_day = 500                  # of a blow, three days
 # When people fall out in words, and when others step in (Amendments A-82, A-83).
 [rules.quarrels]
 insult_above = 1500
+threaten_above = 3000
 plead_above = 7000                  # a close friend of both
 
 # When a town will have its head no longer (Amendment A-85).

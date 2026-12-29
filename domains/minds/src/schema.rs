@@ -355,6 +355,8 @@ pub const TALE_MENDED: i64 = 4;
 pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
+/// [`TALE_KIND`]: threatened (Amendment A-91).
+pub const TALE_THREATENED: i64 = 22;
 /// [`TALE_KIND`]: spoke up for someone (Amendment A-83).
 pub const TALE_PLEADED: i64 = 19;
 /// [`TALE_KIND`]: killed.
@@ -401,6 +403,8 @@ pub const SAY_REFUSE: i64 = 12;
 pub const SAY_AGREE: i64 = 13;
 /// [`ACT_SAY`]: insults them (Amendment A-82).
 pub const SAY_INSULT: i64 = 14;
+/// [`ACT_SAY`]: threatens them (Amendment A-91).
+pub const SAY_THREATEN: i64 = 17;
 /// [`ACT_SAY`]: speaks up for someone they are angry with (Amendment A-83).
 pub const SAY_PLEAD: i64 = 15;
 /// [`ACT_SAY`]: would, but does not know how (Amendment A-81).

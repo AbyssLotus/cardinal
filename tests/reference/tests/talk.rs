@@ -102,6 +102,7 @@ fn a_tale_misheard_falls_on_whom_one_was_ready_to_blame() {
     let mut city = by_the_lamp(&[ALICE, BOB, ERIN, DAVE], |p| {
         p.talk_rules.as_mut().unwrap().garble_percent = 100;
         p.owners.iter_mut().find(|o| o.0 == LAMP).unwrap().1 = ERIN;
+        p.tale_rules.as_mut().unwrap().remember_days = 1;
     });
     city.strike(BOB, DAVE);
     city.run(3);
@@ -123,6 +124,11 @@ fn a_tale_misheard_falls_on_whom_one_was_ready_to_blame() {
     };
     assert_eq!(read(TALE_TO), Some(Value::Entity(e(ERIN))));
     assert_eq!(read(TALE_FROM), Some(Value::Entity(tale)), "and from what");
+    // A day on Dave has forgotten it, and nothing is left of it.
+    city.run(26 * 60);
+    let store = city.store();
+    assert!(store.read(FactKey::new(other, TALE_KIND)).is_none());
+    assert!(store.read(FactKey::new(other, TALE_FROM)).is_none());
 }
 
 #[test]
