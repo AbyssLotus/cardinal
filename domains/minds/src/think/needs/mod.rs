@@ -8,6 +8,7 @@
 mod company;
 mod craving;
 mod curiosity;
+mod exile;
 mod favour;
 mod forage;
 mod hunger;
@@ -101,6 +102,7 @@ impl Think {
         self.weigh_company(w);
         self.weigh_regard(w);
         self.weigh_favours(w);
+        self.weigh_exile(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of

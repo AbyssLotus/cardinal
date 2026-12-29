@@ -11,6 +11,7 @@
 //! alone. Its first system, [`systems::Perception`], reads what Physical Reality says is in view
 //! and what a body feels of itself, and writes beliefs as facts about a pair (Amendment A-7).
 
+pub mod exile;
 pub mod forget;
 pub mod grounds;
 pub mod schema;
@@ -153,6 +154,8 @@ impl Domain for InformationDomain {
             let near = c.clock.step(c.perception_step_seconds.saturating_mul(1000));
             systems.push(Box::new(talk::Earshot::new(near, rules)));
             systems.push(Box::new(talk::Hearing::new(c.clock, rules)));
+            // And what whoever is cast out is told (Amendment A-95).
+            systems.push(Box::new(exile::Exile));
         }
         // What residents crossing into the scene know (Amendment A-24).
         if c.residents {

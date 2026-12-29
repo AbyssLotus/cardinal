@@ -241,6 +241,8 @@ pub const REASON_BIDDING: i64 = 18;
 pub const REASON_KINDNESS: i64 = 19;
 /// [`REASON`]: a post nobody holds (Amendment A-65).
 pub const REASON_POST: i64 = 20;
+/// [`REASON`]: another town, being cast out of one's own (Amendment A-95).
+pub const REASON_LEAVING: i64 = 21;
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -505,6 +507,10 @@ pub const FELT_HEADS: FactType = FactType::new("info.self.heads");
 pub const JUDGED: FactType = FactType::new("mind.judged");
 /// Information: a post one believes nobody holds, and the store it is worked for (Amendment A-65).
 pub const OPEN_POST: FactType = FactType::new("info.belief.open_post");
+/// Information: that one has been cast out of a town (Amendment A-95), of the pair (mind, town).
+pub const CAST_OUT: FactType = FactType::new("info.self.cast_out");
+/// Information: another town one could go to, of the pair (mind, town).
+pub const REFUGE: FactType = FactType::new("info.belief.refuge");
 /// Information: the town one belongs to (Amendment A-64).
 pub const FELT_TOWN: FactType = FactType::new("info.self.town");
 /// Information: how much coin one has to spend (Amendment A-64).

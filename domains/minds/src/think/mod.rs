@@ -28,7 +28,8 @@ use crate::schema::{
     FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, IN_SIGHT, LACKS,
     MOTIVE_SOCIABILITY, MOTIVE_STATUS, MOTIVE_VENGEANCE, OPEN_POST, REASON_AMENDS, REASON_BIDDING,
     REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
-    REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TOLD,
+    REASON_LEAVING, REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF,
+    TALE_TO, TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -87,6 +88,8 @@ pub struct MindRules {
     pub judging: Option<crate::judge::JudgeRules>,
     /// What a post nobody holds is worth (Amendment A-65), if any is ever taken up.
     pub posts: Option<crate::PostRules>,
+    /// What whoever is cast out does (Amendment A-95), if anything.
+    pub exile: Option<crate::ExileRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -174,6 +177,8 @@ const THINK_READS: &[FactType] = &[
     FELT_COIN,
     FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
+    crate::schema::CAST_OUT,
+    crate::schema::REFUGE,
     OPEN_POST,
     TOLD,
     ASKED,
@@ -587,6 +592,7 @@ impl Think {
             REASON_BIDDING => "bidden",
             REASON_KINDNESS => "kindness",
             REASON_POST => "a_post",
+            REASON_LEAVING => "leaving",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -659,6 +665,7 @@ impl Think {
             REASON_HUNGER | REASON_FORAGE => FactKey::new(me, FELT_HUNGER),
             REASON_COMPANY => FactKey::new(me, FELT_LONELINESS),
             REASON_POST => FactKey::pair(me, OPEN_POST, target),
+            REASON_LEAVING => FactKey::pair(me, crate::schema::REFUGE, target),
             REASON_AMENDS => FactKey::pair(me, FELT_GUILT, target),
             REASON_GRIEVANCE | REASON_REVENGE => FactKey::pair(me, FELT_ANGER, target),
             REASON_ERRAND | REASON_FOLLOW => FactKey::pair(me, DUTY, target),

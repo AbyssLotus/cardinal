@@ -343,6 +343,13 @@ banish_above = 100
 [rules.judgement]
 banish_days = 60
 
+# Where whoever is cast out goes, and when a stranger comes to belong (Amendment A-95).
+[rules.exile]
+leave_points = 900                  # more than work or company; less than hunger that presses
+[rules.strangers]
+stay_days = 7
+anger_below = 1500
+
 # What a post nobody holds is worth (Amendment A-65).
 [rules.posts]
 post_points = 60

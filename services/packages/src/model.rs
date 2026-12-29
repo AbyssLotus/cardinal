@@ -46,6 +46,10 @@ pub struct WorldPackage {
     pub quarrel_rules: Option<minds::QuarrelRules>,
     /// When a town will have its head no longer (Amendment A-85), if ever.
     pub head_rules: Option<society::posts::HeadRules>,
+    /// When a stranger comes to belong to a town (Amendment A-95), if by staying.
+    pub stranger_rules: Option<society::strangers::StrangerRules>,
+    /// What whoever is cast out of a town does (Amendment A-95), if anything.
+    pub exile_rules: Option<minds::ExileRules>,
     /// What is owed between people, and what is done about it (Amendment A-62).
     pub regard_rules: Option<minds::RegardRules>,
     /// What people ask of each other, and will do for each other (Amendment A-63).

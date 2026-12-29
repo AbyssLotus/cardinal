@@ -119,6 +119,14 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What whoever is cast out of a town does (Amendment A-95). Without these, they stay.
+    pub struct ExileRules in "rules.exile" {
+        /// What it is worth to get away to another.
+        leave_points,
+    }
+}
+
+kernel::world_rules! {
     /// What minds make of being asked things (Amendment A-63). Without these, no one asks, and no one
     /// does what they are asked.
     pub struct BiddingRules in "rules.bidding" {
@@ -252,6 +260,7 @@ mod tests {
                     again_percent: 25,
                     banish_above: 100,
                 }),
+                exile: Some(ExileRules { leave_points: 900 }),
                 posts: Some(PostRules {
                     post_points: 60,
                     poor_below: 50,

@@ -1,0 +1,196 @@
+//! Being cast out (Amendment A-95): whoever is, knows it, and is told the way to the next town, and
+//! what there is there, by someone who knows.
+//!
+//! Before, a sentence of banishment took someone's household, post and town from them, and they went
+//! on walking its streets, there being nowhere else they had ever heard of.
+
+use crate::schema::*;
+use crate::tales::{entity, int};
+use crate::talk::Hearing;
+use kernel::fact::{Cause, FactKey, FactType, SystemId};
+use kernel::hierarchy::ancestry;
+use kernel::identity::EntityId;
+use kernel::proposal::{Change, Proposal};
+use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::value::Value;
+use std::collections::BTreeSet;
+
+/// [`SOC_SENTENCE`]: cast out of the town — Society's.
+const BANISHED: i64 = 2;
+/// How many places deep in a town a thing may be.
+const DEEP: usize = 6;
+
+/// What is told of the way.
+const OF_THE_WAY: &[FactType] = &[PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED];
+/// What is told of what is there.
+const OF_THE_PLACE: &[FactType] = &[
+    PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED, OWNER, FIXTURE, YIELDS, STOCK, HELD, WARMTH_OF,
+];
+
+const READS: &[FactType] = &[
+    SOC_SENTENCE,
+    SOC_HEAD,
+    LIVING_HEALTH,
+    PHYS_MOBILE,
+    PHYS_CONTAINED_IN,
+    CAST_OUT,
+    REFUGE,
+    PLACE_OF,
+    LEADS_TO,
+    LIES_AT,
+    OPEN,
+    WALLED,
+    OWNER,
+    FIXTURE,
+    YIELDS,
+    STOCK,
+    HELD,
+    WARMTH_OF,
+    NUTRITION,
+];
+const WRITES: &[FactType] = &[
+    CAST_OUT, REFUGE, PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED, OWNER, FIXTURE, YIELDS, STOCK,
+    HELD, WARMTH_OF, NUTRITION,
+];
+
+/// Whoever is cast out knows it, and where else to go.
+pub struct Exile;
+
+impl Exile {
+    /// Whether `mind` believes `thing` is somewhere in `town`.
+    fn within(view: &dyn CommittedView, mind: EntityId, thing: EntityId, town: EntityId) -> bool {
+        let up = |at: &EntityId| entity(view, FactKey::pair(mind, PLACE_OF, *at));
+        std::iter::successors(up(&thing), up)
+            .take(DEEP)
+            .any(|at| at == town)
+    }
+
+    /// Whether `mind` is alive.
+    fn lives(view: &dyn CommittedView, mind: EntityId) -> bool {
+        int(view, FactKey::new(mind, LIVING_HEALTH)).is_some_and(|h| h > 0)
+    }
+
+    /// Of those living, someone who knows where `place` is.
+    fn knower(view: &dyn CommittedView, place: EntityId) -> Option<EntityId> {
+        let mut minds = view.entities_with(PLACE_OF).into_iter();
+        minds.find(|m| {
+            view.read(FactKey::pair(*m, PLACE_OF, place)).is_some() && Self::lives(view, *m)
+        })
+    }
+
+    /// Of those living, someone who knows a way from `from` to `to`, and that way.
+    fn guide(
+        view: &dyn CommittedView,
+        from: EntityId,
+        to: EntityId,
+    ) -> Option<(EntityId, Vec<EntityId>)> {
+        let minds = view.entities_with(PLACE_OF).into_iter();
+        minds
+            .filter(|m| view.read(FactKey::pair(*m, PLACE_OF, to)).is_some())
+            .filter(|m| Self::lives(view, *m))
+            .map(|m| (m, Hearing::way(view, m, from, to)))
+            .find(|(_, way)| !way.is_empty())
+    }
+}
+
+impl System for Exile {
+    fn id(&self) -> SystemId {
+        // Before perception, so that what is seen stands over what is told (as with hearing).
+        SystemId::new("information.exile")
+    }
+    fn reads(&self) -> &'static [FactType] {
+        READS
+    }
+    fn writes(&self) -> &'static [FactType] {
+        WRITES
+    }
+    fn cadence(&self) -> Cadence {
+        Cadence::EveryTick
+    }
+    fn evaluate(&self, view: &dyn CommittedView, ctx: &TickContext) -> Vec<Proposal> {
+        let basis = ctx.basis_tick();
+        let towns = match basis {
+            0 => None,
+            b => view.changed_since(SOC_SENTENCE, b - 1),
+        };
+        let mut out = Vec::new();
+        let mut push = |key: FactKey, change: Change, why: &'static str, from: FactKey| {
+            let cause = Cause::new(why);
+            out.push(Proposal::new(self.id(), key, basis, change, cause).because(from));
+        };
+        for town in towns.unwrap_or_else(|| view.entities_with(SOC_SENTENCE)) {
+            for (who, f) in view.read_about(town, SOC_SENTENCE) {
+                let sentence = FactKey::pair(town, SOC_SENTENCE, who);
+                let out_now = matches!(f.value.as_vec3(), Some([BANISHED, _, _]));
+                let knows = FactKey::pair(who, CAST_OUT, town);
+                match (out_now, view.read(knows).is_some()) {
+                    (true, false) => {}
+                    (false, true) => {
+                        push(knows, Change::Tombstone, "let_back", sentence);
+                        for (other, _) in view.read_about(who, REFUGE) {
+                            let there = FactKey::pair(who, REFUGE, other);
+                            push(there, Change::Tombstone, "let_back", sentence);
+                        }
+                        continue;
+                    }
+                    _ => continue,
+                }
+                push(knows, Change::Set(Value::Bool(true)), "cast_out", sentence);
+                let mut said: BTreeSet<FactKey> = BTreeSet::new();
+                for other in view.entities_with(SOC_HEAD) {
+                    if other == town {
+                        continue;
+                    }
+                    let Some((guide, way)) = Self::guide(view, town, other) else {
+                        continue; // nobody has ever been there
+                    };
+                    let refuge = FactKey::pair(who, REFUGE, other);
+                    push(refuge, Change::Set(Value::Entity(guide)), "told", sentence);
+                    // Where in the town one stands, as whoever knows it says; the way on from
+                    // there; what is there; and what of that is food.
+                    let mut told: BTreeSet<(FactType, EntityId, EntityId)> = BTreeSet::new();
+                    let around = ancestry(view, who, PHYS_CONTAINED_IN).into_iter().skip(1);
+                    for at in around.take_while(|at| *at != town) {
+                        if let Some(one) = Self::knower(view, at) {
+                            told.extend(OF_THE_WAY.iter().map(|f| (*f, at, one)));
+                        }
+                    }
+                    for by in way.into_iter().chain([other]) {
+                        told.extend(OF_THE_WAY.iter().map(|f| (*f, by, guide)));
+                    }
+                    for (thing, _) in view.read_about(guide, PLACE_OF) {
+                        let moves = view.read(FactKey::new(thing, PHYS_MOBILE)).is_some();
+                        if moves || !Self::within(view, guide, thing, other) {
+                            continue;
+                        }
+                        told.extend(OF_THE_PLACE.iter().map(|f| (*f, thing, guide)));
+                        for f in view.read_all(FactKey::pair(guide, HELD, thing)) {
+                            if let Some([good, _, _]) = f.value.as_vec3() {
+                                told.insert((NUTRITION, EntityId::from_raw(good as u64), guide));
+                            }
+                        }
+                        if let Some(good) = entity(view, FactKey::pair(guide, YIELDS, thing)) {
+                            told.insert((NUTRITION, good, guide));
+                        }
+                    }
+                    for (fact, about, by) in told {
+                        let mine = FactKey::pair(who, fact, about);
+                        let again = !said.insert(mine);
+                        if again || about == who || view.read(mine).is_some() {
+                            continue; // one knows better oneself
+                        }
+                        let theirs = FactKey::pair(by, fact, about);
+                        for f in view.read_all(theirs) {
+                            let change = match fact == HELD {
+                                true => Change::Add(f.value),
+                                false => Change::Set(f.value),
+                            };
+                            push(mine, change, "told", theirs);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+}

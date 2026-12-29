@@ -116,6 +116,8 @@ A law is a fact about what an institution *declares*, not about what happens. Wh
 
 *Amendment A-67.* The first law is what the head of a town makes of a wrong: a fine, or being cast out for a season. What counts as a wrong, and what each comes to, the world declares.
 
+*Amendment A-95.* Whoever is cast out is told the way to another town, and goes there. A person who belongs nowhere and has lived in a town for a week is of it, if it has not cast them out and its head has nothing much against them.
+
 ## Jurisdiction
 
 The claimed scope of authority. Jurisdictions overlap, and their overlaps are real: the crown claims the road, the guild claims the trade on it, the temple claims the pilgrims traveling it. Contested jurisdiction is a standing fact other domains can consume — and a war waiting for a spark.

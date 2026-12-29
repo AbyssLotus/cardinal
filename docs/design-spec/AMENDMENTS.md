@@ -3404,3 +3404,26 @@ A-83) goes by when the deed was done, not by when they last heard of it.
 
 **Rationale.** Told again of an old quarrel, people stepped in again, and that was one more tale to tell. In one world of
 three it never stopped growing, until a day took ten times as long to work out.
+
+---
+
+## A-95 — Exile (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Institutions*, as built)
+- Vol. V Ch. 9 §9.3 (*What comes of a quarrel*)
+- `worlds/ashford.world`: `[rules.exile]`, `[rules.strangers]`
+
+**Change.**
+- **Whoever is cast out knows it** (`info.self.cast_out`), and is told of every other town that anyone alive knows a
+  way to (`info.belief.refuge`): the way, what is there, and what of that is food. They are told what someone
+  believes, which may be out of date, and what they know themself they know better.
+- **They go to the nearest of them**, and have no more business in the old town. Work, habit, company and longing no
+  longer take them there; hunger, danger and revenge still may. With nowhere else to go, they stay about the old one.
+- **A stranger who stays comes to belong.** A person of no town who has lived in one for `stay_days` is of it, unless
+  it has cast them out, or its head is angrier with them than `anger_below`. Before, only a post did that (A-68).
+
+**Tests:** `exile.rs`.
+
+**Rationale.** Someone cast out lost their household, post and town, and went on walking its streets. Now they are a
+stranger somewhere else, with a past.

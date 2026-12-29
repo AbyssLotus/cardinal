@@ -180,6 +180,14 @@ pub const LINES: &[Line] = &[
         "{s} went to have it out with {v}",
     )),
     line(Great, GOAL, "vengeful", "{s} went after {v}"),
+    // Cast out, and coming to belong (Amendment A-95).
+    once(line(Great, GOAL, "leaving", "{s} left for {v}")),
+    line(
+        Great,
+        "society.member_of",
+        "settled",
+        "{s} came to be one of {v}",
+    ),
     line(
         Everyday,
         "mind.asked_for",

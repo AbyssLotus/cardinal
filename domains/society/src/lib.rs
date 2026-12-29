@@ -141,6 +141,8 @@ pub mod schema {
     pub const HOUSEHOLD: FactType = FactType::new("society.household");
     /// The town a person or household belongs to (Amendment A-64).
     pub const MEMBER: FactType = FactType::new("society.member_of");
+    /// The town a person who belongs nowhere is staying in (Amendment A-95); by its tick, since when.
+    pub const STAYING: FactType = FactType::new("society.staying");
     /// Who heads a town (Amendment A-64).
     pub const HEAD: FactType = FactType::new("society.head");
 
@@ -165,6 +167,7 @@ pub mod schema {
         BOND,
         HOUSEHOLD,
         MEMBER,
+        STAYING,
         HEAD,
         JOB_OPEN,
         JOB_LAST,
@@ -219,6 +222,7 @@ pub mod judgement;
 pub mod posts;
 pub mod residents;
 pub mod seam;
+pub mod strangers;
 
 /// Hermetic transformations owned by the Society domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
@@ -363,6 +367,8 @@ pub struct SocietyConfig {
     pub judgement: Option<judgement::JudgementRules>,
     /// When a town will have its head no longer (Amendment A-85), if ever.
     pub heads: Option<posts::HeadRules>,
+    /// When a stranger comes to belong to a town (Amendment A-95), if by staying.
+    pub strangers: Option<strangers::StrangerRules>,
 }
 
 /// The Society domain, plugged into the kernel as the owner of bonds between persons.
@@ -395,6 +401,9 @@ impl Domain for SocietyDomain {
         ))];
         let hourly = c.clock.step(3_600_000);
         systems.push(Box::new(posts::Posts::new(c.clock, hourly, c.heads)));
+        if let Some(rules) = c.strangers {
+            systems.push(Box::new(strangers::Strangers::new(c.clock, hourly, rules)));
+        }
         if let Some(rules) = c.judgement {
             systems.push(Box::new(judgement::Judgement::new(c.clock, rules)));
         }

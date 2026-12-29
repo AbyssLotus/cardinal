@@ -329,7 +329,7 @@ impl Hearing {
     }
 
     /// The openings, and the open places, on the way from `from` to `to` as `mind` believes it.
-    fn way(
+    pub(crate) fn way(
         view: &dyn CommittedView,
         mind: EntityId,
         from: EntityId,

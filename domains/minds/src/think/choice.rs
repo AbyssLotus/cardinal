@@ -173,5 +173,6 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_FOLLOW
             | REASON_KINDNESS
             | REASON_POST
+            | REASON_LEAVING
     )
 }

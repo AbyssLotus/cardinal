@@ -271,6 +271,11 @@ pub const ECON_RECIPE_NEEDS: FactType = FactType::new("economy.recipe.needs");
 pub const ECON_RECIPE_MAKES: FactType = FactType::new("economy.recipe.makes");
 /// Where a recipe is made — **Economy's** (Amendment A-17).
 pub const ECON_RECIPE_AT: FactType = FactType::new("economy.recipe.at");
+/// That one has been cast out of a town (Amendment A-95): a fact about the pair (mind, town).
+pub const CAST_OUT: FactType = FactType::new("info.self.cast_out");
+/// Another town one could go to, being cast out: a fact about the pair (mind, town), whoever told one
+/// the way.
+pub const REFUGE: FactType = FactType::new("info.belief.refuge");
 /// Who heads a town — **Society's** (Amendment A-64).
 pub const SOC_HEAD: FactType = FactType::new("society.head");
 /// A person's town — **Society's** (Amendment A-64).
@@ -292,6 +297,8 @@ pub const MIND_MOTIVE: FactType = FactType::new("mind.motive");
 
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
+    CAST_OUT,
+    REFUGE,
     PROMISED,
     IN_EARSHOT,
     HEARD,
