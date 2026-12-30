@@ -230,5 +230,6 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_MENACE
             | REASON_MOURN
             | REASON_COMFORT
+            | crate::schema::REASON_NURSE
     )
 }

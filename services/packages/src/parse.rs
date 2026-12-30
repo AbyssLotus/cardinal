@@ -90,6 +90,9 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    minds::NursingRules::SECTION,
+    living::vigour::InjuryRules::SECTION,
+    living::illness::SicknessRules::SECTION,
     minds::AmbitionRules::SECTION,
     minds::CharacterRules::SECTION,
     living::feelings::HeartbreakRules::SECTION,
@@ -1695,6 +1698,15 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let ambition_rules = table(minds::AmbitionRules::SECTION)
         .map(minds::AmbitionRules::from_table)
         .transpose()?;
+    let sickness_rules = table(living::illness::SicknessRules::SECTION)
+        .map(living::illness::SicknessRules::from_table)
+        .transpose()?;
+    let injury_rules = table(living::vigour::InjuryRules::SECTION)
+        .map(living::vigour::InjuryRules::from_table)
+        .transpose()?;
+    let nursing_rules = table(minds::NursingRules::SECTION)
+        .map(minds::NursingRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1766,6 +1778,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        nursing_rules,
+        injury_rules,
+        sickness_rules,
         ambition_rules,
         character_rules,
         heartbreak_rules,

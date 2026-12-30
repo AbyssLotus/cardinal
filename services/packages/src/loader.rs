@@ -231,6 +231,8 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         betrayal: package.betrayal_rules,
         heartbreak: package.heartbreak_rules,
         blows: package.blow_rules,
+        sickness: package.sickness_rules,
+        injury: package.injury_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
             wet: rules.wet_chill_percent,
@@ -343,6 +345,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             spirits: package.spirit_rules,
             mourning: package.mourning_rules,
             comfort: package.comfort_rules,
+            nursing: package.nursing_rules,
             pride: package.pride_rules,
             courting: package.courting_rules,
             character: package.character_rules,

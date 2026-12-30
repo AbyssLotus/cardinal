@@ -98,6 +98,8 @@ pub struct MindRules {
     pub mourning: Option<crate::MourningRules>,
     /// Who comforts whom (Amendment A-103), if anyone.
     pub comfort: Option<crate::ComfortRules>,
+    /// What is done about illness (Amendment A-115), if anything.
+    pub nursing: Option<crate::NursingRules>,
     /// How what they live through changes people (Amendment A-112), if it does.
     pub character: Option<crate::CharacterRules>,
     /// What people want of their lives (Amendment A-113), if anything.
@@ -196,6 +198,9 @@ const THINK_READS: &[FactType] = &[
     crate::schema::YEARNING,
     crate::schema::LEAVING,
     crate::schema::SEEMS,
+    crate::schema::SEEMS_ILL,
+    crate::schema::FELT_SICKNESS,
+    crate::schema::NURSED,
     crate::schema::MOURNED,
     TALE,
     TALE_KIND,
@@ -296,6 +301,8 @@ const THINK_WRITES: &[FactType] = &[
     crate::schema::ACT_PAY_MUCH,
     ACT_TAKE_POST,
     DUTY,
+    crate::schema::NURSED,
+    crate::schema::ACT_TEND,
     crate::schema::MOURNED,
     LACKS,
     ACT_MAKE,
@@ -423,6 +430,10 @@ impl Think {
         // and about them, it carries on a little past the line (Amendment A-20). In the sleeping
         // hours, at all tired is tired enough to lie down (Amendment A-18).
         let fatigue = mind.own_level(FELT_FATIGUE, self.clock, tick).unwrap_or(0);
+        // Whoever is ill feels as if they were tired, and takes to their bed (Amendment A-115).
+        let ill = mind.own_int(crate::schema::FELT_SICKNESS).unwrap_or(0);
+        let ill = ill * self.rules.nursing.map_or(0, |r| r.bed_percent) / 100;
+        let fatigue = fatigue.max(ill.min(10_000));
         let about_them = matches!(mind.own_int(REASON), Some(REASON_ROUTINE | REASON_WORK));
         let line = if about_them {
             self.rules.tired_above + self.rules.tired_margin
@@ -634,6 +645,7 @@ impl Think {
             REASON_MENACE => "menacing",
             REASON_MOURN => "mourning",
             REASON_COMFORT => "comforting",
+            crate::schema::REASON_NURSE => "nursing",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -685,6 +697,7 @@ impl Think {
                 | REASON_AMENDS
                 | REASON_MOURN
                 | REASON_COMFORT
+                | crate::schema::REASON_NURSE
         ) {
             acts.done_backing_off(why);
             acts.clear(STEP, why);
@@ -728,6 +741,7 @@ impl Think {
             REASON_KINDNESS | REASON_MENACE => FactKey::pair(me, HEARD, target),
             REASON_MOURN => FactKey::pair(me, crate::schema::FELT_GRIEF, target),
             REASON_COMFORT => FactKey::pair(me, crate::schema::SEEMS, target),
+            crate::schema::REASON_NURSE => FactKey::pair(me, crate::schema::SEEMS_ILL, target),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -814,6 +828,12 @@ impl Think {
             Some(REASON_REVENGE | REASON_BIDDING | REASON_MENACE)
         ) {
             self.strike(mind, acts, here, goal, tick, speed);
+        } else if mind.own_int(REASON) == Some(crate::schema::REASON_NURSE) {
+            if !Self::not_here(mind, acts, here, goal, tick)
+                && self.beside(mind, acts, here, goal, tick, speed)
+            {
+                Self::nurse(mind, acts, goal);
+            }
         } else if mind.own_int(REASON) == Some(REASON_MOURN) {
             if !Self::not_here(mind, acts, here, goal, tick)
                 && self.beside(mind, acts, here, goal, tick, speed)

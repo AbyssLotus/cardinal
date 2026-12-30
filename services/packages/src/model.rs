@@ -70,6 +70,12 @@ pub struct WorldPackage {
     pub character_rules: Option<minds::CharacterRules>,
     /// What people want of their lives (Amendments A-113, A-114), if anything.
     pub ambition_rules: Option<minds::AmbitionRules>,
+    /// The illness that goes about (Amendment A-115), if one does.
+    pub sickness_rules: Option<living::illness::SicknessRules>,
+    /// What grave wounds leave behind (Amendment A-116), if anything.
+    pub injury_rules: Option<living::vigour::InjuryRules>,
+    /// What is done about illness (Amendment A-115), if anything.
+    pub nursing_rules: Option<minds::NursingRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

@@ -238,6 +238,7 @@ courted = 600                       # told one is loved
 married = 3000                      # (A-110)
 left = -3000                        # (A-111)
 unfaithful = -6000
+tended = 2500                       # looking after someone who is ill (A-115)
 comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
@@ -346,6 +347,37 @@ leave_below = 3000
 spurned_percent = 40
 left_percent = 80
 unfaithful_percent = 60
+
+# The illness that goes about (Amendment A-115): in hundredths of a percent.
+[rules.sickness]
+arises_per_million_day = 1000       # of a hundred people, one falls ill of themselves every ten days
+catch_per_hour = 60                 # by the worst of cases; in a day's company, one in eight
+mildest = 2000
+worst = 9500
+worsen_per_day = 2500
+ease_per_day = 1500
+rest_percent = 40
+care_percent = 60
+care_spares_per_day = 1000
+care_hours = 12
+harms_above = 6000
+harm_per_hour = 250
+immune_days = 120
+weakens_percent = 60
+
+# What grave wounds leave behind (Amendment A-116).
+[rules.injury]
+grave_below = 4000
+lasting_percent = 30
+most = 5000
+
+# What is done about illness.
+[rules.nursing]
+ill_above = 2000
+fond_above = 4000
+go_points = 900
+again_hours = 6
+bed_percent = 150                   # as tired as can be, when two thirds as ill
 
 # How what people live through changes them, for good (Amendment A-112), in points of a dial.
 [rules.character]

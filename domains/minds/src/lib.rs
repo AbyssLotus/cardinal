@@ -11,6 +11,7 @@
 
 pub mod ambition;
 pub mod character;
+pub mod gait;
 pub mod judge;
 pub mod schema;
 pub mod seam;
@@ -250,6 +251,22 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What is done about illness (Amendment A-115). Without these, nothing.
+    pub struct NursingRules in "rules.nursing" {
+        /// How ill someone must seem, to be looked after.
+        ill_above,
+        /// How fond of them one must be.
+        fond_above,
+        /// What it is worth to go to them, were they as ill, and one as fond of them, as can be.
+        go_points,
+        /// How many hours until one looks in on them again.
+        again_hours,
+        /// How tired being ill makes one feel, in percent of how ill one is.
+        bed_percent,
+    }
+}
+
+kernel::world_rules! {
     /// How what people live through changes them (Amendment A-112), in points of a dial. Without these,
     /// they are always as they were.
     pub struct CharacterRules in "rules.character" {
@@ -427,6 +444,8 @@ impl Domain for MindsDomain {
                 hungry,
             )));
         }
+        // Each goes at the pace they can (Amendment A-116).
+        systems.push(Box::new(gait::Gait));
         // What becomes of people by what they live through, and what they want (Amendments A-112,
         // A-113).
         if let Some(rules) = c.rules.character {
@@ -535,6 +554,13 @@ mod tests {
                     fond_above: 4_000,
                     go_points: 300,
                     say_points: 400,
+                }),
+                nursing: Some(NursingRules {
+                    ill_above: 2_000,
+                    fond_above: 4_000,
+                    go_points: 900,
+                    again_hours: 6,
+                    bed_percent: 150,
                 }),
                 character: Some(CharacterRules {
                     cowed: 3,
@@ -714,6 +740,7 @@ mod tests {
             "society.act.take_post",
             "society.act.judge",
             "society.act.leave_town",
+            "living.act.tend",
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",

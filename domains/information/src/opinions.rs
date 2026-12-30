@@ -9,7 +9,7 @@
 use crate::schema::*;
 use crate::tales::{
     entity, int, BETRAYED, BROKE, BURNED, CLEARED, COMFORTED, EXTORTED, FORSOOK, GAVE, KEPT,
-    KILLED, LIED, MENDED, STRUCK, TOOK, UNFAITHFUL,
+    KILLED, LIED, MENDED, STRUCK, TENDED, TOOK, UNFAITHFUL,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -115,7 +115,7 @@ impl Opinions {
             KILLED => [wrong(COMPASSION, r.killing), 0],
             LIED => [wrong(HONOR, r.falsehood), -r.lied],
             FORSOOK | BETRAYED | UNFAITHFUL => [wrong(HONOR, r.falsehood), own(-r.broken)],
-            GAVE | MENDED | COMFORTED => [minds(KINDNESS, r.kindness), 0],
+            GAVE | MENDED | COMFORTED | TENDED => [minds(KINDNESS, r.kindness), 0],
             KEPT => [minds(HONOR, r.kept), own(r.kept)],
             // It was not so, after all: what one thought worse of them for is half undone.
             CLEARED => {

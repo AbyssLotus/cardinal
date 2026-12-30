@@ -360,6 +360,10 @@ pub struct HarmRules {
     pub smoke_harm_per_hour: i64,
     /// Health a blow costs, as a percentage of how hard it lands (Amendment A-59).
     pub blow_harm_percent: i64,
+    /// What illness does (Amendment A-115), if there is any.
+    pub sickness: Option<crate::illness::SicknessRules>,
+    /// What grave wounds leave behind (Amendment A-116), if anything.
+    pub injury: Option<crate::vigour::InjuryRules>,
 }
 
 const HEALTH_READS: &[FactType] = &[
@@ -373,6 +377,8 @@ const HEALTH_READS: &[FactType] = &[
     HUNGER,
     BODY_HEAT,
     HEALTH,
+    crate::schema::SICKNESS,
+    crate::schema::INJURY,
     FALL_HEIGHT,
     FALL_JUDGED,
     NEED,
@@ -382,6 +388,7 @@ const HEALTH_READS: &[FactType] = &[
 // At death the organism stops: its senses go, and its body no longer walks where it was going.
 const HEALTH_WRITES: &[FactType] = &[
     HEALTH,
+    crate::schema::INJURY,
     FALL_JUDGED,
     crate::schema::IMPACT_JUDGED,
     crate::schema::BLOW_JUDGED,
@@ -543,19 +550,27 @@ impl System for Health {
                 self.step.dt_ms,
                 &mut rng,
             );
+            // Ill, past the line where it does harm (Amendment A-115).
+            let ill = int(view, FactKey::new(organism, crate::schema::SICKNESS)).unwrap_or(0);
+            let fever = r.sickness.map_or(0, |s| {
+                let past = (ill - s.harms_above).max(0);
+                let hourly = s.harm_per_hour * past / (FULL - s.harms_above).max(1);
+                over(hourly, self.step.dt_ms, &mut rng)
+            });
             let heal = if cold == 0
                 && fall == 0
                 && blows == 0
                 && aching == 0
                 && starving == 0
                 && burns == 0
+                && fever == 0
             {
                 over(r.heal_per_hour, self.step.dt_ms, &mut rng)
             } else {
                 0
             };
-            let next =
-                (health - cold - fall - blows - aching - starving - burns + heal).clamp(0, FULL);
+            let next = (health - cold - fall - blows - aching - starving - burns - fever + heal)
+                .clamp(0, FULL);
             if next == health {
                 continue;
             }
@@ -565,13 +580,16 @@ impl System for Health {
                 .max(cold)
                 .max(aching)
                 .max(starving)
-                .max(burns);
+                .max(burns)
+                .max(fever);
             let why = match (next, worst) {
                 (_, 0) => "healing",
                 (0, w) if w == blows => "died_of_blows",
                 (_, w) if w == blows => "blows",
                 (0, w) if w == burns => "died_of_burns",
                 (_, w) if w == burns => "burns",
+                (0, w) if w == fever => "died_of_illness",
+                (_, w) if w == fever => "ill",
                 (0, w) if w == fall => "died_of_a_fall",
                 (0, w) if w == cold => "died_of_cold",
                 (0, w) if w == starving => "died_of_hunger",
@@ -593,6 +611,8 @@ impl System for Health {
                 } else {
                     FactKey::new(place.unwrap_or(organism), crate::schema::SMOKE)
                 })
+            } else if worst == fever {
+                Some(FactKey::new(organism, crate::schema::SICKNESS))
             } else if worst == fall {
                 Some(FactKey::new(organism, struck.unwrap_or(FALL_HEIGHT)))
             } else if worst == cold {
@@ -612,6 +632,20 @@ impl System for Health {
                 )
                 .because_of(from),
             );
+            // What a grave wound takes, it does not all give back (Amendment A-116).
+            if let Some(i) = r.injury.filter(|_| next > 0 && blows + fall + burns > 0) {
+                let beyond = health.min(i.grave_below) - next;
+                let was = int(view, FactKey::new(organism, crate::schema::INJURY)).unwrap_or(0);
+                let now = (was + beyond.max(0) * i.lasting_percent / 100).min(i.most.max(was));
+                if now > was {
+                    let key = FactKey::new(organism, crate::schema::INJURY);
+                    let set = Change::Set(kernel::value::Value::Int(now));
+                    let why = Cause::new("never_came_right");
+                    out.push(
+                        Proposal::new(self.id(), key, ctx.basis_tick(), set, why).because_of(from),
+                    );
+                }
+            }
             if next == 0 {
                 for fact in [SIGHT_RANGE, TRAVEL_TO] {
                     out.push(

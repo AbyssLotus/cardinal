@@ -36,6 +36,27 @@ pub const FATIGUE: FactType = FactType::new("living.vital.fatigue");
 /// (Amendment A-16): it rises at the world's rate, and eating lowers it by the food's nutrition.
 pub const HUNGER: FactType = FactType::new("living.vital.hunger");
 
+/// How ill an organism is (Amendment A-115), in hundredths of a percent; nothing, while it is well.
+pub const SICKNESS: FactType = FactType::new("living.vital.sickness");
+/// The course its illness takes: `[as bad as it will get, whether it is getting better, 0]`.
+pub const COURSE: FactType = FactType::new("living.vital.sickness.course");
+/// Until when, in milliseconds, it cannot fall ill again.
+pub const IMMUNE: FactType = FactType::new("living.vital.immune");
+/// A decider's intent to look after someone — a fact about a pair, open to any decider.
+pub const ACT_TEND: FactType = FactType::new("living.act.tend");
+/// That someone was looked after, by whom (a fact about a pair): the tick of it.
+pub const TENDED: FactType = FactType::new("living.vital.tended");
+/// How much of its vigour old wounds have taken for good (Amendment A-116).
+pub const INJURY: FactType = FactType::new("living.vital.injury");
+/// How much of the strength and pace it was made with it has.
+pub const VIGOUR: FactType = FactType::new("living.capability.vigour");
+/// How strong it would be with all its vigour.
+pub const BUILD: FactType = FactType::new("living.capability.build");
+/// What illness, wounds and the care of them come to (Amendments A-115, A-116).
+pub const AILMENTS: &[FactType] = &[
+    SICKNESS, COURSE, IMMUNE, ACT_TEND, TENDED, INJURY, VIGOUR, BUILD,
+];
+
 /// How restless one with a craft is for want of it (Amendment A-58): a level, in hundredths of a
 /// percent, rising away from the work of one's post and falling at it.
 pub const RESTLESSNESS: FactType = FactType::new("living.vital.restlessness");

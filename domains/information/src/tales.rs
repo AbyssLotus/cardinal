@@ -9,9 +9,9 @@
 //! concerns, and when no one is left who believes it, it is gone.
 
 use crate::schema::{
-    ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, OWNER, PHYS_DID, PHYS_DID_TO,
-    PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY,
-    TALE_FROM, TALE_KIND, TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
+    ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, LIVING_SICKNESS, LIVING_TENDED,
+    OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER,
+    SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -109,6 +109,8 @@ pub const MARRIED: i64 = 33;
 pub const LEFT: i64 = 34;
 /// [`TALE_KIND`]: was unfaithful to them, with [`TALE_OF`] (Amendment A-111).
 pub const UNFAITHFUL: i64 = 35;
+/// [`TALE_KIND`]: looked after them when they were ill (Amendment A-115).
+pub const TENDED: i64 = 36;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -180,6 +182,8 @@ const WITNESS_READS: &[FactType] = &[
     SOC_MEMBER,
     SOC_SENTENCE,
     ECON_UNPAID,
+    LIVING_SICKNESS,
+    LIVING_TENDED,
     SOC_HEAD,
     SOC_HOUSEHOLD,
     PHYS_DID,
@@ -372,6 +376,35 @@ impl System for Witness {
                         accounts.entry(account).or_insert_with(new).0.push(mind);
                     }
                 }
+            }
+        }
+        // Whoever looks after someone who is ill (Amendment A-115).
+        let tended = match basis {
+            0 => Vec::new(),
+            b => view
+                .changed_since(LIVING_TENDED, b - 1)
+                .unwrap_or_else(|| view.entities_with(LIVING_TENDED)),
+        };
+        for who in tended {
+            if view.read(FactKey::new(who, LIVING_SICKNESS)).is_none() {
+                continue;
+            }
+            for (by, f) in view.read_about(who, LIVING_TENDED) {
+                if f.provenance.tick != basis {
+                    continue;
+                }
+                let account = Account {
+                    kind: TENDED,
+                    by: Some(by),
+                    to: who,
+                    of: None,
+                };
+                let mut minds = view.holding(IN_SIGHT, Value::Entity(by));
+                minds.extend([by, who]);
+                minds.sort_unstable();
+                minds.dedup();
+                let deed = FactKey::pair(who, LIVING_TENDED, by);
+                accounts.insert(account, (minds, deed, same));
             }
         }
         // What the head of a town has decided is cried through it (Amendment A-67).

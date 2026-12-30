@@ -3799,3 +3799,37 @@ enough, and with nobody they love to stay for, they leave their town, their hous
 **Tests:** `lives.rs` (Bob, in Fenwick).
 
 **Rationale.** People only ever left a town when it threw them out.
+
+---
+
+## A-115 — Illness, and the care of it (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Illness*)
+- Vol. V Ch. 9 §9.3 (*Nursing*)
+- `worlds/ashford.world`: `[rules.sickness]`, `[rules.nursing]`; `tended` in `[norms]`
+
+**Change.** People fall ill, of themselves or from each other (`living.illness`). An illness runs a course
+(`living.vital.sickness`): worse, then better, doing harm at its worst, and then one is safe from it for a while. Resting
+and being looked after (`living.act.tend`, which a player may use too) shorten it. One sees that someone is ill
+(`info.belief.seems_ill`), and whoever is fond of them goes to look after them; which is remembered (tale 36), and thanked.
+
+**Tests:** `tests/reference/tests/ill.rs` (its course, catching it, being cared for, and dying of it).
+
+**Rationale.** Nothing ever happened to a body that nobody had done to it, and nobody ever needed anyone's care.
+
+---
+
+## A-116 — Old wounds, and vigour (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Old wounds*)
+- `worlds/ashford.world`: `[rules.injury]`
+
+**Change.** A blow, a fall or a burn that leaves someone with little health takes some of their vigour for good
+(`living.vital.injury`). Vigour (`living.capability.vigour`) is what is left after old wounds and present illness. One is as
+strong, and walks as fast, as one's vigour allows (`living.vigour`, `minds.gait`).
+
+**Tests:** `ill.rs` (a grave wound).
+
+**Rationale.** Whoever had been beaten half to death was as good as new within a week.

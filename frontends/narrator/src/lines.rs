@@ -61,6 +61,7 @@ const fn mutual(line: Line) -> Line {
 use Weight::{Everyday, Great, Reason, Telling};
 
 const HEALTH: &str = "living.vital.health";
+const SICKNESS: &str = "living.vital.sickness";
 const PLACE: &str = "physical.space.contained_in";
 const GOAL: &str = "mind.goal";
 const INTEGRITY: &str = "physical.body.integrity";
@@ -105,12 +106,29 @@ pub const DEEDS: &[(i64, &str)] = &[
     (33, "{by} married {to}"),
     (34, "{by} left {to}"),
     (35, "{by} was unfaithful to {to}"),
+    (36, "{by} looked after {to} when they were ill"),
 ];
 
 /// Every sentence.
 pub const LINES: &[Line] = &[
     // Bodies.
     line(Great, HEALTH, "died_of_burns", "{s} died in the fire"),
+    line(
+        Great,
+        HEALTH,
+        "died_of_illness",
+        "{s} died of their illness",
+    ),
+    line(Reason, HEALTH, "ill", "{s} was gravely ill"),
+    line(Telling, SICKNESS, "fell_ill", "{s} fell ill"),
+    line(Telling, SICKNESS, "caught_it", "{s} fell ill too"),
+    line(Telling, SICKNESS, "well_again", "{s} was well again"),
+    line(
+        Great,
+        "living.vital.injury",
+        "never_came_right",
+        "{s} was never quite whole again",
+    ),
     line(Great, HEALTH, "died_of_blows", "{s} was beaten to death"),
     line(Reason, HEALTH, "blows", "{s} was hurt"),
     line(Reason, "physical.body.blow", "", "{s} was struck"),
@@ -214,6 +232,12 @@ pub const LINES: &[Line] = &[
         GOAL,
         "comforting",
         "{s} went to {v}, who was low, with a kind word",
+    )),
+    once(line(
+        Telling,
+        GOAL,
+        "nursing",
+        "{s} went to look after {v}, who was ill",
     )),
     once(line(
         Telling,

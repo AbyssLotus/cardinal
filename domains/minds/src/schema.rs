@@ -177,6 +177,8 @@ pub const OWNED: &[FactType] = &[
     LEAVING,
     NATURE,
     MOURNED,
+    NURSED,
+    PACE,
     SWORN,
     JUDGED,
     ASKED,
@@ -260,6 +262,8 @@ pub const REASON_MENACE: i64 = 22;
 pub const REASON_MOURN: i64 = 23;
 /// [`REASON`]: a kind word for a friend who is low (Amendment A-103).
 pub const REASON_COMFORT: i64 = 24;
+/// [`REASON`]: to look after someone who is ill (Amendment A-115).
+pub const REASON_NURSE: i64 = 25;
 /// When one last sat with someone dead (Amendment A-102), a tick: of the pair (mind, them).
 pub const MOURNED: FactType = FactType::new("mind.mourned");
 /// Information: how proud one is.
@@ -268,6 +272,18 @@ pub const FELT_PRIDE: FactType = FactType::new("info.self.pride");
 pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
 /// Information: how someone seemed when one last had them by, as [`FELT_MOOD`].
 pub const SEEMS: FactType = FactType::new("info.belief.seems");
+/// Information: how ill someone seemed then (Amendment A-115).
+pub const SEEMS_ILL: FactType = FactType::new("info.belief.seems_ill");
+/// Information: how ill one feels.
+pub const FELT_SICKNESS: FactType = FactType::new("info.self.sickness");
+/// Information: how much of one's strength and pace one feels one has (Amendment A-116).
+pub const FELT_VIGOUR: FactType = FactType::new("info.self.vigour");
+/// Living Systems' intent: to look after someone (a fact about a pair).
+pub const ACT_TEND: FactType = FactType::new("living.act.tend");
+/// When a mind last looked after someone (a fact about a pair).
+pub const NURSED: FactType = FactType::new("mind.nursed");
+/// How fast one walks with all one's vigour, in centimetres a second (Amendment A-116).
+pub const PACE: FactType = FactType::new("mind.pace");
 /// Information: what one makes of the kind of person someone is (Amendment A-105).
 pub const RESPECT: FactType = FactType::new("info.respect");
 /// Information: what one makes of someone's word (Amendment A-106).

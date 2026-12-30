@@ -240,6 +240,18 @@ pub const FEELINGS: &[(FactType, FactType)] = &[
 pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
 /// The same — **Living Systems'**.
 pub const LIVING_MOOD: FactType = FactType::new("living.vital.mood");
+/// How ill one is — **Living Systems'** (Amendment A-115).
+pub const LIVING_SICKNESS: FactType = FactType::new("living.vital.sickness");
+/// That someone was looked after, and by whom — **Living Systems'**.
+pub const LIVING_TENDED: FactType = FactType::new("living.vital.tended");
+/// How much of one's strength and pace one has — **Living Systems'** (Amendment A-116).
+pub const LIVING_VIGOUR: FactType = FactType::new("living.capability.vigour");
+/// How ill one feels.
+pub const FELT_SICKNESS: FactType = FactType::new("info.self.sickness");
+/// How much vigour one feels one has.
+pub const FELT_VIGOUR: FactType = FactType::new("info.self.vigour");
+/// How ill someone seemed when one last had them by (a fact about a pair).
+pub const SEEMS_ILL: FactType = FactType::new("info.belief.seems_ill");
 /// How someone seemed when one last had them by (Amendment A-101): of the pair (mind, them), as
 /// [`LIVING_MOOD`].
 pub const SEEMS: FactType = FactType::new("info.belief.seems");
@@ -357,6 +369,9 @@ pub const OWNED: &[FactType] = &[
     FELT_FEAR,
     FELT_PRIDE,
     FELT_MOOD,
+    FELT_SICKNESS,
+    FELT_VIGOUR,
+    SEEMS_ILL,
     FELT_SHAME,
     SEEMS,
     RESPECT,

@@ -103,6 +103,8 @@ kernel::world_rules! {
         left,
         /// Being unfaithful to them.
         unfaithful,
+        /// Looking after them when they were ill (Amendment A-115).
+        tended,
     }
 }
 
@@ -143,6 +145,7 @@ impl Norms {
             MARRIED => self.married,
             LEFT => self.left,
             UNFAITHFUL => self.unfaithful,
+            36 => self.tended,
             _ => 0,
         }
     }

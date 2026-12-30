@@ -6,7 +6,7 @@
 
 use crate::schema::{
     ANGER, FEAR, FULFILMENT, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE,
-    SHAME, SOCIETY_BOND, TEMPERAMENT, YEARNING,
+    SHAME, SICKNESS, SOCIETY_BOND, TEMPERAMENT, YEARNING,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -24,6 +24,7 @@ const SPOUSES: i64 = 3;
 const NOTICED: i64 = 50;
 
 const READS: &[FactType] = &[
+    SICKNESS,
     ANGER,
     FEAR,
     GRATITUDE,
@@ -120,6 +121,8 @@ impl Moods {
             .iter()
             .any(|(_, f)| matches!(f.value.as_int(), Some(LOVERS | SPOUSES)));
         let grief = each(GRIEF).sum::<i64>().min(FULL);
+        let ill = view.read(FactKey::new(who, SICKNESS));
+        let ill = ill.and_then(|f| f.value.as_int()).unwrap_or(0);
         let moves = [
             (r.proud, own(PRIDE)),
             (r.grateful, most(GRATITUDE)),
@@ -127,7 +130,7 @@ impl Moods {
             (-r.grief, grief),
             (-r.lonely, own(LONELINESS)),
             (-r.hungry, own(HUNGER)),
-            (-r.hurt, FULL - health),
+            (-r.hurt, (FULL - health).max(ill)),
             (-r.afraid, most(FEAR)),
             (-r.guilty, most(GUILT)),
             (-r.angry, most(ANGER)),

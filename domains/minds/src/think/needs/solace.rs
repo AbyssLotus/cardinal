@@ -11,7 +11,7 @@ const FULL: i64 = 10_000;
 const DAY_MS: u64 = 86_400_000;
 
 impl Think {
-    fn ms_since(&self, tick: u64, then: u64) -> u64 {
+    pub(crate) fn ms_since(&self, tick: u64, then: u64) -> u64 {
         let now = self.clock.ms_at(tick);
         now.saturating_sub(self.clock.ms_at(then))
     }

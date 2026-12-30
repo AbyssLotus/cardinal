@@ -14,6 +14,7 @@ mod forage;
 mod hunger;
 mod longing;
 mod menace;
+mod nursing;
 mod post;
 mod regard;
 mod routine;
@@ -108,6 +109,7 @@ impl Think {
         self.weigh_exile(w);
         self.weigh_mourning(w);
         self.weigh_comfort(w);
+        self.weigh_nursing(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of
