@@ -94,6 +94,8 @@ Kinship is permanent history. A marriage may end; *having been married* never do
 
 **Bonds by one's word** *(Amendments A-109 to A-111)*. Where a world has rules for courting, fondness alone makes no lovers. Two are lovers, or married, when each has told the other that they would be; and are so no longer as soon as one of them says that it is over. Lovers may still drift apart, but the married do not. Whoever marries lives in one household with the other, and goes back to their own if it ends. A person may be bound to two at once: nothing in the world prevents it, but what comes of it when the others find out.
 
+**Children** *(Amendments A-117, A-118)*. A child is of the household and the town of whoever bore it, and kin to its parents and their other children. It holds no post, has no say in who heads the town, and is nobody's to court or to marry: no word of love said by a child or to one is heard as anything, whoever says it. A child left with nobody grown to live with is taken in by its nearest kin, or by whoever is fondest of it.
+
 **Kin** *(Amendment A-61)*. A world may declare who is kin. They are bound, and fond of each other, from the start, and never court. A person courts one at a time.
 
 ## Household

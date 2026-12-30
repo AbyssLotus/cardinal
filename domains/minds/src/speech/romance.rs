@@ -75,7 +75,8 @@ impl Speech {
             return false;
         };
         let fond = s.fond(to);
-        if fond < least {
+        // Never a child, nor whom one knew as one (Amendment A-117).
+        if fond < least || s.own(FELT_YOUTH).is_some() || s.about(SEEMS_YOUNG, to).is_some() {
             return false;
         }
         let held = s.loves().into_iter().filter(|(who, _)| *who != to);
@@ -195,7 +196,7 @@ impl Speech {
         let (fond, angry) = (s.fond(to), s.feels(FELT_ANGER, to));
         let someone = s.view.read_about(s.me, AFFECTION).into_iter();
         let someone = someone
-            .filter(|(who, _)| s.bound_to(*who).is_none())
+            .filter(|(who, _)| s.bound_to(*who).is_none() && s.about(SEEMS_YOUNG, *who).is_none())
             .filter_map(|(who, f)| Some((f.value.as_int()?, who)))
             .max();
         let honest = s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY;

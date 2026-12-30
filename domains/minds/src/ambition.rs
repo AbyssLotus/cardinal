@@ -30,6 +30,7 @@ const READS: &[FactType] = &[
     FELT_HEADS,
     FELT_HEALTH,
     FELT_TOWN,
+    FELT_YOUTH,
     LEAVING,
     MOTIVE,
     PAST_AMBITION,
@@ -177,7 +178,9 @@ impl System for Ambitions {
         let mut out = Vec::new();
         for me in view.entities_with(TEMPERAMENT) {
             let one = Life { view, me };
-            if one.own(FELT_HEALTH).and_then(|v| v.as_int()).unwrap_or(0) == 0 {
+            let dead = one.own(FELT_HEALTH).and_then(|v| v.as_int()).unwrap_or(0) == 0;
+            // Children want other things (Amendment A-117).
+            if dead || one.own(FELT_YOUTH).is_some() {
                 continue;
             }
             let mut push = |fact, change, why| {

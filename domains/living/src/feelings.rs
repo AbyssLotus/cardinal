@@ -105,6 +105,8 @@ kernel::world_rules! {
         unfaithful,
         /// Looking after them when they were ill (Amendment A-115).
         tended,
+        /// Bearing a child (Amendment A-118).
+        bore,
     }
 }
 
@@ -146,6 +148,7 @@ impl Norms {
             LEFT => self.left,
             UNFAITHFUL => self.unfaithful,
             36 => self.tended,
+            37 => self.bore,
             _ => 0,
         }
     }

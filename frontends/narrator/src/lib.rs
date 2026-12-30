@@ -26,6 +26,7 @@ const TALE_KIND: FactType = FactType::new("info.tale.kind");
 const TALE_BY: FactType = FactType::new("info.tale.by");
 const TALE_TO: FactType = FactType::new("info.tale.to");
 const TALE_OF: FactType = FactType::new("info.tale.of");
+const BIRTH: FactType = FactType::new("living.birth");
 const PIT: FactType = FactType::new("physical.space.pit");
 
 /// The line for each fact and cause.
@@ -150,6 +151,11 @@ impl Narrator {
                 (entry.fact_type() == MADE_OF, entry.change())
             {
                 self.made_of.entry(entry.subject()).or_insert(m);
+            }
+            if let (true, Change::Set(Value::Entity(bore))) =
+                (entry.fact_type() == BIRTH, entry.change())
+            {
+                self.names.christen(entry.subject(), bore);
             }
             if entry.fact_type() == PIT {
                 self.pits.insert(entry.subject());

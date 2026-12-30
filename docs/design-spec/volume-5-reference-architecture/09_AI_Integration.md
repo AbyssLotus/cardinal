@@ -140,6 +140,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Nursing** *(Amendment A-115)*. Whoever is ill feels tired with it, and takes to their bed. Whoever sees that someone they are fond of is ill goes to them every few hours to look after them, the kind and the compassionate sooner than others.
 
+**Children's minds** *(Amendments A-117 to A-119)*. A child takes after its parents, with something of its own, and decides for itself once it can walk. Nobody goes after a child, threatens one, or draws one into a plot; and nobody comes to love, in that way, whom they knew as a child. Whoever a little one belongs to, or is as fond of it, sees to it every few hours, and lets less and less else come first, the longer it has been.
+
 **Marked by it** *(Amendment A-112)*. What a mind lives through moves its dials, for good. To be struck makes one less bold; to be left or deceived, slower to love; to be cast out, bitter; to have killed, harder; and a kindness when one was low makes one kinder. What it was before is remembered with it, and it comes to be only so far from that.
 
 **What one wants of one's life** *(Amendments A-113, A-114)*. A mind that is driven enough wants one thing for years: to lead its town, a trade, riches, a family, or to live somewhere else. It wants it the more, the longer it goes without, and what brings it nearer weighs the more. Having it, it is content for a good while. Without it for long enough, it gives up. Whoever longs to be away, and has nobody to stay for, asks the way to another town, and goes.

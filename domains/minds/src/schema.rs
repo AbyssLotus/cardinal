@@ -264,6 +264,8 @@ pub const REASON_MOURN: i64 = 23;
 pub const REASON_COMFORT: i64 = 24;
 /// [`REASON`]: to look after someone who is ill (Amendment A-115).
 pub const REASON_NURSE: i64 = 25;
+/// [`REASON`]: to see to a child too young to walk (Amendment A-119).
+pub const REASON_REAR: i64 = 26;
 /// When one last sat with someone dead (Amendment A-102), a tick: of the pair (mind, them).
 pub const MOURNED: FactType = FactType::new("mind.mourned");
 /// Information: how proud one is.
@@ -278,6 +280,12 @@ pub const SEEMS_ILL: FactType = FactType::new("info.belief.seems_ill");
 pub const FELT_SICKNESS: FactType = FactType::new("info.self.sickness");
 /// Information: how much of one's strength and pace one feels one has (Amendment A-116).
 pub const FELT_VIGOUR: FactType = FactType::new("info.self.vigour");
+/// Information: how far one is from grown, if at all (Amendment A-117): past 10,000, too young to walk.
+pub const FELT_YOUTH: FactType = FactType::new("info.self.youth");
+/// Information: the same, of someone one has met; nought, of whom one, being grown, knew as a child.
+pub const SEEMS_YOUNG: FactType = FactType::new("info.belief.seems_young");
+/// Information: whose child one is (a fact about a pair).
+pub const BORN_OF: FactType = FactType::new("info.self.born_of");
 /// Living Systems' intent: to look after someone (a fact about a pair).
 pub const ACT_TEND: FactType = FactType::new("living.act.tend");
 /// When a mind last looked after someone (a fact about a pair).
@@ -296,6 +304,8 @@ pub const BONDED: FactType = FactType::new("info.self.bond");
 pub const LOVERS: i64 = 1;
 /// [`BONDED`]: married.
 pub const SPOUSES: i64 = 3;
+/// [`BONDED`]: kin.
+pub const KIN: i64 = 2;
 /// Information: who told one a tale in confidence (Amendment A-108).
 pub const CONFIDED: FactType = FactType::new("info.belief.confided");
 /// What a mind wants of its life (Amendment A-113): `[what, how much or where, 0]`, of the kinds in
@@ -523,6 +533,8 @@ pub const TALE_SPURNED: i64 = 31;
 pub const TALE_COURTED: i64 = 32;
 /// [`TALE_KIND`]: married them (Amendment A-110).
 pub const TALE_MARRIED: i64 = 33;
+/// [`TALE_KIND`]: bore them (Amendment A-118).
+pub const TALE_BORE: i64 = 37;
 /// [`TALE_KIND`]: left them (Amendment A-111).
 pub const TALE_LEFT: i64 = 34;
 /// [`TALE_KIND`]: was unfaithful to them.

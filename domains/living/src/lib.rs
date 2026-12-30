@@ -19,6 +19,8 @@
 //! toward a metabolic set point while the temperature of the region they inhabit pulls it
 //! toward ambient — two domains meeting only in the fact store.
 
+pub mod ages;
+pub mod birth;
 pub mod company;
 pub mod composition;
 pub mod feelings;
@@ -119,6 +121,10 @@ pub struct LivingConfig {
     pub sickness: Option<illness::SicknessRules>,
     /// What grave wounds leave behind (Amendment A-116), if anything.
     pub injury: Option<vigour::InjuryRules>,
+    /// How long lives are (Amendment A-117), if anyone is of any age.
+    pub ages: Option<ages::AgeRules>,
+    /// How families grow (Amendment A-118), if they do.
+    pub family: Option<birth::FamilyRules>,
     /// What a blow does to a body (Amendment A-59). Without it, nothing.
     pub blows: Option<systems::BlowRules>,
     /// How restless one grows without one's craft (Amendment A-58), if one does.
@@ -162,6 +168,7 @@ impl Domain for LivingDomain {
             || schema::NEED_FACTS.contains(&fact_type)
             || schema::FEELINGS.contains(&fact_type)
             || schema::AILMENTS.contains(&fact_type)
+            || schema::LIVES.contains(&fact_type)
     }
 
     fn systems(&self) -> Vec<Box<dyn System>> {
@@ -190,6 +197,7 @@ impl Domain for LivingDomain {
                 c.dependence_fade_per_day,
                 c.hunger_per_hour,
                 c.satiety_reserve,
+                c.family,
             )),
             Box::new(systems::Health::new(
                 c.clock,
@@ -214,10 +222,25 @@ impl Domain for LivingDomain {
         // Illness, the care of it, and what it and old wounds leave one (Amendments A-115, A-116).
         if let Some(rules) = c.sickness {
             systems.push(Box::new(illness::Illness::new(c.clock, rules)));
+        }
+        if let Some(rules) = c.ages {
+            systems.push(Box::new(ages::Ages::new(c.clock, rules)));
+            if let Some(family) = c.family {
+                systems.push(Box::new(birth::Births::new(c.clock, rules, family)));
+            }
+        }
+        if c.sickness.is_some() || c.family.is_some() {
             systems.push(Box::new(illness::Tending));
         }
-        if c.sickness.is_some() || c.injury.is_some() {
-            systems.push(Box::new(vigour::Vigour::new(c.clock, c.sickness)));
+        if c.sickness.is_some() || c.injury.is_some() || c.ages.is_some() {
+            systems.push(Box::new(vigour::Vigour::new(
+                c.clock,
+                vigour::Takes {
+                    sickness: c.sickness,
+                    ages: c.ages,
+                    family: c.family,
+                },
+            )));
         }
         // What days without one's craft do (Amendment A-58).
         if let Some(rules) = c.purpose {
@@ -283,6 +306,7 @@ impl Domain for LivingDomain {
             || schema::NEED_FACTS.contains(&fact_type)
             || schema::FEELINGS.contains(&fact_type)
             || schema::AILMENTS.contains(&fact_type)
+            || schema::LIVES.contains(&fact_type)
         {
             composition::compose_capability(current, changes)
         } else {

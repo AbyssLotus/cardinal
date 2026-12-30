@@ -232,6 +232,8 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         heartbreak: package.heartbreak_rules,
         blows: package.blow_rules,
         sickness: package.sickness_rules,
+        ages: package.age_rules,
+        family: package.family_rules,
         injury: package.injury_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
@@ -346,6 +348,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             mourning: package.mourning_rules,
             comfort: package.comfort_rules,
             nursing: package.nursing_rules,
+            rearing: package.rearing_rules,
             pride: package.pride_rules,
             courting: package.courting_rules,
             character: package.character_rules,
@@ -405,6 +408,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         promises: package.promise_rules,
         rivalry: package.rivalry_rules,
         seeming: package.seeming_rules,
+        kinship: package.kinship_rules,
         opinions: package.opinion_rules,
         talk: package.talk_rules,
         affection_step_seconds: rules.affection_step_seconds,
@@ -1055,6 +1059,34 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                     FactKey::new(EntityId::from_raw(o.id), living::schema::STRENGTH),
                     seeded(Value::Int(strength)),
                 );
+            }
+        }
+        // How old people are (Amendment A-117): as the world says, or somewhere between its youngest and
+        // eldest; and which of them can bear children.
+        if let Some(r) = package.age_rules {
+            for (who, _) in &package.temperament {
+                let id = EntityId::from_raw(*who);
+                let said = package.ages.iter().find(|(p, _, _)| p == who);
+                let year = r.year_days.max(1) * 86_400_000;
+                let half = (r.eldest_years - r.youngest_years).max(0) * year / 2;
+                let drawn = r.youngest_years * year + half + id.jitter(half);
+                let age = said.map_or(drawn, |(_, years, _)| years * year);
+                let other = EntityId::from_raw(!*who);
+                let bears = said.map_or(other.jitter(1_000) > 0, |(_, _, bears)| *bears);
+                let born = FactKey::new(id, living::schema::BORN);
+                store.seed(born, seeded(Value::Int(-age)));
+                let key = FactKey::new(id, living::schema::BEARS);
+                store.seed(key, seeded(Value::Bool(bears)));
+                // Known from the first for a child, if that is what they are.
+                let youth = r.youth(age);
+                if youth > 0 {
+                    let key = FactKey::new(id, living::schema::YOUTH);
+                    store.seed(key, seeded(Value::Int(youth)));
+                }
+                if age / year < r.walks_years {
+                    let key = FactKey::new(id, living::schema::INFANT);
+                    store.seed(key, seeded(Value::Bool(true)));
+                }
             }
         }
         // Sensory capability is Living's (Amendment A-8).

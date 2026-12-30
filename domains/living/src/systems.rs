@@ -378,6 +378,7 @@ const HEALTH_READS: &[FactType] = &[
     BODY_HEAT,
     HEALTH,
     crate::schema::SICKNESS,
+    crate::schema::FAILING,
     crate::schema::INJURY,
     FALL_HEIGHT,
     FALL_JUDGED,
@@ -571,6 +572,11 @@ impl System for Health {
             };
             let next = (health - cold - fall - blows - aching - starving - burns - fever + heal)
                 .clamp(0, FULL);
+            // The old die of nothing else (Amendment A-117).
+            let failing = view
+                .read(FactKey::new(organism, crate::schema::FAILING))
+                .is_some();
+            let next = if failing { 0 } else { next };
             if next == health {
                 continue;
             }
@@ -583,6 +589,7 @@ impl System for Health {
                 .max(burns)
                 .max(fever);
             let why = match (next, worst) {
+                (0, _) if failing => "died_of_age",
                 (_, 0) => "healing",
                 (0, w) if w == blows => "died_of_blows",
                 (_, w) if w == blows => "blows",
@@ -601,7 +608,9 @@ impl System for Health {
             };
             // What it follows from (Amendment A-55): the fire or the smoke, the fall or the blow, the
             // cold, the hunger, or the need.
-            let from = if worst == 0 {
+            let from = if failing {
+                Some(FactKey::new(organism, crate::schema::FAILING))
+            } else if worst == 0 {
                 None
             } else if worst == blows {
                 Some(FactKey::new(organism, crate::schema::BLOW))
@@ -667,6 +676,8 @@ impl System for Health {
 
 const NEEDS_READS: &[FactType] = &[
     HUNGER,
+    crate::schema::INFANT,
+    crate::schema::TENDED,
     MATERIAL_NUTRITION,
     BODY_HEAT,
     HEALTH,
@@ -709,18 +720,21 @@ pub struct Needs {
     dependence_fade_per_day: i64,
     hunger_per_hour: i64,
     satiety_reserve: i64,
+    family: Option<crate::birth::FamilyRules>,
 }
 
 impl Needs {
     /// Needs stepping as `step` says; dependence fading at `dependence_fade_per_day`; hunger
     /// rising at `hunger_per_hour` (Amendment A-16), a meal filling a body up to
-    /// `satiety_reserve` past not hungry (Amendment A-52).
+    /// `satiety_reserve` past not hungry (Amendment A-52); and little ones fed as `family` says
+    /// (Amendment A-119).
     pub const fn new(
         clock: SimClock,
         step: Step,
         dependence_fade_per_day: i64,
         hunger_per_hour: i64,
         satiety_reserve: i64,
+        family: Option<crate::birth::FamilyRules>,
     ) -> Self {
         Self {
             clock,
@@ -728,6 +742,7 @@ impl Needs {
             dependence_fade_per_day,
             hunger_per_hour,
             satiety_reserve,
+            family,
         }
     }
 }
@@ -759,6 +774,7 @@ impl System for Needs {
         };
         let (from_bond, from_dependence) = (first(ARISES_FROM_BOND), first(ARISES_FROM_DEPENDENCE));
         let mut out = Vec::new();
+        let infants = view.entities_with(crate::schema::INFANT);
         for organism in view.entities_with(BODY_HEAT) {
             if !alive(view, organism) {
                 // Death stops hunger where it stood (Amendment A-20).
@@ -813,6 +829,24 @@ impl System for Needs {
                 }
             }
 
+            // Little ones are fed by whoever looks after them, out of what they have eaten themselves
+            // (Amendment A-119).
+            if let Some(r) = self.family {
+                let little = |e| view.read(FactKey::new(e, crate::schema::INFANT)).is_some();
+                let since = ctx.basis_tick().saturating_sub(self.step.period_ticks);
+                if little(organism) {
+                    let tended = view.read_about(organism, crate::schema::TENDED).into_iter();
+                    fed +=
+                        r.feeds * tended.filter(|(_, f)| f.provenance.tick > since).count() as i64;
+                }
+                for child in &infants {
+                    let by_me = FactKey::pair(*child, crate::schema::TENDED, organism);
+                    if view.read(by_me).is_some_and(|f| f.provenance.tick > since) {
+                        fed -= r.feeding_costs;
+                    }
+                }
+            }
+
             // Hunger: a level rising by the hour, lowered by what was eaten (Amendments A-16,
             // A-20) — as far as the body's reserve past not hungry, below which it is "full", and
             // what is full is hunger that comes later (Amendment A-52). Read as hunger, it is held
@@ -822,7 +856,7 @@ impl System for Needs {
                 .read(FactKey::new(organism, HUNGER))
                 .and_then(|f| Level::from_value(f.value));
             if let Some(level) = hunger {
-                if fed > 0 || level.per_hour != self.hunger_per_hour {
+                if fed != 0 || level.per_hour != self.hunger_per_hour {
                     // The meal, and the rate, hold from the committed tick this step reads, as the
                     // state it observes held over the step that follows.
                     let since = ctx.basis_tick();
@@ -832,6 +866,8 @@ impl System for Needs {
                         Level::new((now - fed).clamp(floor, FULL), self.hunger_per_hour, since);
                     let why = if fed > 0 {
                         "ate"
+                    } else if fed < 0 {
+                        "fed_a_child"
                     } else {
                         "hungry_at_the_worlds_rate"
                     };

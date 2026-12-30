@@ -76,6 +76,14 @@ pub struct WorldPackage {
     pub injury_rules: Option<living::vigour::InjuryRules>,
     /// What is done about illness (Amendment A-115), if anything.
     pub nursing_rules: Option<minds::NursingRules>,
+    /// How long lives are (Amendment A-117), if anyone is of any age.
+    pub age_rules: Option<living::ages::AgeRules>,
+    /// How families grow (Amendment A-118), if they do.
+    pub family_rules: Option<living::birth::FamilyRules>,
+    /// What parents and children are to each other (Amendment A-118), if more than others.
+    pub kinship_rules: Option<information::systems::KinshipRules>,
+    /// How little ones are looked after (Amendment A-119), if they are.
+    pub rearing_rules: Option<minds::RearingRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).
@@ -173,6 +181,9 @@ pub struct WorldPackage {
     /// How strong each organism is, in hundredths of a percent (Amendment A-27): `(organism,
     /// strength)`. Those absent have the world's default, if it declares one.
     pub strength: Vec<(u64, i64)>,
+    /// How old people are at the start, in years, and whether they can bear children (Amendment A-117).
+    /// Those absent are of an age, and one or the other, by their id.
+    pub ages: Vec<(u64, i64, bool)>,
     /// Fires burning at the start (Amendment A-28): `(thing, fierceness, kept)` — a kept fire is
     /// a tended hearth's, neither consuming nor dying down.
     pub fires: Vec<(u64, i64, bool)>,

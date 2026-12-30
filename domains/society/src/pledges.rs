@@ -1,7 +1,7 @@
 //! Pledges (Vol. III Ch. 5; Amendments A-109 to A-111): two people are lovers, or married, when each has
 //! said so to the other, and are so no longer when one of them says so.
 
-use crate::schema::{BOND, CAME_FROM, HOUSEHOLD, KIN, PLEDGED, SPOUSES};
+use crate::schema::{BOND, CAME_FROM, HOUSEHOLD, KIN, PLEDGED, SPOUSES, YOUTH};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -9,7 +9,7 @@ use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
 use std::collections::BTreeSet;
 
-const READS: &[FactType] = &[BOND, CAME_FROM, HOUSEHOLD, PLEDGED];
+const READS: &[FactType] = &[BOND, CAME_FROM, HOUSEHOLD, PLEDGED, YOUTH];
 const WRITES: &[FactType] = &[BOND, CAME_FROM, HOUSEHOLD];
 
 /// Makes and breaks bonds as people give each other their word.
@@ -58,6 +58,11 @@ impl System for Pledges {
                 let bond = bond.and_then(|f| f.value.as_int());
                 if bond == Some(KIN) {
                     continue; // born so
+                }
+                // Nor is any child anyone's, whatever anyone says (Amendment A-117).
+                let young = |who| view.read(FactKey::new(who, YOUTH)).is_some();
+                if young(a) || young(b) {
+                    continue;
                 }
                 if kind == 0 {
                     // It is over as soon as one of them says it is.

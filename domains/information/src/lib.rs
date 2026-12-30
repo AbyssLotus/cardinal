@@ -68,6 +68,8 @@ pub struct InformationConfig {
     pub opinions: Option<opinions::OpinionRules>,
     /// How well one can tell how others are (Amendment A-101), if at all.
     pub seeming: Option<seeming::SeemingRules>,
+    /// What parents and children are to each other (Amendment A-118), if more than others.
+    pub kinship: Option<systems::KinshipRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
     pub affection_step_seconds: u64,
     /// Fondness gained per hour in another's sight, at full compatibility, in hundredths of a
@@ -132,6 +134,7 @@ impl Domain for InformationDomain {
                 c.clock.step(c.affection_step_seconds.saturating_mul(1000)),
                 c.affection_per_hour,
                 c.affection_fade_per_day,
+                c.kinship,
             )),
         ];
         // What is long unseen is forgotten (Amendment A-54).

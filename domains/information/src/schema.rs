@@ -246,6 +246,21 @@ pub const LIVING_SICKNESS: FactType = FactType::new("living.vital.sickness");
 pub const LIVING_TENDED: FactType = FactType::new("living.vital.tended");
 /// How much of one's strength and pace one has — **Living Systems'** (Amendment A-116).
 pub const LIVING_VIGOUR: FactType = FactType::new("living.capability.vigour");
+/// How far one is from grown — **Living Systems'** (Amendment A-117).
+pub const LIVING_YOUTH: FactType = FactType::new("living.vital.youth");
+/// Whether one is too young to walk — **Living Systems'**.
+pub const LIVING_INFANT: FactType = FactType::new("living.vital.infant");
+/// Whoever has just been born, naming who bore them — **Living Systems'** (Amendment A-118).
+pub const LIVING_BIRTH: FactType = FactType::new("living.birth");
+/// Whose child one is (a fact about a pair) — **Living Systems'**.
+pub const LIVING_PARENT: FactType = FactType::new("living.parent");
+/// How far one is from grown, as [`SEEMS_YOUNG`]; nothing, for the grown.
+pub const FELT_YOUTH: FactType = FactType::new("info.self.youth");
+/// Whose child one is (a fact about a pair).
+pub const BORN_OF: FactType = FactType::new("info.self.born_of");
+/// How far from grown someone is, in hundredths of a percent, whom one has met (a fact about a pair);
+/// 10,000 more, for one too young to walk; and nought, for whom one, being grown, knew as a child.
+pub const SEEMS_YOUNG: FactType = FactType::new("info.belief.seems_young");
 /// How ill one feels.
 pub const FELT_SICKNESS: FactType = FactType::new("info.self.sickness");
 /// How much vigour one feels one has.
@@ -372,6 +387,9 @@ pub const OWNED: &[FactType] = &[
     FELT_SICKNESS,
     FELT_VIGOUR,
     SEEMS_ILL,
+    SEEMS_YOUNG,
+    FELT_YOUTH,
+    BORN_OF,
     FELT_SHAME,
     SEEMS,
     RESPECT,

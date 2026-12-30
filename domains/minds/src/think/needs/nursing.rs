@@ -38,10 +38,11 @@ impl Think {
         }
     }
 
-    /// One is by whoever is ill, and does what one can.
-    pub(crate) fn nurse(mind: &Mind, acts: &mut Acts, who: EntityId) {
+    /// One is by whoever is ill, or too little to do for themself, and does what one can, `because` of what
+    /// one believes of them.
+    pub(crate) fn nurse(mind: &Mind, acts: &mut Acts, who: EntityId, because: FactType) {
         let now = Value::Int(acts.ctx.tick() as i64);
-        acts.from = [Some(FactKey::pair(mind.me, SEEMS_ILL, who)), None];
+        acts.from = [Some(FactKey::pair(mind.me, because, who)), None];
         acts.set_about(ACT_TEND, who, now, "nursing");
         acts.set_about(NURSED, who, now, "nursing");
         Self::settle(acts, "arrived");

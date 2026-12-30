@@ -90,6 +90,10 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    minds::RearingRules::SECTION,
+    information::systems::KinshipRules::SECTION,
+    living::birth::FamilyRules::SECTION,
+    living::ages::AgeRules::SECTION,
     minds::NursingRules::SECTION,
     living::vigour::InjuryRules::SECTION,
     living::illness::SicknessRules::SECTION,
@@ -252,6 +256,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut fire_fan_wind_cm_s: Option<i64> = None;
     let mut fires: Vec<(u64, i64, bool)> = Vec::new();
     let mut strength: Vec<(u64, i64)> = Vec::new();
+    let mut ages: Vec<(u64, i64, bool)> = Vec::new();
     let mut perception_step_seconds: Option<u64> = None;
     let mut warmth_resolution: Option<i64> = None;
     let mut senses: Vec<(u64, i64)> = Vec::new();
@@ -912,6 +917,19 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             "senses" => {
                 let organism: u64 = parse_num(key, line_no)?;
                 senses.push((organism, parse_num(value, line_no)?));
+            }
+            "ages" => {
+                // person = years[, bears] (A-117)
+                let (years, bears) = match value.split_once(',') {
+                    Some((years, word)) if word.trim() == "bears" => (years.trim(), true),
+                    Some((_, word)) => {
+                        let what = format!("expected `bears`, not {:?}", word.trim());
+                        return Err(ParseError::at(line_no, what));
+                    }
+                    None => (value, false),
+                };
+                let who: u64 = parse_num(key, line_no)?;
+                ages.push((who, parse_num(years, line_no)?, bears));
             }
             "strength" => {
                 let organism: u64 = parse_num(key, line_no)?;
@@ -1707,6 +1725,18 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let nursing_rules = table(minds::NursingRules::SECTION)
         .map(minds::NursingRules::from_table)
         .transpose()?;
+    let age_rules = table(living::ages::AgeRules::SECTION)
+        .map(living::ages::AgeRules::from_table)
+        .transpose()?;
+    let family_rules = table(living::birth::FamilyRules::SECTION)
+        .map(living::birth::FamilyRules::from_table)
+        .transpose()?;
+    let kinship_rules = table(information::systems::KinshipRules::SECTION)
+        .map(information::systems::KinshipRules::from_table)
+        .transpose()?;
+    let rearing_rules = table(minds::RearingRules::SECTION)
+        .map(minds::RearingRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1778,6 +1808,10 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        rearing_rules,
+        kinship_rules,
+        family_rules,
+        age_rules,
         nursing_rules,
         injury_rules,
         sickness_rules,
@@ -1836,6 +1870,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         places,
         senses,
         strength,
+        ages,
         fires,
         storms,
         latitudes,

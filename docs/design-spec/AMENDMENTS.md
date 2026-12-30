@@ -3833,3 +3833,58 @@ strong, and walks as fast, as one's vigour allows (`living.vigour`, `minds.gait`
 **Tests:** `ill.rs` (a grave wound).
 
 **Rationale.** Whoever had been beaten half to death was as good as new within a week.
+
+---
+
+## A-117 — Ages (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Ages*), Ch. 5 (*Children*)
+- Vol. V Ch. 9 §9.3 (*Children's minds*)
+- `worlds/ashford.world`: `[rules.ages]`; a world may say how old its people are in `[ages]`
+
+**Change.** Everyone is of an age (`living.vital.born`), said by the world or drawn from who they are. A child is so far
+from grown (`living.vital.youth`), and too young to walk at first; its vigour (Amendment A-116) and its size come with the
+years. The old lose vigour, and one day fail (`living.vital.failing`). Children have no posts and no vote, and want
+nothing of their lives yet. Courting and marrying are for the grown: the information layer lets no word of it by a child or
+to one stand, and Society makes no such bond, whoever asks, a player among them.
+
+**Tests:** `tests/reference/tests/families.rs` (growing up, dying of age, and a child is nobody's to court).
+
+**Rationale.** Nobody was ever young, and nobody ever got old. Without either, there is no one to raise and nothing to leave.
+
+---
+
+## A-118 — Children (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Birth*), Ch. 5 (*Children*)
+- Vol. V Ch. 9 §9.3 (*Children's minds*)
+- `worlds/ashford.world`: `[rules.family]`, `[rules.kinship]`; `bore` in `[norms]`
+
+**Change.** A married couple may come to expect a child, and in time it is born (`living.births`). Living Systems says so
+(`living.birth`), and the tick after, every domain gives the child what is theirs to give: Physical Reality a small body
+beside whoever bore it (`physical.growth`), Society a household, a town and kin (`society.kindred`), and Minds a nature
+after its parents' (`minds.nature`). Its parents are fond of it from the first, and it of them. It is news (tale 37). One
+left with nobody is taken in.
+
+**Tests:** `families.rs` (a child, and whose it is; none to the unmarried; taken in).
+
+**Rationale.** A world whose people die and are never born runs down.
+
+---
+
+## A-119 — Rearing (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Feeding the little*)
+- Vol. V Ch. 9 §9.3 (*Children's minds*)
+- `worlds/ashford.world`: `[rules.rearing]`
+
+**Change.** Whoever has a child too young to walk, or is as fond of it as a parent would be, sees to it every few hours
+(reason 26), by the same act as one looks after the ill (Amendment A-115). It is fed by that, at the cost of some hunger to
+whoever does it. A child nobody sees to starves.
+
+**Tests:** `families.rs` (fed, or hungry).
+
+**Rationale.** Raising someone has to be something that people do, and might not.

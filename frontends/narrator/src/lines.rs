@@ -107,6 +107,7 @@ pub const DEEDS: &[(i64, &str)] = &[
     (34, "{by} left {to}"),
     (35, "{by} was unfaithful to {to}"),
     (36, "{by} looked after {to} when they were ill"),
+    (37, "{by} had a child, {to}"),
 ];
 
 /// Every sentence.
@@ -120,6 +121,27 @@ pub const LINES: &[Line] = &[
         "{s} died of their illness",
     ),
     line(Reason, HEALTH, "ill", "{s} was gravely ill"),
+    line(Great, HEALTH, "died_of_age", "{s} died of old age"),
+    line(Great, "living.birth", "born", "{s} was born to {v}"),
+    line(
+        Great,
+        "living.vital.expecting",
+        "expects_a_child",
+        "{s} was expecting a child",
+    ),
+    line(
+        Great,
+        "living.vital.youth",
+        "came_of_age",
+        "{s} came of age",
+    ),
+    line(
+        Telling,
+        "living.vital.infant",
+        "found_their_feet",
+        "{s} took their first steps",
+    ),
+    line(Great, "society.household", "taken_in", "{s} was taken in"),
     line(Telling, SICKNESS, "fell_ill", "{s} fell ill"),
     line(Telling, SICKNESS, "caught_it", "{s} fell ill too"),
     line(Telling, SICKNESS, "well_again", "{s} was well again"),

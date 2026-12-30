@@ -12,6 +12,8 @@ pub struct Names {
     names: BTreeMap<u64, String>,
     /// What one piece of a material is called: a loaf of bread, a lump of clay.
     pieces: BTreeMap<u64, String>,
+    /// Names nobody has yet, for whoever is born.
+    spare: Vec<String>,
 }
 
 impl Names {
@@ -51,7 +53,27 @@ impl Names {
             };
             names.insert(*resident, full);
         }
-        Self { names, pieces }
+        let spare = free.cloned().collect();
+        Self {
+            names,
+            pieces,
+            spare,
+        }
+    }
+
+    /// Name `child`, born to `parent`: the next name nobody has, and its parent's family's, if they have
+    /// one (Amendment A-118).
+    pub fn christen(&mut self, child: EntityId, parent: EntityId) {
+        if self.spare.is_empty() || self.names.contains_key(&child.raw()) {
+            return;
+        }
+        let given = self.spare.remove(0);
+        let family = self.of(parent).and_then(|n| n.split_once(' '));
+        let full = match family {
+            Some((_, family)) => format!("{given} {family}"),
+            None => given,
+        };
+        self.names.insert(child.raw(), full);
     }
 
     /// What the world calls `who`, if it calls them anything.

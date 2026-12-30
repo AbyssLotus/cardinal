@@ -235,6 +235,7 @@ impl System for Earshot {
 }
 
 const HEARING_READS: &[FactType] = &[
+    crate::schema::LIVING_YOUTH,
     HEARD,
     PROMISED,
     PLEDGED,
@@ -543,6 +544,16 @@ impl System for Hearing {
             let near = entities(view, FactKey::new(speaker, IN_EARSHOT));
             if to.is_some_and(|t| !near.contains(&t)) {
                 continue; // no one there to hear it
+            }
+            // Words of love are for the grown, whoever says them, and to whom (Amendment A-117).
+            let young = |who| {
+                view.read(FactKey::new(who, crate::schema::LIVING_YOUTH))
+                    .is_some()
+            };
+            if matches!(kind, CONFESS | PROPOSE | ENDEAR)
+                && (young(speaker) || to.is_some_and(young))
+            {
+                continue;
             }
             for &listener in &near {
                 let mine = to.is_none() || to == Some(listener);

@@ -239,6 +239,7 @@ married = 3000                      # (A-110)
 left = -3000                        # (A-111)
 unfaithful = -6000
 tended = 2500                       # looking after someone who is ill (A-115)
+bore = 3000                         # bearing a child (A-118)
 comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
@@ -378,6 +379,40 @@ fond_above = 4000
 go_points = 900
 again_hours = 6
 bed_percent = 150                   # as tired as can be, when two thirds as ill
+
+# How long lives are (Amendment A-117).
+[rules.ages]
+year_days = 365
+walks_years = 3
+grown_years = 18
+old_years = 60
+youngest_years = 20                 # of those whose age is not said
+eldest_years = 62
+fails_per_million_day = 40          # at sixty, one in seventy in a year; at eighty, one in nine
+doubles_years = 7
+weakens_per_year = 150
+infant_vigour = 1000
+
+# How families grow (Amendment A-118).
+[rules.family]
+expects_per_million_day = 3000      # for the married, about a year
+until_years = 45
+carries_days = 270
+slows_percent = 40
+hungry_above = 6000
+feeds = 5000
+feeding_costs = 800
+
+# What parents and children are to each other.
+[rules.kinship]
+from_birth = 8000
+always = 6000
+
+# How little ones are looked after (Amendment A-119).
+[rules.rearing]
+every_hours = 6
+go_points = 500
+fond_above = 7000
 
 # How what people live through changes them, for good (Amendment A-112), in points of a dial.
 [rules.character]

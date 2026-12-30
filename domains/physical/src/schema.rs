@@ -64,6 +64,8 @@ pub const POSITION: FactType = FactType::new("physical.space.position");
 /// body's [`HEADING`]. Absent means the body is a point. Size is what answers *does it fit*,
 /// *what does it overlap*, and *what is it resting on*.
 pub const BODY_SIZE: FactType = FactType::new("physical.body.size");
+/// How big a body will be when it is grown (Amendment A-118).
+pub const GROWN_SIZE: FactType = FactType::new("physical.body.grown_size");
 
 /// A body's facing, in hundredths of a degree, as a compass bearing within its container's
 /// frame: 0 faces `+y` (north), 9000 faces `+x` (east), increasing clockwise; always in

@@ -98,6 +98,8 @@ pub struct MindRules {
     pub mourning: Option<crate::MourningRules>,
     /// Who comforts whom (Amendment A-103), if anyone.
     pub comfort: Option<crate::ComfortRules>,
+    /// How little ones are looked after (Amendment A-119), if they are.
+    pub rearing: Option<crate::RearingRules>,
     /// What is done about illness (Amendment A-115), if anything.
     pub nursing: Option<crate::NursingRules>,
     /// How what they live through changes people (Amendment A-112), if it does.
@@ -199,6 +201,9 @@ const THINK_READS: &[FactType] = &[
     crate::schema::LEAVING,
     crate::schema::SEEMS,
     crate::schema::SEEMS_ILL,
+    crate::schema::SEEMS_YOUNG,
+    crate::schema::FELT_YOUTH,
+    crate::schema::BONDED,
     crate::schema::FELT_SICKNESS,
     crate::schema::NURSED,
     crate::schema::MOURNED,
@@ -646,6 +651,7 @@ impl Think {
             REASON_MOURN => "mourning",
             REASON_COMFORT => "comforting",
             crate::schema::REASON_NURSE => "nursing",
+            crate::schema::REASON_REAR => "minding_a_child",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -698,6 +704,7 @@ impl Think {
                 | REASON_MOURN
                 | REASON_COMFORT
                 | crate::schema::REASON_NURSE
+                | crate::schema::REASON_REAR
         ) {
             acts.done_backing_off(why);
             acts.clear(STEP, why);
@@ -742,6 +749,7 @@ impl Think {
             REASON_MOURN => FactKey::pair(me, crate::schema::FELT_GRIEF, target),
             REASON_COMFORT => FactKey::pair(me, crate::schema::SEEMS, target),
             crate::schema::REASON_NURSE => FactKey::pair(me, crate::schema::SEEMS_ILL, target),
+            crate::schema::REASON_REAR => FactKey::pair(me, crate::schema::SEEMS_YOUNG, target),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -828,11 +836,15 @@ impl Think {
             Some(REASON_REVENGE | REASON_BIDDING | REASON_MENACE)
         ) {
             self.strike(mind, acts, here, goal, tick, speed);
-        } else if mind.own_int(REASON) == Some(crate::schema::REASON_NURSE) {
+        } else if let Some(because) = match mind.own_int(REASON) {
+            Some(crate::schema::REASON_NURSE) => Some(crate::schema::SEEMS_ILL),
+            Some(crate::schema::REASON_REAR) => Some(crate::schema::SEEMS_YOUNG),
+            _ => None,
+        } {
             if !Self::not_here(mind, acts, here, goal, tick)
                 && self.beside(mind, acts, here, goal, tick, speed)
             {
-                Self::nurse(mind, acts, goal);
+                Self::nurse(mind, acts, goal, because);
             }
         } else if mind.own_int(REASON) == Some(REASON_MOURN) {
             if !Self::not_here(mind, acts, here, goal, tick)

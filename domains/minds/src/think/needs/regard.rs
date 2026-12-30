@@ -228,6 +228,11 @@ impl Think {
         let Some(place) = w.mind.belief_entity(BELIEF_PLACE_OF, who) else {
             return;
         };
+        // Nobody goes after a child (Amendment A-117).
+        let harm = [REASON_REVENGE, REASON_MENACE, REASON_BIDDING].contains(&reason);
+        if harm && w.mind.belief_int(crate::schema::SEEMS_YOUNG, who) > Some(0) {
+            return;
+        }
         let (true, Some(effort)) = (points > 0, w.effort_to(place)) else {
             return;
         };

@@ -37,6 +37,12 @@ pub mod schema {
     pub const KIN: i64 = 2;
     /// [`BOND`]: married (Amendment A-110).
     pub const SPOUSES: i64 = 3;
+    /// Whoever has just been born, naming who bore them — **Living Systems'** (Amendment A-118).
+    pub const BIRTH: FactType = FactType::new("living.birth");
+    /// Whose child someone is (a fact about a pair) — **Living Systems'**.
+    pub const PARENT: FactType = FactType::new("living.parent");
+    /// How far someone is from being grown; nothing, of the grown — **Living Systems'**.
+    pub const YOUTH: FactType = FactType::new("living.vital.youth");
     /// To leave one's town for good (Amendment A-114): a request.
     pub const ACT_LEAVE_TOWN: FactType = FactType::new("society.act.leave_town");
     /// The household someone left to live with whoever they married (Amendment A-110).
@@ -234,6 +240,7 @@ pub mod schema {
 }
 
 pub mod judgement;
+pub mod kindred;
 pub mod leaving;
 pub mod pledges;
 pub mod posts;
@@ -243,7 +250,7 @@ pub mod strangers;
 
 /// Hermetic transformations owned by the Society domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
-    use crate::schema::{AFFECTION, BOND, HEALTH, LOVERS, SPOUSES};
+    use crate::schema::{AFFECTION, BOND, HEALTH, LOVERS, SPOUSES, YOUTH};
     use kernel::fact::{Cause, FactKey, FactType, SystemId};
     use kernel::identity::EntityId;
     use kernel::proposal::{Change, Proposal};
@@ -252,7 +259,7 @@ pub mod systems {
     use kernel::value::Value;
     use std::collections::BTreeSet;
 
-    const COURTSHIP_READS: &[FactType] = &[AFFECTION, BOND, HEALTH];
+    const COURTSHIP_READS: &[FactType] = &[AFFECTION, BOND, YOUTH, HEALTH];
     const COURTSHIP_WRITES: &[FactType] = &[BOND];
 
     /// Courtship (Vol. III Ch. 5; Amendment A-11): two persons become lovers when each is fond of
@@ -342,6 +349,8 @@ pub mod systems {
                         .any(|(_, f)| [LOVERS, SPOUSES].map(Value::Int).contains(&f.value))
                 })
                 .collect();
+            // Love is for the grown (Amendment A-117).
+            let young = |who| view.read(FactKey::new(who, YOUTH)).is_some();
             for (a, b) in pairs {
                 let (ab, ba) = (fondness(view, a, b), fondness(view, b, a));
                 let wed = bond(a, b) == Some(SPOUSES);
@@ -349,7 +358,8 @@ pub mod systems {
                     continue; // kin
                 }
                 let bonded = bond(a, b).is_some();
-                let free = !self.spoken && !taken.contains(&a) && !taken.contains(&b);
+                let grown = !young(a) && !young(b);
+                let free = grown && !self.spoken && !taken.contains(&a) && !taken.contains(&b);
                 if free && ab >= self.bond_above && ba >= self.bond_above {
                     taken.extend([a, b]);
                     both_ways(a, b, Change::Set(Value::Int(LOVERS)), "fell_in_love");
@@ -428,6 +438,7 @@ impl Domain for SocietyDomain {
             c.courting,
         ))];
         systems.push(Box::new(leaving::Leaving));
+        systems.push(Box::new(kindred::Kindred::new(c.clock)));
         if c.courting {
             systems.push(Box::new(pledges::Pledges));
         }

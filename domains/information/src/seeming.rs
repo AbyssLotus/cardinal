@@ -2,18 +2,31 @@
 //! how someone is bearing up, and remembers it for a while. It is how they seemed then: what has
 //! become of them since, one does not know.
 
-use crate::schema::{IN_EARSHOT, LIVING_MOOD, LIVING_SICKNESS, SEEMS, SEEMS_ILL};
+use crate::schema::{
+    IN_EARSHOT, LIVING_INFANT, LIVING_MOOD, LIVING_SICKNESS, LIVING_YOUTH, SEEMS, SEEMS_ILL,
+    SEEMS_YOUNG,
+};
+use crate::systems::young;
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::time::{SimClock, Step};
 use kernel::value::Value;
 
-const READS: &[FactType] = &[IN_EARSHOT, LIVING_MOOD, LIVING_SICKNESS, SEEMS, SEEMS_ILL];
+const READS: &[FactType] = &[
+    LIVING_INFANT,
+    LIVING_YOUTH,
+    SEEMS_YOUNG,
+    IN_EARSHOT,
+    LIVING_MOOD,
+    LIVING_SICKNESS,
+    SEEMS,
+    SEEMS_ILL,
+];
 /// What shows of others, and what one makes of it: how they bear up, and how ill they are (Amendment
 /// A-115).
 const SHOWS: [(FactType, FactType); 2] = [(LIVING_MOOD, SEEMS), (LIVING_SICKNESS, SEEMS_ILL)];
-const WRITES: &[FactType] = &[SEEMS, SEEMS_ILL];
+const WRITES: &[FactType] = &[SEEMS, SEEMS_ILL, SEEMS_YOUNG];
 const HOUR_MS: u64 = 3_600_000;
 
 kernel::world_rules! {
@@ -73,6 +86,25 @@ impl System for Seeming {
                 let Value::Entity(other) = f.value else {
                     continue;
                 };
+                // How old a child is, one sees, and does not forget; nor, grown, whom one knew as one
+                // (Amendment A-117).
+                let key = FactKey::pair(mind, SEEMS_YOUNG, other);
+                let (knew, youth) = (view.read(key), young(view, other));
+                let knew = knew.and_then(|f| f.value.as_int());
+                let grown = young(view, mind).is_none();
+                let from = Some(FactKey::new(other, LIVING_YOUTH));
+                match (knew, youth) {
+                    (Some(was), None) if was > 0 && grown => {
+                        push(key, Change::Set(Value::Int(0)), "grew_up", from);
+                    }
+                    (Some(was), None) if was > 0 => {
+                        push(key, Change::Tombstone, "grew_up", from);
+                    }
+                    (was, Some(now)) if was != Some(now) => {
+                        push(key, Change::Set(Value::Int(now)), "seems", from);
+                    }
+                    _ => {}
+                }
                 for (of, seems) in SHOWS {
                     let from = FactKey::new(other, of);
                     let shown = view.read(from).and_then(|f| f.value.as_int()).unwrap_or(0);

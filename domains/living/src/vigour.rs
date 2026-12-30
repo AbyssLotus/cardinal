@@ -1,8 +1,10 @@
 //! Vigour (Vol. III Ch. 2; Amendment A-116): how much of the strength and pace one was made with one has.
 //! Old wounds take some of it for good, and illness for as long as it lasts.
 
+use crate::ages::AgeRules;
+use crate::birth::FamilyRules;
 use crate::illness::SicknessRules;
-use crate::schema::{BUILD, HEALTH, INJURY, SICKNESS, STRENGTH, VIGOUR};
+use crate::schema::{BORN, BUILD, EXPECTING, HEALTH, INJURY, SICKNESS, STRENGTH, VIGOUR};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -26,20 +28,34 @@ kernel::world_rules! {
     }
 }
 
-const READS: &[FactType] = &[BUILD, HEALTH, INJURY, SICKNESS, STRENGTH, VIGOUR];
+const READS: &[FactType] = &[
+    BORN, BUILD, EXPECTING, HEALTH, INJURY, SICKNESS, STRENGTH, VIGOUR,
+];
 const WRITES: &[FactType] = &[BUILD, STRENGTH, VIGOUR];
+
+/// What takes of people's vigour: illness, their age, and expecting a child, as far as a world has them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Takes {
+    /// Illness (Amendment A-115).
+    pub sickness: Option<SicknessRules>,
+    /// Being very young, or old (Amendment A-117).
+    pub ages: Option<AgeRules>,
+    /// Expecting a child (Amendment A-118).
+    pub family: Option<FamilyRules>,
+}
 
 /// Works out how much vigour each has, and how strong they are for it.
 pub struct Vigour {
+    clock: SimClock,
     step: Step,
-    sickness: Option<SicknessRules>,
+    takes: Takes,
 }
 
 impl Vigour {
-    /// By what illness takes, an hour at a time on `clock`.
-    pub fn new(clock: SimClock, sickness: Option<SicknessRules>) -> Self {
+    /// By what `takes` of it, an hour at a time on `clock`.
+    pub fn new(clock: SimClock, takes: Takes) -> Self {
         let step = clock.step(3_600_000);
-        Self { step, sickness }
+        Self { clock, step, takes }
     }
 
     fn of(&self, view: &dyn CommittedView, who: EntityId) -> i64 {
@@ -47,8 +63,26 @@ impl Vigour {
             let held = view.read(FactKey::new(who, fact));
             held.and_then(|f| f.value.as_int()).unwrap_or(0)
         };
-        let ill = self.sickness.map_or(0, |r| r.weakens_percent);
+        let ill = self.takes.sickness.map_or(0, |r| r.weakens_percent);
         let left = (FULL - int(INJURY)) * (FULL - int(SICKNESS) * ill / 100) / FULL;
+        let now = self.clock.ms_at(view.tick()) as i64;
+        let born = view.read(FactKey::new(who, BORN));
+        let born = born.and_then(|f| f.value.as_int());
+        let aged = self.takes.ages.zip(born);
+        let aged = aged.map_or(FULL, |(r, born)| r.vigour(now - born));
+        // The nearer its time, the more a child takes.
+        let expecting = view.read(FactKey::new(who, EXPECTING));
+        let expecting = expecting.and_then(|f| f.value.as_vec3());
+        let carries = self
+            .takes
+            .family
+            .zip(expecting)
+            .map_or(0, |(r, [due, _, _])| {
+                let all = r.carries_days.max(1) * 86_400_000;
+                let gone = (all - (due - now)).clamp(0, all);
+                FULL * r.slows_percent / 100 * (gone / 1000) / (all / 1000)
+            });
+        let left = left * aged / FULL * (FULL - carries) / FULL;
         left.clamp(0, FULL)
     }
 }

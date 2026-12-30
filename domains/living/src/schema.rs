@@ -52,6 +52,27 @@ pub const INJURY: FactType = FactType::new("living.vital.injury");
 pub const VIGOUR: FactType = FactType::new("living.capability.vigour");
 /// How strong it would be with all its vigour.
 pub const BUILD: FactType = FactType::new("living.capability.build");
+/// When an organism was born, in milliseconds of the world's time; before it began, less than nothing
+/// (Amendment A-117).
+pub const BORN: FactType = FactType::new("living.vital.born");
+/// How far from grown a child is, in hundredths of a percent; nothing, of the grown.
+pub const YOUTH: FactType = FactType::new("living.vital.youth");
+/// Too young to walk.
+pub const INFANT: FactType = FactType::new("living.vital.infant");
+/// Dying of old age.
+pub const FAILING: FactType = FactType::new("living.vital.failing");
+/// Whether it can bear children (Amendment A-118).
+pub const BEARS: FactType = FactType::new("living.capability.bears");
+/// Expecting a child: `[when, in milliseconds, by whom, 0]`.
+pub const EXPECTING: FactType = FactType::new("living.vital.expecting");
+/// Just born: who bore it. Every domain gives it what is theirs the tick after.
+pub const BIRTH: FactType = FactType::new("living.birth");
+/// Whose child it is (a fact about a pair: the child, and each parent).
+pub const PARENT: FactType = FactType::new("living.parent");
+/// What ages and families come to (Amendments A-117, A-118).
+pub const LIVES: &[FactType] = &[
+    BORN, YOUTH, INFANT, FAILING, BEARS, EXPECTING, BIRTH, PARENT,
+];
 /// What illness, wounds and the care of them come to (Amendments A-115, A-116).
 pub const AILMENTS: &[FactType] = &[
     SICKNESS, COURSE, IMMUNE, ACT_TEND, TENDED, INJURY, VIGOUR, BUILD,

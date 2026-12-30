@@ -13,6 +13,7 @@ use crate::schema::{
     OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER,
     SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
 };
+use crate::schema::{LIVING_BIRTH, LIVING_PARENT};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -111,6 +112,8 @@ pub const LEFT: i64 = 34;
 pub const UNFAITHFUL: i64 = 35;
 /// [`TALE_KIND`]: looked after them when they were ill (Amendment A-115).
 pub const TENDED: i64 = 36;
+/// [`TALE_KIND`]: bore them (Amendment A-118).
+pub const BORE: i64 = 37;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -184,6 +187,8 @@ const WITNESS_READS: &[FactType] = &[
     ECON_UNPAID,
     LIVING_SICKNESS,
     LIVING_TENDED,
+    LIVING_BIRTH,
+    LIVING_PARENT,
     SOC_HEAD,
     SOC_HOUSEHOLD,
     PHYS_DID,
@@ -406,6 +411,28 @@ impl System for Witness {
                 let deed = FactKey::pair(who, LIVING_TENDED, by);
                 accounts.insert(account, (minds, deed, same));
             }
+        }
+        // A child is born, and its parents and whoever they live with know of it (Amendment A-118).
+        for child in view.entities_with(LIVING_BIRTH) {
+            let born = FactKey::new(child, LIVING_BIRTH);
+            let Some(bore) = entity(view, born) else {
+                continue;
+            };
+            let mut minds: BTreeSet<EntityId> = [bore].into();
+            minds.extend(view.read_about(child, LIVING_PARENT).iter().map(|p| p.0));
+            minds.extend(view.holding(IN_SIGHT, Value::Entity(bore)));
+            if let Some(house) = entity(view, FactKey::new(bore, SOC_HOUSEHOLD)) {
+                minds.extend(view.holding(SOC_HOUSEHOLD, Value::Entity(house)));
+            }
+            let alive = |m: &EntityId| int(view, FactKey::new(*m, LIVING_HEALTH)) != Some(0);
+            minds.retain(|m| *m != child && alive(m));
+            let account = Account {
+                kind: BORE,
+                by: Some(bore),
+                to: child,
+                of: None,
+            };
+            accounts.insert(account, (minds.into_iter().collect(), born, HOUR_MS));
         }
         // What the head of a town has decided is cried through it (Amendment A-67).
         let towns = match basis {

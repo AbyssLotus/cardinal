@@ -6,7 +6,7 @@
 use crate::judgement::BANISHED;
 use crate::schema::{
     ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE,
-    OWNER, RESPECT, ROLE, SENTENCE, SWORN, TEMPERAMENT,
+    OWNER, RESPECT, ROLE, SENTENCE, SWORN, TEMPERAMENT, YOUTH,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -42,6 +42,7 @@ const POSTS_READS: &[FactType] = &[
     SENTENCE,
     SWORN,
     TEMPERAMENT,
+    YOUTH,
 ];
 const POSTS_WRITES: &[FactType] = &[ACT_TAKE_POST, HEAD, JOB_LAST, JOB_OPEN, MEMBER, ROLE];
 
@@ -83,7 +84,9 @@ impl Posts {
             return (false, None);
         };
         let people = view.holding(MEMBER, Value::Entity(town)).into_iter();
-        let people: Vec<EntityId> = people.filter(|p| *p != head && person(view, *p)).collect();
+        let people: Vec<EntityId> = people
+            .filter(|p| *p != head && person(view, *p) && !young(view, *p))
+            .collect();
         // Whom each is in it with. One alone is no plot.
         let with = |p: &EntityId| {
             entity(view, FactKey::pair(*p, SWORN, head)).filter(|l| people.contains(l))
@@ -138,7 +141,7 @@ impl Posts {
         let people: Vec<EntityId> = view
             .holding(MEMBER, Value::Entity(town))
             .into_iter()
-            .filter(|p| lives(view, *p))
+            .filter(|p| lives(view, *p) && !young(view, *p))
             .collect();
         let worth = |who: EntityId| {
             let fond: i64 = people
@@ -167,6 +170,11 @@ impl Posts {
 /// Whether `who` is someone living, and not a household or a beast.
 fn person(view: &dyn CommittedView, who: EntityId) -> bool {
     view.read(FactKey::new(who, TEMPERAMENT)).is_some() && lives(view, who)
+}
+
+/// Whether `who` is a child (Amendment A-117): no child has a post, nor a say in who heads a town.
+fn young(view: &dyn CommittedView, who: EntityId) -> bool {
+    view.read(FactKey::new(who, YOUTH)).is_some()
 }
 
 /// Whether `who` is a person, and alive.
@@ -232,6 +240,7 @@ impl System for Posts {
             let member = view.read(FactKey::new(who, MEMBER)).is_some();
             let Some(job) = entity(view, ask).filter(|j| {
                 lives(view, who)
+                    && !young(view, who)
                     && !just_given
                     && (member || Self::joins(view, who, *j).is_some())
                     && view.read(FactKey::new(*j, JOB_TO)).is_some()

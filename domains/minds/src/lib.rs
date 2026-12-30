@@ -13,6 +13,7 @@ pub mod ambition;
 pub mod character;
 pub mod gait;
 pub mod judge;
+pub mod nature;
 pub mod schema;
 pub mod seam;
 pub mod speech;
@@ -267,6 +268,18 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// How little ones are looked after (Amendment A-119). Without these, they are not.
+    pub struct RearingRules in "rules.rearing" {
+        /// How many hours until one sees to a little one again.
+        every_hours,
+        /// What it is worth then; and more, up to four times as much, the longer it is.
+        go_points,
+        /// How fond of a child not one's own one must be, to do so.
+        fond_above,
+    }
+}
+
+kernel::world_rules! {
     /// How what people live through changes them (Amendment A-112), in points of a dial. Without these,
     /// they are always as they were.
     pub struct CharacterRules in "rules.character" {
@@ -446,6 +459,8 @@ impl Domain for MindsDomain {
         }
         // Each goes at the pace they can (Amendment A-116).
         systems.push(Box::new(gait::Gait));
+        // And children take after their parents (Amendment A-118).
+        systems.push(Box::new(nature::Nature));
         // What becomes of people by what they live through, and what they want (Amendments A-112,
         // A-113).
         if let Some(rules) = c.rules.character {
@@ -554,6 +569,11 @@ mod tests {
                     fond_above: 4_000,
                     go_points: 300,
                     say_points: 400,
+                }),
+                rearing: Some(RearingRules {
+                    every_hours: 6,
+                    go_points: 500,
+                    fond_above: 7_000,
                 }),
                 nursing: Some(NursingRules {
                     ill_above: 2_000,

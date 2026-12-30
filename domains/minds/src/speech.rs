@@ -41,6 +41,8 @@ const READS: &[FactType] = &[
     TRUST,
     CONFIDED,
     HUSHED,
+    SEEMS_YOUNG,
+    FELT_YOUTH,
     BONDED,
     AMBITION,
     YEARNING,
@@ -201,10 +203,17 @@ impl Speaker<'_> {
         self.view
             .read_about(self.me, FELT_ANGER)
             .into_iter()
+            // Nobody wishes a child ill (Amendment A-117).
+            .filter(|(who, _)| !self.a_child(*who))
             .map(|(who, f)| (self.level(Some(f)), std::cmp::Reverse(who)))
             .max()
             .filter(|(angry, _)| *angry > 0)
             .map(|(_, who)| who.0)
+    }
+    /// Whether `who` is a child, as far as it knows (Amendment A-117).
+    fn a_child(&self, who: EntityId) -> bool {
+        let seems = self.about(SEEMS_YOUNG, who);
+        seems.is_some_and(|f| f.value.as_int() > Some(0))
     }
     /// Whether it knows that it was caught lying about `whom` (Amendment A-92).
     fn caught_lying_about(&self, whom: EntityId) -> bool {
@@ -370,7 +379,7 @@ impl Speech {
             .view
             .read(FactKey::new(tale, TALE_KIND))
             .and_then(|f| f.value.as_int())
-            .is_some_and(|k| [TALE_KILLED, TALE_DIED, TALE_MARRIED].contains(&k));
+            .is_some_and(|k| [TALE_KILLED, TALE_DIED, TALE_MARRIED, TALE_BORE].contains(&k));
         // Whoever it was done to has the best right to hear it; and a death is everyone's news, and a
         // marriage.
         let mut worth = (self.rules.tale_points + moved / 10) * self.spite(s, tale) / 100
@@ -677,17 +686,21 @@ impl Speech {
                 return Some(say(FULL, to, kind, None));
             }
             said.extend(self.ask(s, to));
-            said.extend(self.insult(s, to));
+            // What is between the grown is not for children, on either side (Amendment A-117).
+            let between_grown = s.own(FELT_YOUTH).is_none() && !s.a_child(to);
             said.extend(self.plead(s, to));
             said.extend(self.comfort(s, to));
-            said.extend(self.demand(s, near, to));
-            said.extend(self.slander(s, near, to));
-            said.extend(self.sound_out(s, near, to));
-            said.extend(self.confide(s, near, to));
-            said.extend(self.confess(s, near, to));
-            said.extend(self.propose(s, to));
-            said.extend(self.endear(s, near, to));
-            said.extend(self.part(s, to));
+            if between_grown {
+                said.extend(self.insult(s, to));
+                said.extend(self.demand(s, near, to));
+                said.extend(self.slander(s, near, to));
+                said.extend(self.sound_out(s, near, to));
+                said.extend(self.confide(s, near, to));
+                said.extend(self.confess(s, near, to));
+                said.extend(self.propose(s, to));
+                said.extend(self.endear(s, near, to));
+                said.extend(self.part(s, to));
+            }
             let angry = s.feels(FELT_ANGER, to);
             let asked = s.about(HEARD, to).filter(|f| {
                 f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY)

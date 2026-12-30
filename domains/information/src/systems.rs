@@ -50,11 +50,16 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::LIVING_MOOD,
     crate::schema::LIVING_SICKNESS,
     crate::schema::LIVING_VIGOUR,
+    crate::schema::LIVING_YOUTH,
+    crate::schema::LIVING_INFANT,
+    crate::schema::LIVING_PARENT,
     crate::schema::LIVING_SHAME,
     crate::schema::SOC_BOND,
     crate::schema::FELT_MOOD,
     crate::schema::FELT_SICKNESS,
     crate::schema::FELT_VIGOUR,
+    crate::schema::FELT_YOUTH,
+    crate::schema::BORN_OF,
     crate::schema::FELT_SHAME,
     crate::schema::BONDED,
     crate::schema::LIVING_LONELINESS,
@@ -177,6 +182,8 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_MOOD,
     crate::schema::FELT_SICKNESS,
     crate::schema::FELT_VIGOUR,
+    crate::schema::FELT_YOUTH,
+    crate::schema::BORN_OF,
     crate::schema::FELT_SHAME,
     crate::schema::BONDED,
     crate::schema::FELT_PRIDE,
@@ -269,6 +276,18 @@ fn entities(view: &dyn CommittedView, key: FactKey) -> BTreeSet<EntityId> {
             _ => None,
         })
         .collect()
+}
+
+/// How far `who` is from being grown, if at all: past all the way, while too young to walk (Amendment
+/// A-117).
+pub(crate) fn young(view: &dyn CommittedView, who: EntityId) -> Option<i64> {
+    let youth = int(view, FactKey::new(who, crate::schema::LIVING_YOUTH))?;
+    let infant = view.read(FactKey::new(who, crate::schema::LIVING_INFANT));
+    Some(if infant.is_some() {
+        10_000 + youth
+    } else {
+        youth
+    })
 }
 
 /// The air temperature where `entity` stands: its place's, or the nearest enclosing place's.
@@ -589,6 +608,14 @@ impl Perception {
         ] {
             let level = value(view, FactKey::new(mind, body));
             self.mirror(view, ctx, out, FactKey::new(mind, felt), level, "felt");
+        }
+        // How old one is, as far as it matters, and whose one is (Amendments A-117, A-118).
+        let youth = young(view, mind).map(Value::Int);
+        let key = FactKey::new(mind, crate::schema::FELT_YOUTH);
+        self.mirror(view, ctx, out, key, youth, "felt");
+        for (parent, f) in view.read_about(mind, crate::schema::LIVING_PARENT) {
+            let key = FactKey::pair(mind, crate::schema::BORN_OF, parent);
+            self.mirror(view, ctx, out, key, Some(f.value), "felt");
         }
         // Whom one lives among, and what one has to spend (Amendment A-64).
         let house = value(view, FactKey::new(mind, crate::schema::SOC_HOUSEHOLD));
@@ -1102,6 +1129,7 @@ impl PerEntity for Perception {
 
 // Fondness reads who each mind is watching, both minds' temperaments, and what it already feels.
 const FONDNESS_READS: &[FactType] = &[
+    crate::schema::LIVING_PARENT,
     IN_SIGHT,
     MIND_TEMPERAMENT,
     AFFECTION,
@@ -1130,22 +1158,35 @@ pub struct Fondness {
     step: Step,
     per_hour: i64,
     fade_per_day: i64,
+    kinship: Option<KinshipRules>,
+}
+
+kernel::world_rules! {
+    /// What parents and children are to each other (Amendment A-118). Without these, no more than others.
+    pub struct KinshipRules in "rules.kinship" {
+        /// How fond of each other they are from the first.
+        from_birth,
+        /// How fond they stay however long they are apart, if nothing comes between them.
+        always,
+    }
 }
 
 impl Fondness {
     /// Grow fond at `per_hour` and fade at `fade_per_day` (hundredths of a percent), stepping as
-    /// `step` says.
+    /// `step` says; parents and children by `kinship`.
     pub const fn new(
         clock: kernel::time::SimClock,
         step: Step,
         per_hour: i64,
         fade_per_day: i64,
+        kinship: Option<KinshipRules>,
     ) -> Self {
         Self {
             clock,
             step,
             per_hour,
             fade_per_day,
+            kinship,
         }
     }
 }
@@ -1170,6 +1211,13 @@ impl System for Fondness {
         };
         let dt = self.step.dt_ms as i128;
         let mut out = Vec::new();
+        // Parents and children, both ways (Amendment A-118).
+        let mut own: BTreeSet<(EntityId, EntityId)> = BTreeSet::new();
+        for child in view.entities_with(crate::schema::LIVING_PARENT) {
+            for (parent, _) in view.read_about(child, crate::schema::LIVING_PARENT) {
+                own.extend([(child, parent), (parent, child)]);
+            }
+        }
         for mind in view.entities_with(MIND_TEMPERAMENT) {
             let Some(mine) = temperament(mind) else {
                 continue;
@@ -1183,6 +1231,9 @@ impl System for Fondness {
             }
             let mut others: BTreeSet<EntityId> = watching.clone();
             others.extend(view.read_about(mind, AFFECTION).into_iter().map(|(o, _)| o));
+            if self.kinship.is_some() && lives(&mind) {
+                others.extend(own.iter().filter(|(a, _)| *a == mind).map(|(_, b)| *b));
+            }
             for other in others.into_iter().filter(|o| *o != mind) {
                 let Some(theirs) = temperament(other) else {
                     continue;
@@ -1196,7 +1247,11 @@ impl System for Fondness {
                         .map_or(0, |l| l.at(self.clock, view.tick(), 0, 10_000))
                 };
                 let angry = feels(crate::schema::FELT_ANGER);
-                let next = if angry > 0 {
+                let kin = self.kinship.filter(|_| own.contains(&(mind, other)));
+                let new = view.read(key).is_none();
+                let next = if let (Some(k), true, 0) = (kin, new, angry) {
+                    k.from_birth
+                } else if angry > 0 {
                     let loss = kernel::fixed::div_dither(
                         4 * self.per_hour as i128 * angry as i128 * dt / 10_000,
                         3_600_000,
@@ -1224,7 +1279,7 @@ impl System for Fondness {
                         86_400_000,
                         &mut rng,
                     ) as i64;
-                    (held - loss).max(0)
+                    (held - loss).max(kin.map_or(0, |k| k.always.min(held)))
                 };
                 if next == held {
                     continue;

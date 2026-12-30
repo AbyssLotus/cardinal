@@ -11,7 +11,8 @@ impl Think {
         };
         let mind = w.mind;
         let open = mind.view.read_about(mind.me, OPEN_POST);
-        if open.is_empty() {
+        // Nor is a post for a child (Amendment A-117).
+        if open.is_empty() || mind.own(crate::schema::FELT_YOUTH).is_some() {
             return;
         }
         let restless = mind

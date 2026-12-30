@@ -37,6 +37,7 @@
 
 pub mod act;
 pub mod air;
+pub mod birth;
 pub mod calendar;
 pub mod climate;
 pub mod composition;
@@ -324,6 +325,7 @@ impl Domain for PhysicalDomain {
             || fact_type == schema::ICE
             || fact_type == schema::POSITION
             || fact_type == schema::BODY_SIZE
+            || fact_type == schema::GROWN_SIZE
             || fact_type == schema::HEADING
             || fact_type == schema::MOTION_TARGET
             || fact_type == schema::MOTION_START
@@ -557,6 +559,8 @@ impl Domain for PhysicalDomain {
                 c.sight_min_illumination,
             )),
         ];
+        // Bodies for the newborn (Amendment A-118).
+        systems.push(Box::new(birth::Growth::new(c.clock)));
         // Bodies for residents crossing into the scene (Amendment A-24).
         if let Some(body) = c.resident_body {
             systems.push(Box::new(seam::Seam::new(body, c.pantry_body)));
@@ -638,7 +642,7 @@ impl Domain for PhysicalDomain {
             composition::compose_bounded(current, changes, 0, schema::MAX_SIZE)
         } else if fact_type == schema::ACT_PUSH {
             composition::compose_push(changes)
-        } else if fact_type == schema::BODY_SIZE {
+        } else if fact_type == schema::BODY_SIZE || fact_type == schema::GROWN_SIZE {
             composition::compose_vec3(current, changes, Some((0, schema::MAX_SIZE)))
         } else if fact_type == schema::HEADING {
             composition::compose_heading(current, changes)
