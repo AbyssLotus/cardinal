@@ -325,6 +325,8 @@ pub const ECON_ESTATE: FactType = FactType::new("economy.estate");
 pub const SOC_ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
 /// What a mind is driven by, `[motive, dial, 0]` — **decision systems'** (Amendment A-51).
 pub const MIND_MOTIVE: FactType = FactType::new("mind.motive");
+/// What a mind wants of its life — **Minds'** (Amendment A-113).
+pub const MIND_AMBITION: FactType = FactType::new("mind.ambition");
 
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[

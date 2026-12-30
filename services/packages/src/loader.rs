@@ -345,6 +345,8 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             comfort: package.comfort_rules,
             pride: package.pride_rules,
             courting: package.courting_rules,
+            character: package.character_rules,
+            ambitions: package.ambition_rules,
             esteem: package.esteem_rules,
             disgrace: package.disgrace_rules,
             secrets: package.secret_rules,

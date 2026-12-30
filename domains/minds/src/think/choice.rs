@@ -104,6 +104,13 @@ impl Weights {
         self
     }
 
+    /// The same, where one thing weighs `percent` as much.
+    pub(crate) fn driven(mut self, reason: i64, percent: i64) -> Self {
+        let slot = &mut self.0[reason as usize];
+        *slot = *slot * percent / 100;
+        self
+    }
+
     pub(crate) fn weigh(&self, reason: i64, points: i64) -> i64 {
         points * self.0.get(reason as usize).copied().unwrap_or(100) / 100
     }
@@ -123,7 +130,20 @@ impl Think {
             .map(|l| l.at(self.clock, tick, 0, full));
         let still = self.rules.mourning.map_or(0, |r| r.still_percent);
         let heart = 100 + spirits * mood / full;
-        Weights::of(mind).listless(heart - still * grief.max().unwrap_or(0) / full)
+        let weights = Weights::of(mind).listless(heart - still * grief.max().unwrap_or(0) / full);
+        // What brings one nearer to what one wants of one's life is worth the more (Amendment A-113).
+        let want = mind.own(crate::schema::AMBITION);
+        let towards = match want
+            .and_then(|f| f.value.as_vec3())
+            .map(|[kind, _, _]| kind)
+        {
+            Some(crate::ambition::RICHES) => REASON_WORK,
+            Some(crate::ambition::A_TRADE) => REASON_POST,
+            _ => return weights,
+        };
+        let yearning = mind.own_level(crate::schema::YEARNING, self.clock, tick);
+        let drive = self.rules.ambitions.map_or(0, |r| r.drive_percent);
+        weights.driven(towards, 100 + drive * yearning.unwrap_or(0) / full)
     }
 }
 

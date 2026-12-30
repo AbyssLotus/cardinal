@@ -29,12 +29,17 @@ impl Think {
             .read_about(mind.me, CAST_OUT)
             .into_iter()
             .map(|(town, _)| town)
+            // Or whoever leaves of their own will (Amendment A-114).
+            .chain(mind.own_entity(crate::schema::LEAVING))
             .collect();
         if from.is_empty() {
             return;
         }
         // To where one belongs by now, or else the nearest one knows of that has not cast one out.
-        let known = match mind.own_entity(crate::schema::FELT_TOWN) {
+        let known = match mind
+            .own_entity(crate::schema::FELT_TOWN)
+            .filter(|t| !from.contains(t))
+        {
             Some(town) => vec![town],
             None => {
                 let refuges = mind.view.read_about(mind.me, REFUGE).into_iter();

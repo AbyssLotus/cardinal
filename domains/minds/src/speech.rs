@@ -7,8 +7,8 @@
 
 use crate::schema::*;
 use crate::{
-    BiddingRules, ComfortRules, CourtingRules, DisgraceRules, EsteemRules, PrideRules,
-    QuarrelRules, SchemeRules, SecretRules, SpeechRules, SpiritRules,
+    AmbitionRules, BiddingRules, ComfortRules, CourtingRules, DisgraceRules, EsteemRules,
+    PrideRules, QuarrelRules, SchemeRules, SecretRules, SpeechRules, SpiritRules,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -42,6 +42,8 @@ const READS: &[FactType] = &[
     CONFIDED,
     HUSHED,
     BONDED,
+    AMBITION,
+    YEARNING,
     IN_EARSHOT,
     HEARD,
     AFFECTION,
@@ -112,6 +114,8 @@ pub struct Bearing {
     pub comfort: Option<ComfortRules>,
     /// What pride does.
     pub pride: Option<PrideRules>,
+    /// What people want of their lives (Amendment A-113).
+    pub ambitions: Option<AmbitionRules>,
     /// How people court each other (Amendment A-109).
     pub courting: Option<CourtingRules>,
     /// What one's opinion of someone is worth (Amendment A-105).

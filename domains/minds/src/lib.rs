@@ -9,6 +9,8 @@
 //! **Domains never import domains** (Vol. V Ch. 1 §1.1, rule 2): this crate depends on `kernel`
 //! alone, and names beliefs and intents by their published fact ids.
 
+pub mod ambition;
+pub mod character;
 pub mod judge;
 pub mod schema;
 pub mod seam;
@@ -248,6 +250,56 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// How what people live through changes them (Amendment A-112), in points of a dial. Without these,
+    /// they are always as they were.
+    pub struct CharacterRules in "rules.character" {
+        /// How much less bold one is, for being struck, threatened, or robbed with threats.
+        cowed,
+        /// How much more vengeful, for a grave wrong; and how much less honour is to one, cast out.
+        embittered,
+        /// How much less open, or given to love, for being left, deceived or betrayed.
+        guarded,
+        /// How much less one feels for others, for having killed.
+        hardened,
+        /// How much less one seeks company, and feels the more for others, when someone near dies.
+        bereaved,
+        /// How much kinder one is, for a kindness when one was low.
+        softened,
+        /// How fond one must be of someone, for their death to change one.
+        near_above,
+        /// How far from what one was one can come to be.
+        most,
+    }
+}
+
+kernel::world_rules! {
+    /// What people want of their lives (Amendments A-113, A-114). Without these, nothing.
+    pub struct AmbitionRules in "rules.ambitions" {
+        /// How much a thing must matter to one, of a hundred, to want it for years.
+        driven_above,
+        /// How much more one wants it for each day without it, in hundredths of a percent.
+        yearn_per_day,
+        /// How much of the contentment of having it goes in a day.
+        content_per_day,
+        /// How many days until one wants something else.
+        rest_days,
+        /// How many days until one gives it up.
+        give_up_days,
+        /// The least coin that is riches to anyone.
+        riches_least,
+        /// How many times what one has, to be rich.
+        richer_times,
+        /// How much one must want to be gone, to go.
+        leave_above,
+        /// How much more what brings one nearer to it weighs, in percent, wanted as much as can be.
+        drive_percent,
+        /// How much readier one is to tell someone one loves them, or to plot, in hundredths of a
+        /// percent of fondness or of anger.
+        eager,
+    }
+}
+
+kernel::world_rules! {
     /// How people court each other (Amendments A-109 to A-111), in hundredths of a percent of fondness
     /// where nothing else is said. Without these, two become lovers when both are fond enough,
     /// without a word said.
@@ -334,7 +386,15 @@ impl Domain for MindsDomain {
     fn cardinality(&self, fact_type: FactType) -> Cardinality {
         // A mind's motives and style are sets of dials; the trace's parts, a set of needs met
         // (Amendment A-51).
-        if [schema::MOTIVE, schema::STYLE, schema::PARTS, schema::TOLD].contains(&fact_type) {
+        if [
+            schema::MOTIVE,
+            schema::STYLE,
+            schema::NATURE,
+            schema::PARTS,
+            schema::TOLD,
+        ]
+        .contains(&fact_type)
+        {
             Cardinality::Many
         } else {
             Cardinality::One
@@ -360,11 +420,20 @@ impl Domain for MindsDomain {
                     pride: c.rules.pride,
                     esteem: c.rules.esteem,
                     courting: c.rules.courting,
+                    ambitions: c.rules.ambitions,
                     disgrace: c.rules.disgrace,
                     secrets: c.rules.secrets,
                 },
                 hungry,
             )));
+        }
+        // What becomes of people by what they live through, and what they want (Amendments A-112,
+        // A-113).
+        if let Some(rules) = c.rules.character {
+            systems.push(Box::new(character::Character::new(rules)));
+        }
+        if let Some(rules) = c.rules.ambitions {
+            systems.push(Box::new(ambition::Ambitions::new(c.clock, rules)));
         }
         // What heads of towns make of what is done in them (Amendment A-67).
         if let Some(rules) = c.rules.judging {
@@ -466,6 +535,28 @@ mod tests {
                     fond_above: 4_000,
                     go_points: 300,
                     say_points: 400,
+                }),
+                character: Some(CharacterRules {
+                    cowed: 3,
+                    embittered: 6,
+                    guarded: 10,
+                    hardened: 10,
+                    bereaved: 5,
+                    softened: 1,
+                    near_above: 6_000,
+                    most: 25,
+                }),
+                ambitions: Some(AmbitionRules {
+                    driven_above: 60,
+                    yearn_per_day: 50,
+                    content_per_day: 100,
+                    rest_days: 60,
+                    give_up_days: 700,
+                    riches_least: 100,
+                    richer_times: 5,
+                    leave_above: 2_500,
+                    drive_percent: 50,
+                    eager: 1_500,
                 }),
                 courting: Some(CourtingRules {
                     confess_above: 8_000,
@@ -622,6 +713,7 @@ mod tests {
             "economy.act.pay_much",
             "society.act.take_post",
             "society.act.judge",
+            "society.act.leave_town",
             "living.act.rest",
             "physical.act.dig",
             "physical.act.mend",

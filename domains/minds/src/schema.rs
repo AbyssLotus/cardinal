@@ -170,6 +170,12 @@ pub const OWNED: &[FactType] = &[
     MADE_UP,
     SOUNDED_OUT,
     HUSHED,
+    AMBITION,
+    PAST_AMBITION,
+    YEARNING,
+    FULFILMENT,
+    LEAVING,
+    NATURE,
     MOURNED,
     SWORN,
     JUDGED,
@@ -276,6 +282,22 @@ pub const LOVERS: i64 = 1;
 pub const SPOUSES: i64 = 3;
 /// Information: who told one a tale in confidence (Amendment A-108).
 pub const CONFIDED: FactType = FactType::new("info.belief.confided");
+/// What a mind wants of its life (Amendment A-113): `[what, how much or where, 0]`, of the kinds in
+/// [`crate::ambition`].
+pub const AMBITION: FactType = FactType::new("mind.ambition");
+/// What it wanted before that: had, or given up.
+pub const PAST_AMBITION: FactType = FactType::new("mind.past_ambition");
+/// How much it wants it: a level, rising for as long as it has not got it.
+pub const YEARNING: FactType = FactType::new("mind.yearning");
+/// How content it is still to have got what it wanted: a level, falling.
+pub const FULFILMENT: FactType = FactType::new("mind.fulfilment");
+/// The town a mind is leaving for good (Amendment A-114).
+pub const LEAVING: FactType = FactType::new("mind.leaving");
+/// Society's intent: to be of one's town no longer.
+pub const ACT_LEAVE_TOWN: FactType = FactType::new("society.act.leave_town");
+/// What a mind was like before what happened to it (Amendment A-112): a set of `[dial, value, 0]`, a
+/// dial of its style being a hundred more.
+pub const NATURE: FactType = FactType::new("mind.nature");
 /// Whom one has offered to keep a tale quiet for, for money (Amendment A-108): of the pair (mind,
 /// tale).
 pub const HUSHED: FactType = FactType::new("mind.hushed");
@@ -487,6 +509,10 @@ pub const TALE_COURTED: i64 = 32;
 pub const TALE_MARRIED: i64 = 33;
 /// [`TALE_KIND`]: left them (Amendment A-111).
 pub const TALE_LEFT: i64 = 34;
+/// [`TALE_KIND`]: was unfaithful to them.
+pub const TALE_UNFAITHFUL: i64 = 35;
+/// [`TALE_KIND`]: told what they had said in confidence (Amendment A-108).
+pub const TALE_BETRAYED: i64 = 29;
 /// Of whom one has made something up (Amendment A-97): a fact about the pair (mind, whom), whoever it
 /// was said to be done to.
 pub const MADE_UP: FactType = FactType::new("mind.made_up");

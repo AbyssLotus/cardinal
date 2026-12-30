@@ -98,6 +98,10 @@ pub struct MindRules {
     pub mourning: Option<crate::MourningRules>,
     /// Who comforts whom (Amendment A-103), if anyone.
     pub comfort: Option<crate::ComfortRules>,
+    /// How what they live through changes people (Amendment A-112), if it does.
+    pub character: Option<crate::CharacterRules>,
+    /// What people want of their lives (Amendment A-113), if anything.
+    pub ambitions: Option<crate::AmbitionRules>,
     /// How people court each other (Amendment A-109), if they do.
     pub courting: Option<crate::CourtingRules>,
     /// What one's opinion of someone is worth (Amendment A-105), if anything.
@@ -188,6 +192,9 @@ const THINK_READS: &[FactType] = &[
     crate::schema::FELT_PRIDE,
     crate::schema::FELT_MOOD,
     crate::schema::FELT_SHAME,
+    crate::schema::AMBITION,
+    crate::schema::YEARNING,
+    crate::schema::LEAVING,
     crate::schema::SEEMS,
     crate::schema::MOURNED,
     TALE,

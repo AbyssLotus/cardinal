@@ -66,6 +66,10 @@ pub struct WorldPackage {
     pub courting_rules: Option<minds::CourtingRules>,
     /// What it is to lose whom one loves (Amendment A-111).
     pub heartbreak_rules: Option<living::feelings::HeartbreakRules>,
+    /// How what people live through changes them (Amendment A-112), if it does.
+    pub character_rules: Option<minds::CharacterRules>,
+    /// What people want of their lives (Amendments A-113, A-114), if anything.
+    pub ambition_rules: Option<minds::AmbitionRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

@@ -17,6 +17,8 @@ use std::collections::BTreeSet;
 
 /// [`SOC_SENTENCE`]: cast out of the town — Society's.
 const BANISHED: i64 = 2;
+/// [`MIND_AMBITION`]: to live somewhere else — Minds'.
+const AWAY: i64 = 5;
 /// How many places deep in a town a thing may be.
 const DEEP: usize = 6;
 
@@ -28,6 +30,7 @@ const OF_THE_PLACE: &[FactType] = &[
 ];
 
 const READS: &[FactType] = &[
+    MIND_AMBITION,
     SOC_SENTENCE,
     SOC_HEAD,
     LIVING_HEALTH,
@@ -91,6 +94,70 @@ impl Exile {
             .map(|m| (m, Hearing::way(view, m, from, to)))
             .find(|(_, way)| !way.is_empty())
     }
+
+    /// `who`, leaving `town`, is told by those who know them of the other towns there are, the way there,
+    /// and what is there.
+    fn tell_the_way(
+        view: &dyn CommittedView,
+        who: EntityId,
+        town: EntityId,
+        sentence: FactKey,
+        push: &mut impl FnMut(FactKey, Change, &'static str, FactKey),
+    ) {
+        let mut said: BTreeSet<FactKey> = BTreeSet::new();
+        for other in view.entities_with(SOC_HEAD) {
+            if other == town {
+                continue;
+            }
+            let Some((guide, way)) = Self::guide(view, town, other) else {
+                continue; // nobody has ever been there
+            };
+            let refuge = FactKey::pair(who, REFUGE, other);
+            push(refuge, Change::Set(Value::Entity(guide)), "told", sentence);
+            // Where in the town one stands, as whoever knows it says; the way on from
+            // there; what is there; and what of that is food.
+            let mut told: BTreeSet<(FactType, EntityId, EntityId)> = BTreeSet::new();
+            let around = ancestry(view, who, PHYS_CONTAINED_IN).into_iter().skip(1);
+            for at in around.take_while(|at| *at != town) {
+                if let Some(one) = Self::knower(view, at) {
+                    told.extend(OF_THE_WAY.iter().map(|f| (*f, at, one)));
+                }
+            }
+            for by in way.into_iter().chain([other]) {
+                told.extend(OF_THE_WAY.iter().map(|f| (*f, by, guide)));
+            }
+            for (thing, _) in view.read_about(guide, PLACE_OF) {
+                let moves = view.read(FactKey::new(thing, PHYS_MOBILE)).is_some();
+                if moves || !Self::within(view, guide, thing, other) {
+                    continue;
+                }
+                told.extend(OF_THE_PLACE.iter().map(|f| (*f, thing, guide)));
+                for f in view.read_all(FactKey::pair(guide, HELD, thing)) {
+                    if let Some([good, _, _]) = f.value.as_vec3() {
+                        told.insert((NUTRITION, EntityId::from_raw(good as u64), guide));
+                    }
+                }
+                if let Some(good) = entity(view, FactKey::pair(guide, YIELDS, thing)) {
+                    told.insert((NUTRITION, good, guide));
+                }
+            }
+            for (fact, about, by) in told {
+                let mine = FactKey::pair(who, fact, about);
+                let again = !said.insert(mine);
+                if again || about == who || view.read(mine).is_some() {
+                    continue; // one knows better oneself
+                }
+                let theirs = FactKey::pair(by, fact, about);
+                for f in view.read_all(theirs) {
+                    let change = match fact == HELD {
+                        true => Change::Add(f.value),
+                        false => Change::Set(f.value),
+                    };
+                    push(mine, change, "told", theirs);
+                }
+            }
+        }
+    }
 }
 
 impl System for Exile {
@@ -136,59 +203,21 @@ impl System for Exile {
                     _ => continue,
                 }
                 push(knows, Change::Set(Value::Bool(true)), "cast_out", sentence);
-                let mut said: BTreeSet<FactKey> = BTreeSet::new();
-                for other in view.entities_with(SOC_HEAD) {
-                    if other == town {
-                        continue;
-                    }
-                    let Some((guide, way)) = Self::guide(view, town, other) else {
-                        continue; // nobody has ever been there
-                    };
-                    let refuge = FactKey::pair(who, REFUGE, other);
-                    push(refuge, Change::Set(Value::Entity(guide)), "told", sentence);
-                    // Where in the town one stands, as whoever knows it says; the way on from
-                    // there; what is there; and what of that is food.
-                    let mut told: BTreeSet<(FactType, EntityId, EntityId)> = BTreeSet::new();
-                    let around = ancestry(view, who, PHYS_CONTAINED_IN).into_iter().skip(1);
-                    for at in around.take_while(|at| *at != town) {
-                        if let Some(one) = Self::knower(view, at) {
-                            told.extend(OF_THE_WAY.iter().map(|f| (*f, at, one)));
-                        }
-                    }
-                    for by in way.into_iter().chain([other]) {
-                        told.extend(OF_THE_WAY.iter().map(|f| (*f, by, guide)));
-                    }
-                    for (thing, _) in view.read_about(guide, PLACE_OF) {
-                        let moves = view.read(FactKey::new(thing, PHYS_MOBILE)).is_some();
-                        if moves || !Self::within(view, guide, thing, other) {
-                            continue;
-                        }
-                        told.extend(OF_THE_PLACE.iter().map(|f| (*f, thing, guide)));
-                        for f in view.read_all(FactKey::pair(guide, HELD, thing)) {
-                            if let Some([good, _, _]) = f.value.as_vec3() {
-                                told.insert((NUTRITION, EntityId::from_raw(good as u64), guide));
-                            }
-                        }
-                        if let Some(good) = entity(view, FactKey::pair(guide, YIELDS, thing)) {
-                            told.insert((NUTRITION, good, guide));
-                        }
-                    }
-                    for (fact, about, by) in told {
-                        let mine = FactKey::pair(who, fact, about);
-                        let again = !said.insert(mine);
-                        if again || about == who || view.read(mine).is_some() {
-                            continue; // one knows better oneself
-                        }
-                        let theirs = FactKey::pair(by, fact, about);
-                        for f in view.read_all(theirs) {
-                            let change = match fact == HELD {
-                                true => Change::Add(f.value),
-                                false => Change::Set(f.value),
-                            };
-                            push(mine, change, "told", theirs);
-                        }
-                    }
-                }
+                Self::tell_the_way(view, who, town, sentence, &mut push);
+            }
+        }
+        // And whoever wants to be gone asks after the same (Amendment A-114).
+        let restless = match basis {
+            0 => None,
+            b => view.changed_since(MIND_AMBITION, b - 1),
+        };
+        for who in restless.unwrap_or_else(|| view.entities_with(MIND_AMBITION)) {
+            let wish = FactKey::new(who, MIND_AMBITION);
+            let away = view.read(wish).and_then(|f| f.value.as_vec3());
+            let known = !view.read_about(who, REFUGE).is_empty();
+            if let Some([AWAY, town, _]) = away.filter(|_| !known) {
+                let town = EntityId::from_raw(town.max(0) as u64);
+                Self::tell_the_way(view, who, town, wish, &mut push);
             }
         }
         out

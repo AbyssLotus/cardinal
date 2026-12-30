@@ -37,6 +37,8 @@ pub mod schema {
     pub const KIN: i64 = 2;
     /// [`BOND`]: married (Amendment A-110).
     pub const SPOUSES: i64 = 3;
+    /// To leave one's town for good (Amendment A-114): a request.
+    pub const ACT_LEAVE_TOWN: FactType = FactType::new("society.act.leave_town");
     /// The household someone left to live with whoever they married (Amendment A-110).
     pub const CAME_FROM: FactType = FactType::new("society.came_from");
     /// What one last told another of the bond between them (Amendment A-109) — **the information
@@ -177,6 +179,7 @@ pub mod schema {
         PANTRY_LEAVING,
         BOND,
         CAME_FROM,
+        ACT_LEAVE_TOWN,
         HOUSEHOLD,
         MEMBER,
         STAYING,
@@ -231,6 +234,7 @@ pub mod schema {
 }
 
 pub mod judgement;
+pub mod leaving;
 pub mod pledges;
 pub mod posts;
 pub mod residents;
@@ -423,6 +427,7 @@ impl Domain for SocietyDomain {
             c.part_below,
             c.courting,
         ))];
+        systems.push(Box::new(leaving::Leaving));
         if c.courting {
             systems.push(Box::new(pledges::Pledges));
         }
@@ -470,6 +475,8 @@ impl Domain for SocietyDomain {
             // Let back by one town as one comes to belong to another, one is of the first asked for
             // (Amendment A-68).
             false if fact_type == schema::MEMBER && wishes.len() > 1 => &wishes[..1],
+            // Gone from a town in the very tick one would have been of another, one is of that one.
+            false if fact_type == schema::MEMBER && wishes.len() == 1 => &wishes[..],
             // Over, or cast out, in the very tick one came together or moved in, it is over; and what
             // ends twice at once has ended (Amendment A-111).
             false

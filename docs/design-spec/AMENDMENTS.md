@@ -3747,3 +3747,55 @@ drift apart as lovers do: only someone's word, or a death, ends it. A marriage i
 **Tests:** `courting.rs` (with honour and without it; Erin tells Alice; both at once).
 
 **Rationale.** Nobody could be untrue to anyone. Most of the stories people tell begin with someone who was.
+
+---
+
+## A-112 — Lasting change (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Marked by it*)
+- `worlds/ashford.world`: `[rules.character]`
+
+**Change.** What people live through moves their dials for good (`minds.character`), once for each thing that happens, when
+they first learn of it: being struck or threatened, left, deceived, betrayed or cast out; the death of someone near; having
+killed; and a kindness when they were low. What each dial was before is kept (`mind.nature`), and none moves further from
+that than the world says.
+
+**Tests:** `tests/reference/tests/lives.rs` (struck, left, and helped).
+
+**Rationale.** A person who had lost everything was, a month later, exactly who they had been.
+
+---
+
+## A-113 — What people want of their lives (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Longing for a life*)
+- Vol. V Ch. 9 §9.3 (*What one wants of one's life*)
+- `worlds/ashford.world`: `[rules.ambitions]`; `fulfilled` and `yearning` in `[rules.mood]`
+
+**Change.** Whoever is driven enough by something wants one thing of their life (`mind.ambition`): to lead their town, a
+trade, riches, a family, or to live elsewhere. How much they want it rises from day to day (`mind.yearning`): the work, the
+post, the plot or the word of love that would bring it nearer weighs the more for it. They have it in the end, and are
+content for months (`mind.fulfilment`), or give it up. After a while they want something else.
+
+**Tests:** `lives.rs` (a family, had; riches, given up).
+
+**Rationale.** Minds wanted what they lacked that hour. Nobody was going anywhere.
+
+---
+
+## A-114 — Leaving for good (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Succession*)
+- Vol. V Ch. 9 §9.3 (*What one wants of one's life*)
+- `worlds/ashford.world`: `[rules.ambitions]`
+
+**Change.** Whoever wants to live elsewhere asks the way, as whoever is cast out is told it (Amendment A-95). Wanting it
+enough, and with nobody they love to stay for, they leave their town, their household and their post
+(`society.act.leave_town`, which a player may use too), go to the other town, and come to belong there.
+
+**Tests:** `lives.rs` (Bob, in Fenwick).
+
+**Rationale.** People only ever left a town when it threw them out.

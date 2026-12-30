@@ -5,8 +5,8 @@
 //! it. One bad day hardly shows in it; a bad month does, and takes as long to get over.
 
 use crate::schema::{
-    ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE, SHAME,
-    SOCIETY_BOND, TEMPERAMENT,
+    ANGER, FEAR, FULFILMENT, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE,
+    SHAME, SOCIETY_BOND, TEMPERAMENT, YEARNING,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -27,6 +27,7 @@ const READS: &[FactType] = &[
     ANGER,
     FEAR,
     GRATITUDE,
+    FULFILMENT,
     GRIEF,
     GUILT,
     HEALTH,
@@ -35,6 +36,7 @@ const READS: &[FactType] = &[
     MOOD,
     PRIDE,
     SHAME,
+    YEARNING,
     SOCIETY_BOND,
     TEMPERAMENT,
 ];
@@ -74,6 +76,10 @@ kernel::world_rules! {
         angry,
         /// Shame, down.
         ashamed,
+        /// Having got what one wanted of one's life, up (Amendment A-113).
+        fulfilled,
+        /// Going without it, down.
+        yearning,
         /// How much of their grief a word of comfort takes away, in percent, from one they think the
         /// world of (Amendment A-103).
         comfort_percent,
@@ -126,6 +132,8 @@ impl Moods {
             (-r.guilty, most(GUILT)),
             (-r.angry, most(ANGER)),
             (-r.ashamed, own(SHAME)),
+            (r.fulfilled, own(FULFILMENT)),
+            (-r.yearning, own(YEARNING)),
         ];
         let moved: i64 = moves.iter().map(|(by, felt)| by * felt / FULL).sum();
         (r.content + moved).clamp(-FULL, FULL)

@@ -139,7 +139,8 @@ impl Speech {
             Some(_) => 1,
             None => r.plot_above,
         };
-        let against = s.against(head) - self.stands_by(s, head);
+        let against =
+            s.against(head) - self.stands_by(s, head) + self.eager(s, crate::ambition::TO_LEAD);
         (against >= least).then_some(Saying {
             worth: self.rules.ask_points + against / 20,
             to,

@@ -138,6 +138,10 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Courting** *(Amendments A-109 to A-111)*. A mind fond enough of someone tells them so when they are alone, the bold sooner than the timid. Whoever is told will have them or will not. Lovers are sweet to each other now and then, and marry in time. Whoever comes to be much fonder of another says that it is over, if honour matters to them; and otherwise may keep both, and be careful of who is by. One leaves whom one is angrier with than fond of, and is slower to leave whom one has married.
 
+**Marked by it** *(Amendment A-112)*. What a mind lives through moves its dials, for good. To be struck makes one less bold; to be left or deceived, slower to love; to be cast out, bitter; to have killed, harder; and a kindness when one was low makes one kinder. What it was before is remembered with it, and it comes to be only so far from that.
+
+**What one wants of one's life** *(Amendments A-113, A-114)*. A mind that is driven enough wants one thing for years: to lead its town, a trade, riches, a family, or to live somewhere else. It wants it the more, the longer it goes without, and what brings it nearer weighs the more. Having it, it is content for a good while. Without it for long enough, it gives up. Whoever longs to be away, and has nobody to stay for, asks the way to another town, and goes.
+
 **Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
 
 **Bare, and full** *(Amendment A-62)*. A source found bare is left for a while. Hands too full to take what is wanted put down what they can best spare.

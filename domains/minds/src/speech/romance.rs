@@ -75,11 +75,14 @@ impl Speech {
             return false;
         };
         let fond = s.fond(to);
+        if fond < least {
+            return false;
+        }
         let held = s.loves().into_iter().filter(|(who, _)| *who != to);
         let held = held.map(|(who, _)| s.fond(who)).max();
         let loose = s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY;
         let free = held.map_or(true, |h| loose && fond >= h + r.stray_margin);
-        fond >= least && s.feels(FELT_ANGER, to) < fond / 2 && free
+        s.feels(FELT_ANGER, to) < fond / 2 && free
     }
 
     /// Whether what `s` would say to `to` it would say before whoever else is there.
@@ -94,11 +97,12 @@ impl Speech {
     pub(super) fn confess(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
         let r = self.bearing.courting?;
         let timid = (ORDINARY - s.dial(STYLE, STYLE_BOLDNESS)) * r.timid;
+        let eager = self.eager(s, crate::ambition::A_FAMILY);
         let fond = s.fond(to);
         // Kin, or bound to them already.
         if s.bound_to(to).is_some()
             || !Self::alone_enough(s, near)
-            || !self.would_have(s, to, r.confess_above + timid)
+            || !self.would_have(s, to, r.confess_above + timid - eager)
             || s.has_done(to, TALE_SPURNED, s.me, r.again_days * DAY)
             || s.has_done(s.me, TALE_COURTED, to, DAY)
             || (s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY && s.spoken_for(to))
@@ -122,9 +126,10 @@ impl Speech {
             .filter(|f| f.value == Value::Int(LOVERS))?;
         let long = s.seconds_since(bond.provenance.tick) >= r.together_days * DAY;
         let others = s.loves().len() > 1;
+        let eager = self.eager(s, crate::ambition::A_FAMILY);
         if !long
             || others
-            || !self.would_have(s, to, r.propose_above)
+            || !self.would_have(s, to, r.propose_above - eager)
             || s.has_done(to, TALE_SPURNED, s.me, r.again_days * DAY)
         {
             return None;
@@ -215,13 +220,17 @@ impl Speech {
     /// How much of a tale it is that someone is courting someone, in percent: a scandal, if one knows
     /// them to have been with another; and little, if one is oneself the other.
     pub(super) fn scandal(&self, s: &Speaker, tale: EntityId) -> i64 {
+        if s.kind_of(tale) != Some(TALE_COURTED) {
+            return 100;
+        }
         let (by, to) = (s.of_tale(tale, TALE_BY), s.of_tale(tale, TALE_TO));
         let another = s.has_tale(|kind, a, b| {
             kind == TALE_MARRIED && ((a == by && Some(b) != to) || (Some(b) == by && a != to))
         });
-        match (s.kind_of(tale), another) {
-            (Some(TALE_COURTED), true) => 300,
-            _ => 100,
+        if another {
+            300
+        } else {
+            100
         }
     }
 

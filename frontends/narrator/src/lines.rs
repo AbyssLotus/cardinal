@@ -337,6 +337,74 @@ pub const LINES: &[Line] = &[
     line(Everyday, "mind.resting", "tired", "{s} lay down, worn out"),
     line(Everyday, "mind.resting", "bedtime", "{s} went to sleep"),
     line(Everyday, "mind.resting", "rested", "{s} got up"),
+    // What they want of their lives.
+    line(
+        Great,
+        "mind.ambition",
+        "wants_to_lead",
+        "{s} set their heart on leading the town",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "wants_a_trade",
+        "{s} set their heart on having a trade",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "wants_riches",
+        "{s} set their heart on being rich",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "wants_a_family",
+        "{s} set their heart on having a family",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "wants_away",
+        "{s} set their heart on living somewhere else",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "led_at_last",
+        "{s} led the town, as they had always wanted",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "has_a_trade",
+        "{s} had a trade at last",
+    ),
+    line(Great, "mind.ambition", "is_rich", "{s} was rich at last"),
+    line(
+        Great,
+        "mind.ambition",
+        "has_a_family",
+        "{s} had the family they had wanted",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "got_away",
+        "{s} had made a home in another town, as they had wanted",
+    ),
+    line(
+        Great,
+        "mind.ambition",
+        "gave_it_up",
+        "{s} gave up on what they had wanted of their life",
+    ),
+    line(
+        Great,
+        "mind.leaving",
+        "leaves_for_good",
+        "{s} left the town for good",
+    ),
     // One another.
     mutual(line(
         Great,

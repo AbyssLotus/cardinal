@@ -52,6 +52,17 @@ impl Speech {
         self.bearing.disgrace.map_or(0, |r| r.cornered) * s.shame() / FULL
     }
 
+    /// How much readier `s` is for whatever brings it nearer to what it wants of its life, that being
+    /// `kind` (Amendment A-113).
+    pub(super) fn eager(&self, s: &Speaker, kind: i64) -> i64 {
+        let wants = s.own(AMBITION).and_then(|f| f.value.as_vec3());
+        let much = self.bearing.ambitions.map_or(0, |r| r.eager);
+        match wants {
+            Some([want, _, _]) if want == kind => much * s.level(s.own(YEARNING)) / FULL,
+            _ => 0,
+        }
+    }
+
     /// How ready its pride leaves `s` to say it is sorry, in percent.
     pub(super) fn contrite(&self, s: &Speaker) -> i64 {
         let r = self.bearing.pride.map_or(0, |r| r.stubborn_percent);

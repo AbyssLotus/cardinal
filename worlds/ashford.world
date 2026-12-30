@@ -279,6 +279,8 @@ afraid = 5000
 guilty = 4000
 angry = 3000
 ashamed = 5000
+fulfilled = 4000
+yearning = 1500
 comfort_percent = 25                # of one's grief, from one's dearest friend (A-103)
 
 # What a deed makes people think of whoever did it (Amendments A-105, A-106): their respect for them, by
@@ -344,6 +346,30 @@ leave_below = 3000
 spurned_percent = 40
 left_percent = 80
 unfaithful_percent = 60
+
+# How what people live through changes them, for good (Amendment A-112), in points of a dial.
+[rules.character]
+cowed = 3
+embittered = 6
+guarded = 10
+hardened = 10
+bereaved = 5
+softened = 1
+near_above = 6000
+most = 25
+
+# What people want of their lives (Amendments A-113, A-114).
+[rules.ambitions]
+driven_above = 60
+yearn_per_day = 50                  # as much as can be, after most of a year
+content_per_day = 100
+rest_days = 60
+give_up_days = 700
+riches_least = 200
+richer_times = 5
+leave_above = 2500
+drive_percent = 50
+eager = 1500
 
 [rules.seeming]
 step_seconds = 900

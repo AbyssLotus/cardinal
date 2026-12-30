@@ -147,6 +147,8 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 
 *Amendment A-65.* The first office is the head of a town. When its holder dies, it passes within the hour to whoever the town's people together are fondest of, the ambitious a little ahead of the rest. *Amendment A-105.* What they respect counts with them as much as whom they like. *Amendment A-85.* It passes on as well when enough of the town's people are angry with them, and they stay one of those people.
 
+*Amendment A-114.* A town is left as well as joined. Whoever says that they are leaving for good is no longer of it, nor of a household there, and their post falls open.
+
 *Amendment A-98.* It may also be taken. Two or more who are in a plot together each count for more than one of those who are against the head; and if that is enough, the one whose plot it is takes their place.
 
 ## The Law Is Not the World

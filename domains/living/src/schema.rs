@@ -180,6 +180,10 @@ pub const GUILT: FactType = FactType::new("living.feeling.guilt");
 pub const GRIEF: FactType = FactType::new("living.feeling.grief");
 /// How ashamed a mind is that others know what it did (Amendment A-107): a level.
 pub const SHAME: FactType = FactType::new("living.feeling.shame");
+/// How much one wants what one wants of one's life — **Minds'** (Amendment A-113): a level.
+pub const YEARNING: FactType = FactType::new("mind.yearning");
+/// How content one still is to have got it — **Minds'**: a level.
+pub const FULFILMENT: FactType = FactType::new("mind.fulfilment");
 /// Who could hear one — **the information layer's**.
 pub const IN_EARSHOT: FactType = FactType::new("info.in_earshot");
 /// What a mind makes of someone's word (Amendment A-106) — **the information layer's**.
