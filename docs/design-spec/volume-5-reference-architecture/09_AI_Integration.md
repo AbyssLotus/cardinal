@@ -136,6 +136,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Secrets** *(Amendment A-108)*. A mind keeps quiet about a wrong done by someone it is fonder of than of whoever it was done to. What it did itself, it may own up to in confidence, to a friend, with nobody else by, and it weighs the less on it. Whoever is told keeps it, unless honour means little to them or they are angry with whoever told them. The ruthless, asking for money, hold over people what they know of them; whoever cares for their name pays to have it kept quiet, and what is not paid for is told.
 
+**Courting** *(Amendments A-109 to A-111)*. A mind fond enough of someone tells them so when they are alone, the bold sooner than the timid. Whoever is told will have them or will not. Lovers are sweet to each other now and then, and marry in time. Whoever comes to be much fonder of another says that it is over, if honour matters to them; and otherwise may keep both, and be careful of who is by. One leaves whom one is angrier with than fond of, and is slower to leave whom one has married.
+
 **Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
 
 **Bare, and full** *(Amendment A-62)*. A source found bare is left for a while. Hands too full to take what is wanted put down what they can best spare.

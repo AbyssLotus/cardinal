@@ -3689,3 +3689,61 @@ more anxious to make amends, and to say one is sorry takes most of it away. Or o
 **Tests:** `regard.rs` (a friend's wrong; a confidence kept, and told; blackmail, paid and not).
 
 **Rationale.** Everybody told everything they knew to everybody.
+
+---
+
+## A-109 — Courting (2026-12)
+
+**Edits:**
+- Vol. III Ch. 5 (*Bonds by one's word*)
+- Vol. V Ch. 9 §9.3 (*Courting*)
+- `worlds/ashford.world`: `[rules.courting]`; `spurned` and `courted` in `[norms]`
+
+**Change.** Where a world has rules for courting, two people do not become lovers of themselves. One tells the other they
+love them (say 23), and the other agrees or refuses. What each last told the other of the bond between them is a fact of
+the information layer (`info.pledged`), and Society makes the bond when both have said the same (`society.pledges`). So a
+player's word does it as well as a mind's. To be turned down (tale 31) hurts, and one does not ask again for a while.
+Lovers say something sweet to each other now and then (say 25, tale 32), and whoever is by hears it.
+
+**Tests:** `tests/reference/tests/courting.rs` (told, turned down, the timid, and with nobody's mind in it).
+
+**Rationale.** Love happened to people without either having any say in it, and nobody could ever be refused.
+
+---
+
+## A-110 — Marriage (2026-12)
+
+**Edits:**
+- Vol. III Ch. 5 (*Bonds by one's word*)
+- Vol. V Ch. 9 §9.3 (*Courting*)
+- `worlds/ashford.world`: `[rules.courting]`; `married` in `[norms]`
+
+**Change.** Lovers of some weeks, fond enough, may ask each other to marry (say 24). The married (bond 3) live in one
+household: whoever was asked moves in, and goes back to where they came from (`society.came_from`) if it ends. They do not
+drift apart as lovers do: only someone's word, or a death, ends it. A marriage is everyone's news (tale 33).
+
+**Tests:** `courting.rs` (too soon, and then; and one leaves).
+
+**Rationale.** There was nothing between two people that was meant to last, or cost anything to break.
+
+---
+
+## A-111 — Betrayal, and leaving (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*)
+- Vol. III Ch. 2 (*Heartbreak*), Ch. 5 (*Bonds by one's word*)
+- Vol. V Ch. 9 §9.3 (*Courting*)
+- `worlds/ashford.world`: `[rules.courting]`, `[rules.heartbreak]`; `left` and `unfaithful` in `[norms]`
+
+**Change.**
+- **Another.** Fonder of someone else than of whom one is with, by enough, one tells them it is over (say 26, tale 34), if
+  honour matters to one; or else courts the other too, and says nothing of it.
+- **Finding out.** Whoever learns that the one they are bound to courted another, by seeing it or being told, has been
+  deceived (tale 35), as has whoever did it known all along: it is a wrong like others, to be guilty of, confided,
+  confessed, reproached and avenged. The other person is a rival (Amendment A-79).
+- **Heartbreak.** Turned down, left, or deceived, one grieves for whoever it was, by how fond of them one is.
+
+**Tests:** `courting.rs` (with honour and without it; Erin tells Alice; both at once).
+
+**Rationale.** Nobody could be untrue to anyone. Most of the stories people tell begin with someone who was.

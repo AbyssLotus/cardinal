@@ -229,6 +229,7 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         slights: package.slight_rules,
         shame: package.shame_rules,
         betrayal: package.betrayal_rules,
+        heartbreak: package.heartbreak_rules,
         blows: package.blow_rules,
         chill: living::systems::Chill {
             wind_cm_s: rules.chill_wind_cm_s,
@@ -294,6 +295,7 @@ pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
         courtship_step_seconds: r.courtship_step_seconds,
         bond_above: r.bond_above,
         part_below: r.part_below,
+        courting: package.courting_rules.is_some(),
         judgement: package.judgement_rules,
         heads: package.head_rules,
         strangers: package.stranger_rules,
@@ -342,6 +344,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             mourning: package.mourning_rules,
             comfort: package.comfort_rules,
             pride: package.pride_rules,
+            courting: package.courting_rules,
             esteem: package.esteem_rules,
             disgrace: package.disgrace_rules,
             secrets: package.secret_rules,

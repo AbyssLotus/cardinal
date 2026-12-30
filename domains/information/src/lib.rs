@@ -12,6 +12,7 @@
 //! and what a body feels of itself, and writes beliefs as facts about a pair (Amendment A-7).
 
 pub mod exile;
+pub mod fidelity;
 pub mod forget;
 pub mod grounds;
 pub mod opinions;
@@ -151,6 +152,7 @@ impl Domain for InformationDomain {
             if let Some(rules) = c.opinions {
                 systems.push(Box::new(opinions::Opinions::new(c.clock, rules)));
             }
+            systems.push(Box::new(fidelity::Fidelity::new(c.clock)));
             if let Some(rules) = c.promises {
                 systems.push(Box::new(grounds::Promises::new(c.clock, hourly, rules)));
             }

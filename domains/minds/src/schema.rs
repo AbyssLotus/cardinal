@@ -268,6 +268,12 @@ pub const RESPECT: FactType = FactType::new("info.respect");
 pub const TRUST: FactType = FactType::new("info.trust");
 /// Information: how ashamed one is (Amendment A-107).
 pub const FELT_SHAME: FactType = FactType::new("info.self.shame");
+/// Information: how one is bound to another (Amendment A-109).
+pub const BONDED: FactType = FactType::new("info.self.bond");
+/// [`BONDED`]: lovers.
+pub const LOVERS: i64 = 1;
+/// [`BONDED`]: married.
+pub const SPOUSES: i64 = 3;
 /// Information: who told one a tale in confidence (Amendment A-108).
 pub const CONFIDED: FactType = FactType::new("info.belief.confided");
 /// Whom one has offered to keep a tale quiet for, for money (Amendment A-108): of the pair (mind,
@@ -392,7 +398,7 @@ pub const TALE_GAVE: i64 = 2;
 /// [`TALE_KIND`]: mended what is another's.
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
-pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26, 29];
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26, 29, 35];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
@@ -465,6 +471,22 @@ pub const SAY_PLOT: i64 = 20;
 pub const SAY_COMFORT: i64 = 21;
 /// [`ACT_SAY`]: tells them in confidence of what one did (Amendment A-108).
 pub const SAY_CONFIDE: i64 = 22;
+/// [`ACT_SAY`]: tells them one loves them (Amendment A-109).
+pub const SAY_CONFESS: i64 = 23;
+/// [`ACT_SAY`]: asks them to marry one (Amendment A-110).
+pub const SAY_PROPOSE: i64 = 24;
+/// [`ACT_SAY`]: is sweet to them (Amendment A-109).
+pub const SAY_ENDEAR: i64 = 25;
+/// [`ACT_SAY`]: tells them it is over (Amendment A-111).
+pub const SAY_PART: i64 = 26;
+/// [`TALE_KIND`]: turned them down (Amendment A-109).
+pub const TALE_SPURNED: i64 = 31;
+/// [`TALE_KIND`]: courted them.
+pub const TALE_COURTED: i64 = 32;
+/// [`TALE_KIND`]: married them (Amendment A-110).
+pub const TALE_MARRIED: i64 = 33;
+/// [`TALE_KIND`]: left them (Amendment A-111).
+pub const TALE_LEFT: i64 = 34;
 /// Of whom one has made something up (Amendment A-97): a fact about the pair (mind, whom), whoever it
 /// was said to be done to.
 pub const MADE_UP: FactType = FactType::new("mind.made_up");

@@ -248,6 +248,36 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// How people court each other (Amendments A-109 to A-111), in hundredths of a percent of fondness
+    /// where nothing else is said. Without these, two become lovers when both are fond enough,
+    /// without a word said.
+    pub struct CourtingRules in "rules.courting" {
+        /// How fond one of ordinary boldness must be of someone to tell them so.
+        confess_above,
+        /// How much fonder, for each point one is less bold, of a hundred.
+        timid,
+        /// How fond one must be of whoever tells one so, to have them.
+        accept_above,
+        /// How many days one waits to say it again, once turned down.
+        again_days,
+        /// How fond one must be to ask someone to marry one.
+        propose_above,
+        /// How many days one must have been with them.
+        together_days,
+        /// How fond one must be to say yes to that.
+        marry_above,
+        /// What it is worth to say something sweet to whom one could not be fonder of.
+        endear_points,
+        /// How many days go by between one such word and the next.
+        endear_days,
+        /// How much fonder of another than of whom one is with one must be, to want them instead.
+        stray_margin,
+        /// How little one may care for whom one is with before one leaves them.
+        leave_below,
+    }
+}
+
+kernel::world_rules! {
     /// What becomes of what is better not known (Amendment A-108). Without these, people tell all.
     pub struct SecretRules in "rules.secrets" {
         /// How fond one must be of someone to keep quiet about what they did.
@@ -329,6 +359,7 @@ impl Domain for MindsDomain {
                     comfort: c.rules.comfort,
                     pride: c.rules.pride,
                     esteem: c.rules.esteem,
+                    courting: c.rules.courting,
                     disgrace: c.rules.disgrace,
                     secrets: c.rules.secrets,
                 },
@@ -435,6 +466,19 @@ mod tests {
                     fond_above: 4_000,
                     go_points: 300,
                     say_points: 400,
+                }),
+                courting: Some(CourtingRules {
+                    confess_above: 8_000,
+                    timid: 20,
+                    accept_above: 7_000,
+                    again_days: 30,
+                    propose_above: 8_500,
+                    together_days: 20,
+                    marry_above: 8_000,
+                    endear_points: 80,
+                    endear_days: 3,
+                    stray_margin: 1_000,
+                    leave_below: 3_000,
                 }),
                 esteem: Some(EsteemRules {
                     willing_percent: 30,

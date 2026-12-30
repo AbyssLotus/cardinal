@@ -248,6 +248,11 @@ pub const SEEMS: FactType = FactType::new("info.belief.seems");
 pub const RESPECT: FactType = FactType::new("info.respect");
 /// What a mind makes of someone's word (Amendment A-106), as [`RESPECT`].
 pub const TRUST: FactType = FactType::new("info.trust");
+/// What someone last told another of the bond between them (Amendment A-109): of the pair (who said
+/// it, to whom), `[the kind of bond, the tick, 0]`, the kind being nought if it is over.
+pub const PLEDGED: FactType = FactType::new("info.pledged");
+/// How a mind is bound to another, as it knows it (Amendment A-109): of the pair (mind, them).
+pub const BONDED: FactType = FactType::new("info.self.bond");
 /// Who told a mind a tale in confidence (Amendment A-108): of the pair (mind, tale).
 pub const CONFIDED: FactType = FactType::new("info.belief.confided");
 /// Whom a mind told of a tale in confidence: of the pair (mind, tale).
@@ -354,6 +359,8 @@ pub const OWNED: &[FactType] = &[
     SEEMS,
     RESPECT,
     TRUST,
+    PLEDGED,
+    BONDED,
     CONFIDED,
     CONFIDED_TO,
     TALE,

@@ -24,7 +24,8 @@ impl Think {
         let mind = w.mind;
         for (dead, _) in mind.view.read_about(mind.me, FELT_GRIEF) {
             let grief = mind.feels(FELT_GRIEF, dead, self.clock);
-            if grief < r.mourn_above {
+            // One may grieve for someone who only left one (Amendment A-111).
+            if grief < r.mourn_above || !mind.knows_dead(dead) {
                 continue;
             }
             let points = r.mourn_points * grief / FULL;

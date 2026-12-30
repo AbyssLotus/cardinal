@@ -8,8 +8,8 @@
 use crate::schema::*;
 use crate::tales::{
     facts_of, known, remember, Account, Accounts, APOLOGISED, BETRAYED, BROKE, BURNED, CLEARED,
-    COMFORTED, EXTORTED, INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK,
-    SURE, THANKED, THREATENED, TOOK,
+    COMFORTED, COURTED, EXTORTED, INSULTED, KILLED, LEFT, LIED, MARRIED, PLEADED, PLOTTED, REFUSED,
+    REPROACHED, SPURNED, STRUCK, SURE, THANKED, THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -80,6 +80,23 @@ pub const PLOT: i64 = 20;
 pub const COMFORT: i64 = 21;
 /// [`ACT_SAY`]: tells them in confidence of what one did, a tale, [`ACT_SAY_OF`] (Amendment A-108).
 pub const CONFIDE: i64 = 22;
+/// [`ACT_SAY`]: tells them one loves them (Amendment A-109).
+pub const CONFESS: i64 = 23;
+/// [`ACT_SAY`]: asks them to marry one (Amendment A-110).
+pub const PROPOSE: i64 = 24;
+/// [`ACT_SAY`]: is sweet to them (Amendment A-109).
+pub const ENDEAR: i64 = 25;
+/// [`ACT_SAY`]: tells them it is over (Amendment A-111).
+pub const PART: i64 = 26;
+
+/// The bond that saying something of `kind` offers: Society's kinds of bond.
+const fn offers(kind: i64) -> Option<i64> {
+    match kind {
+        CONFESS => Some(1),
+        PROPOSE => Some(3),
+        _ => None,
+    }
+}
 
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
@@ -95,6 +112,8 @@ const fn deed_of(kind: i64) -> Option<i64> {
         PLOT => Some(PLOTTED),
         COMFORT => Some(COMFORTED),
         CONFIDE => Some(crate::tales::CONFIDED),
+        CONFESS | ENDEAR => Some(COURTED),
+        PART => Some(LEFT),
         _ => None,
     }
 }
@@ -218,6 +237,7 @@ impl System for Earshot {
 const HEARING_READS: &[FactType] = &[
     HEARD,
     PROMISED,
+    PLEDGED,
     TRUST,
     CONFIDED,
     CONFIDED_TO,
@@ -261,6 +281,7 @@ const HEARING_WRITES: &[FactType] = &[
     ACT_SAY_AS,
     HEARD,
     PROMISED,
+    PLEDGED,
     CONFIDED,
     CONFIDED_TO,
     TALKED,
@@ -556,6 +577,27 @@ impl System for Hearing {
                             Some(act),
                         );
                     }
+                    // A bond is offered, and taken, or not (Amendment A-109).
+                    (CONFESS | PROPOSE | PART, _) => {
+                        let bond = [offers(kind).unwrap_or(0), view.tick() as i64, 0];
+                        let mine = FactKey::pair(speaker, PLEDGED, whom);
+                        push(mine, Change::Set(Value::Vec3(bond)), "said", Some(act));
+                        let theirs = FactKey::pair(whom, PLEDGED, speaker);
+                        if kind == PART && view.read(theirs).is_some() {
+                            push(theirs, Change::Tombstone, "over", Some(act));
+                        }
+                    }
+                    (AGREE, Some([asked @ (CONFESS | PROPOSE), _, _])) => {
+                        let bond = [offers(asked).unwrap_or(0), view.tick() as i64, 0];
+                        let mine = FactKey::pair(speaker, PLEDGED, whom);
+                        push(mine, Change::Set(Value::Vec3(bond)), "said", Some(act));
+                    }
+                    (REFUSE, Some([CONFESS | PROPOSE, _, _])) => {
+                        let theirs = FactKey::pair(whom, PLEDGED, speaker);
+                        if view.read(theirs).is_some() {
+                            push(theirs, Change::Tombstone, "turned_down", Some(act));
+                        }
+                    }
                     (STOP, _) if view.read(had).is_some() => {
                         push(had, Change::Tombstone, "let_off", Some(act));
                     }
@@ -565,7 +607,16 @@ impl System for Hearing {
             // Some words are deeds, and everyone who hears them has a tale of it.
             // A plot is against whoever it is about, not whom it is confided to (Amendment A-98).
             let whom = if kind == PLOT { of } else { to };
-            if let (Some(done), Some(whom)) = (deed_of(kind), whom) {
+            // What an answer is goes by what was asked (Amendments A-109, A-110).
+            let asked = to.and_then(|t| view.read(FactKey::pair(speaker, HEARD, t)));
+            let asked = asked.and_then(|f| f.value.as_vec3());
+            let done = match (kind, asked) {
+                (REFUSE, Some([CONFESS | PROPOSE, _, _])) => Some(SPURNED),
+                (AGREE, Some([CONFESS, _, _])) => Some(COURTED),
+                (AGREE, Some([PROPOSE, _, _])) => Some(MARRIED),
+                _ => deed_of(kind),
+            };
+            if let (Some(done), Some(whom)) = (done, whom) {
                 let account = Account {
                     kind: done,
                     by: Some(speaker),
@@ -573,7 +624,11 @@ impl System for Hearing {
                     of: of.filter(|_| kind == PLEAD),
                 };
                 // A plot is one deed, whoever else is asked into it that month (Amendment A-98).
-                let hours = if kind == PLOT { 30 * 24 } else { 12 };
+                let hours = match kind {
+                    PLOT => 30 * 24,
+                    ENDEAR => 24,
+                    _ => 12,
+                };
                 let old = known(view, self.clock, &account, hours * 3_600_000);
                 let tale = old.unwrap_or_else(|| {
                     let new = ctx.new_entity();

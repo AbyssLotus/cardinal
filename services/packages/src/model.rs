@@ -62,6 +62,10 @@ pub struct WorldPackage {
     pub disgrace_rules: Option<minds::DisgraceRules>,
     /// What becomes of what is better not known (Amendment A-108).
     pub secret_rules: Option<minds::SecretRules>,
+    /// How people court each other (Amendments A-109 to A-111), if by their word.
+    pub courting_rules: Option<minds::CourtingRules>,
+    /// What it is to lose whom one loves (Amendment A-111).
+    pub heartbreak_rules: Option<living::feelings::HeartbreakRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

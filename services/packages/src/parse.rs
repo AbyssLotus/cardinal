@@ -90,6 +90,8 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    living::feelings::HeartbreakRules::SECTION,
+    minds::CourtingRules::SECTION,
     minds::SecretRules::SECTION,
     minds::DisgraceRules::SECTION,
     minds::EsteemRules::SECTION,
@@ -1679,6 +1681,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let secret_rules = table(minds::SecretRules::SECTION)
         .map(minds::SecretRules::from_table)
         .transpose()?;
+    let courting_rules = table(minds::CourtingRules::SECTION)
+        .map(minds::CourtingRules::from_table)
+        .transpose()?;
+    let heartbreak_rules = table(living::feelings::HeartbreakRules::SECTION)
+        .map(living::feelings::HeartbreakRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1750,6 +1758,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        heartbreak_rules,
+        courting_rules,
         secret_rules,
         disgrace_rules,
         esteem_rules,

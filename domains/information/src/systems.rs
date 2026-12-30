@@ -49,8 +49,10 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::LIVING_PRIDE,
     crate::schema::LIVING_MOOD,
     crate::schema::LIVING_SHAME,
+    crate::schema::SOC_BOND,
     crate::schema::FELT_MOOD,
     crate::schema::FELT_SHAME,
+    crate::schema::BONDED,
     crate::schema::LIVING_LONELINESS,
     crate::schema::FELT_LONELINESS,
     crate::schema::FEELINGS[0].0,
@@ -170,6 +172,7 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_LONELINESS,
     crate::schema::FELT_MOOD,
     crate::schema::FELT_SHAME,
+    crate::schema::BONDED,
     crate::schema::FELT_PRIDE,
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::FELT_HEAT,
@@ -607,7 +610,8 @@ impl Perception {
             self.mirror(view, ctx, out, FactKey::new(mind, fact), now, "felt");
         }
         // What it feels about people (Amendment A-60): each a level, copied when it changes.
-        for (theirs, mine) in crate::schema::FEELINGS {
+        let bonds = [(crate::schema::SOC_BOND, crate::schema::BONDED)];
+        for (theirs, mine) in crate::schema::FEELINGS.iter().chain(&bonds) {
             let felt = view.read_about(mind, *theirs);
             for (about, level) in &felt {
                 let key = FactKey::pair(mind, *mine, *about);

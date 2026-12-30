@@ -19,6 +19,7 @@ use kernel::value::Value;
 const FULL: i64 = 10_000;
 /// `society.bond`: lovers — Society's.
 const LOVERS: i64 = 1;
+const SPOUSES: i64 = 3;
 /// Less of a change than this is no change of mood.
 const NOTICED: i64 = 50;
 
@@ -111,7 +112,7 @@ impl Moods {
         let loved = view
             .read_about(who, SOCIETY_BOND)
             .iter()
-            .any(|(_, f)| f.value == Value::Int(LOVERS));
+            .any(|(_, f)| matches!(f.value.as_int(), Some(LOVERS | SPOUSES)));
         let grief = each(GRIEF).sum::<i64>().min(FULL);
         let moves = [
             (r.proud, own(PRIDE)),

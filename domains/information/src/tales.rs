@@ -99,6 +99,16 @@ pub const KEPT: i64 = 28;
 pub const BETRAYED: i64 = 29;
 /// [`TALE_KIND`]: told them something in confidence (Amendment A-108).
 pub const CONFIDED: i64 = 30;
+/// [`TALE_KIND`]: turned them down (Amendment A-109).
+pub const SPURNED: i64 = 31;
+/// [`TALE_KIND`]: told them they loved them, or was sweet to them (Amendment A-109).
+pub const COURTED: i64 = 32;
+/// [`TALE_KIND`]: married them (Amendment A-110).
+pub const MARRIED: i64 = 33;
+/// [`TALE_KIND`]: told them it was over (Amendment A-111).
+pub const LEFT: i64 = 34;
+/// [`TALE_KIND`]: was unfaithful to them, with [`TALE_OF`] (Amendment A-111).
+pub const UNFAITHFUL: i64 = 35;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -444,6 +454,8 @@ const fn only_said(kind: i64) -> bool {
             | THREATENED
             | COMFORTED
             | CONFIDED
+            | SPURNED
+            | COURTED
     )
 }
 

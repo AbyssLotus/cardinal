@@ -92,6 +92,8 @@ Kinship is permanent history. A marriage may end; *having been married* never do
 
 **Lovers** *(Amendment A-11)*. Two persons become lovers when each is fond enough of the other: past a line the world declares, on both sides. They part when both have grown cool, below a lower line. The bond is a fact about the pair, held both ways, with its history in the chronicle. What it makes the lovers want is Living's (needs that arise, Vol. III Ch. 2). How fond each is of the other is information (Ruling 2).
 
+**Bonds by one's word** *(Amendments A-109 to A-111)*. Where a world has rules for courting, fondness alone makes no lovers. Two are lovers, or married, when each has told the other that they would be; and are so no longer as soon as one of them says that it is over. Lovers may still drift apart, but the married do not. Whoever marries lives in one household with the other, and goes back to their own if it ends. A person may be bound to two at once: nothing in the world prevents it, but what comes of it when the others find out.
+
 **Kin** *(Amendment A-61)*. A world may declare who is kin. They are bound, and fond of each other, from the start, and never court. A person courts one at a time.
 
 ## Household

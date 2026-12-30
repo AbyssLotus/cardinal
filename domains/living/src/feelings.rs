@@ -93,6 +93,16 @@ kernel::world_rules! {
         kept,
         /// Telling what another said in confidence (Amendment A-108).
         betrayed,
+        /// Turning someone down (Amendment A-109).
+        spurned,
+        /// Telling someone one loves them, or being sweet to them.
+        courted,
+        /// Marrying them (Amendment A-110).
+        married,
+        /// Leaving them (Amendment A-111).
+        left,
+        /// Being unfaithful to them.
+        unfaithful,
     }
 }
 
@@ -128,6 +138,11 @@ impl Norms {
             COMFORTED => self.comforted,
             KEPT => self.kept,
             BETRAYED => self.betrayed,
+            SPURNED => self.spurned,
+            COURTED => self.courted,
+            MARRIED => self.married,
+            LEFT => self.left,
+            UNFAITHFUL => self.unfaithful,
             _ => 0,
         }
     }
@@ -176,6 +191,9 @@ const fn said(kind: i64) -> bool {
         || kind == LIED
         || kind == COMFORTED
         || kind == CONFIDED
+        || kind == SPURNED
+        || kind == COURTED
+        || kind == LEFT
 }
 
 kernel::world_rules! {
@@ -238,6 +256,19 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What it is to lose whom one loves (Amendment A-111): grief, though nobody has died, as much as one
+    /// was fond of them. Without these, nothing but anger.
+    pub struct HeartbreakRules in "rules.heartbreak" {
+        /// How much of that at being turned down, in percent.
+        spurned_percent,
+        /// How much, at being left.
+        left_percent,
+        /// How much, at finding they were unfaithful.
+        unfaithful_percent,
+    }
+}
+
 /// What else moves feelings, where a world has it.
 #[derive(Clone, Copy, Debug)]
 pub struct Moves {
@@ -249,6 +280,8 @@ pub struct Moves {
     pub shame: Option<ShameRules>,
     /// What it is to be let down by someone near (Amendment A-106).
     pub betrayal: Option<BetrayalRules>,
+    /// What it is to lose whom one loves (Amendment A-111).
+    pub heartbreak: Option<HeartbreakRules>,
     /// What it is to be slighted when one is proud (Amendment A-104).
     pub slights: Option<SlightRules>,
 }
@@ -292,6 +325,12 @@ const FORSOOK: i64 = 15;
 /// A confidence, and one broken (Amendment A-108).
 const BETRAYED: i64 = 29;
 const CONFIDED: i64 = 30;
+/// Turned down, courted, married, left, and deceived (Amendments A-109 to A-111).
+const SPURNED: i64 = 31;
+const COURTED: i64 = 32;
+const MARRIED: i64 = 33;
+const LEFT: i64 = 34;
+const UNFAITHFUL: i64 = 35;
 /// A refusal (Amendment A-63).
 const REFUSED: i64 = 12;
 /// Words said to frighten someone (Amendment A-91).
@@ -340,6 +379,7 @@ pub struct Feelings {
     slights: Option<SlightRules>,
     shame: Option<ShameRules>,
     betrayal: Option<BetrayalRules>,
+    heartbreak: Option<HeartbreakRules>,
 }
 
 impl Feelings {
@@ -361,6 +401,7 @@ impl Feelings {
             slights: moves.slights,
             shame: moves.shame,
             betrayal: moves.betrayal,
+            heartbreak: moves.heartbreak,
         }
     }
 
@@ -499,6 +540,17 @@ impl Feelings {
                 }
             }
         }
+        if let Some(r) = self.heartbreak.filter(|_| to == mind && by != mind) {
+            let how = match kind {
+                SPURNED => r.spurned_percent,
+                LEFT => r.left_percent,
+                UNFAITHFUL => r.unfaithful_percent,
+                _ => 0,
+            };
+            if how > 0 {
+                out.push((FactKey::pair(mind, GRIEF, by), sure(fond(by) * how / 100)));
+            }
+        }
         if let Some(afraid) = self.fear.filter(|_| by != mind) {
             let bold = view
                 .read_all(FactKey::new(mind, STYLE))
@@ -581,7 +633,7 @@ impl Feelings {
                 };
                 // One is slower to blame a friend; but whom one relied on, and could not, one blames the
                 // more for it (Amendment A-106).
-                let let_down = [FORSOOK, LIED, PLOTTED, BETRAYED].contains(&kind);
+                let let_down = [FORSOOK, LIED, PLOTTED, BETRAYED, LEFT, UNFAITHFUL].contains(&kind);
                 let near = match self.betrayal.filter(|_| let_down) {
                     Some(r) => {
                         let trust = view.read(FactKey::pair(mind, TRUST, by));
@@ -593,7 +645,7 @@ impl Feelings {
                 let blamed = rest * dial(VENGEANCE) / ORDINARY * near / FULL;
                 // The proud are the quicker to take offence, and it brings them down a little
                 // (Amendment A-104).
-                let slight = [INSULTED, REPROACHED, REFUSED].contains(&kind);
+                let slight = [INSULTED, REPROACHED, REFUSED, SPURNED].contains(&kind);
                 let blamed = match self.slights.filter(|_| slight) {
                     Some(r) => {
                         let key = FactKey::new(mind, PRIDE);

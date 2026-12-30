@@ -35,6 +35,13 @@ pub mod schema {
     pub const LOVERS: i64 = 1;
     /// [`BOND`]: kin, by birth or by house: given with the world, and never courted (A-61).
     pub const KIN: i64 = 2;
+    /// [`BOND`]: married (Amendment A-110).
+    pub const SPOUSES: i64 = 3;
+    /// The household someone left to live with whoever they married (Amendment A-110).
+    pub const CAME_FROM: FactType = FactType::new("society.came_from");
+    /// What one last told another of the bond between them (Amendment A-109) — **the information
+    /// layer's**: of the pair (who said it, to whom), `[the kind of bond, the tick]`, no kind for none.
+    pub const PLEDGED: FactType = FactType::new("info.pledged");
 
     /// The job a person holds (Amendment A-18): a role, naming a job kind.
     pub const ROLE: FactType = FactType::new("society.role");
@@ -169,6 +176,7 @@ pub mod schema {
         PANTRY_IN_SCENE,
         PANTRY_LEAVING,
         BOND,
+        CAME_FROM,
         HOUSEHOLD,
         MEMBER,
         STAYING,
@@ -223,6 +231,7 @@ pub mod schema {
 }
 
 pub mod judgement;
+pub mod pledges;
 pub mod posts;
 pub mod residents;
 pub mod seam;
@@ -230,7 +239,7 @@ pub mod strangers;
 
 /// Hermetic transformations owned by the Society domain (Vol. V Ch. 3 §3.1).
 pub mod systems {
-    use crate::schema::{AFFECTION, BOND, HEALTH, LOVERS};
+    use crate::schema::{AFFECTION, BOND, HEALTH, LOVERS, SPOUSES};
     use kernel::fact::{Cause, FactKey, FactType, SystemId};
     use kernel::identity::EntityId;
     use kernel::proposal::{Change, Proposal};
@@ -250,16 +259,19 @@ pub mod systems {
         step: Step,
         bond_above: i64,
         part_below: i64,
+        spoken: bool,
     }
 
     impl Courtship {
         /// Bond past `bond_above`, part below `part_below` (hundredths of a percent of
-        /// fondness, on both sides), stepping as `step` says.
-        pub const fn new(step: Step, bond_above: i64, part_below: i64) -> Self {
+        /// fondness, on both sides), stepping as `step` says; or only drift apart, where love has to
+        /// be `spoken` of (Amendment A-109).
+        pub const fn new(step: Step, bond_above: i64, part_below: i64, spoken: bool) -> Self {
             Self {
                 step,
                 bond_above,
                 part_below,
+                spoken,
             }
         }
     }
@@ -323,16 +335,17 @@ pub mod systems {
                 .filter(|a| {
                     view.read_about(*a, BOND)
                         .iter()
-                        .any(|(_, f)| f.value == Value::Int(LOVERS))
+                        .any(|(_, f)| [LOVERS, SPOUSES].map(Value::Int).contains(&f.value))
                 })
                 .collect();
             for (a, b) in pairs {
                 let (ab, ba) = (fondness(view, a, b), fondness(view, b, a));
-                if bond(a, b).is_some_and(|b| b != LOVERS) {
+                let wed = bond(a, b) == Some(SPOUSES);
+                if bond(a, b).is_some_and(|b| b != LOVERS) && !wed {
                     continue; // kin
                 }
                 let bonded = bond(a, b).is_some();
-                let free = !taken.contains(&a) && !taken.contains(&b);
+                let free = !self.spoken && !taken.contains(&a) && !taken.contains(&b);
                 if free && ab >= self.bond_above && ba >= self.bond_above {
                     taken.extend([a, b]);
                     both_ways(a, b, Change::Set(Value::Int(LOVERS)), "fell_in_love");
@@ -341,6 +354,10 @@ pub mod systems {
                         let health = view.read(FactKey::new(who, HEALTH));
                         health.is_some_and(|f| f.value == Value::Int(0))
                     };
+                    // The married do not just drift apart (Amendment A-110).
+                    if wed && !died(a) && !died(b) {
+                        continue;
+                    }
                     let why = if died(a) || died(b) {
                         "outlived"
                     } else {
@@ -365,6 +382,8 @@ pub struct SocietyConfig {
     pub bond_above: i64,
     /// Fondness, both ways, below which lovers part.
     pub part_below: i64,
+    /// Whether people become lovers by saying so, and not of themselves (Amendment A-109).
+    pub courting: bool,
     /// The rhythm residents at the city tier live by (Amendment A-23), if the world has any.
     pub rhythm: Option<residents::RhythmRules>,
     /// What becomes of the judged (Amendment A-67), if anyone is.
@@ -402,7 +421,11 @@ impl Domain for SocietyDomain {
             c.clock.step(c.courtship_step_seconds.saturating_mul(1000)),
             c.bond_above,
             c.part_below,
+            c.courting,
         ))];
+        if c.courting {
+            systems.push(Box::new(pledges::Pledges));
+        }
         let hourly = c.clock.step(3_600_000);
         systems.push(Box::new(posts::Posts::new(c.clock, hourly, c.heads)));
         if let Some(rules) = c.strangers {
@@ -447,6 +470,14 @@ impl Domain for SocietyDomain {
             // Let back by one town as one comes to belong to another, one is of the first asked for
             // (Amendment A-68).
             false if fact_type == schema::MEMBER && wishes.len() > 1 => &wishes[..1],
+            // Over, or cast out, in the very tick one came together or moved in, it is over; and what
+            // ends twice at once has ended (Amendment A-111).
+            false
+                if [schema::BOND, schema::HOUSEHOLD, schema::CAME_FROM].contains(&fact_type)
+                    && wishes.len() < changes.len() =>
+            {
+                &[Change::Tombstone][..]
+            }
             false => changes,
         };
         match changes {

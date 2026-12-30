@@ -100,6 +100,11 @@ pub const DEEDS: &[(i64, &str)] = &[
     (28, "{by} kept their word to {to}"),
     (29, "{by} told what {to} had said in confidence"),
     (30, "{by} told {to} something in confidence"),
+    (31, "{by} turned {to} down"),
+    (32, "{by} was courting {to}"),
+    (33, "{by} married {to}"),
+    (34, "{by} left {to}"),
+    (35, "{by} was unfaithful to {to}"),
 ];
 
 /// Every sentence.
@@ -340,6 +345,18 @@ pub const LINES: &[Line] = &[
         "{s} and {a} fell in love",
     )),
     mutual(line(Great, "society.bond", "parted", "{s} and {a} parted")),
+    mutual(line(
+        Great,
+        "society.bond",
+        "married",
+        "{s} and {a} were married",
+    )),
+    mutual(line(
+        Great,
+        "society.bond",
+        "broke_it_off",
+        "it was over between {s} and {a}",
+    )),
     mutual(line(
         Great,
         "society.bond",

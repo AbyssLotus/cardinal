@@ -98,6 +98,8 @@ pub struct MindRules {
     pub mourning: Option<crate::MourningRules>,
     /// Who comforts whom (Amendment A-103), if anyone.
     pub comfort: Option<crate::ComfortRules>,
+    /// How people court each other (Amendment A-109), if they do.
+    pub courting: Option<crate::CourtingRules>,
     /// What one's opinion of someone is worth (Amendment A-105), if anything.
     pub esteem: Option<crate::EsteemRules>,
     /// What shame does (Amendment A-107), if anything.

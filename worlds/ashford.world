@@ -233,6 +233,11 @@ plotted = -3000                     # to the head it is against
 richer = -800                       # having so much more
 kept = 500                          # a word kept (A-106)
 betrayed = -3000                    # a confidence broken (A-108)
+spurned = -1000                     # turned down (A-109)
+courted = 600                       # told one is loved
+married = 3000                      # (A-110)
+left = -3000                        # (A-111)
+unfaithful = -6000
 comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
@@ -320,6 +325,25 @@ guilt_above = 2500
 exposed = 2000
 spite_percent = 200
 hush_days = 30
+
+# How people court (Amendments A-109 to A-111), by how fond they are of each other.
+[rules.courting]
+confess_above = 8000
+timid = 20                          # the boldest at 7000, the most timid at 9000
+accept_above = 7000
+again_days = 30
+propose_above = 8500
+together_days = 20
+marry_above = 8000
+endear_points = 80
+endear_days = 3
+stray_margin = 1000
+leave_below = 3000
+
+[rules.heartbreak]
+spurned_percent = 40
+left_percent = 80
+unfaithful_percent = 60
 
 [rules.seeming]
 step_seconds = 900

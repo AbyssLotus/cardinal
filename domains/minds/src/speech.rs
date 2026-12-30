@@ -7,8 +7,8 @@
 
 use crate::schema::*;
 use crate::{
-    BiddingRules, ComfortRules, DisgraceRules, EsteemRules, PrideRules, QuarrelRules, SchemeRules,
-    SecretRules, SpeechRules, SpiritRules,
+    BiddingRules, ComfortRules, CourtingRules, DisgraceRules, EsteemRules, PrideRules,
+    QuarrelRules, SchemeRules, SecretRules, SpeechRules, SpiritRules,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -41,6 +41,7 @@ const READS: &[FactType] = &[
     TRUST,
     CONFIDED,
     HUSHED,
+    BONDED,
     IN_EARSHOT,
     HEARD,
     AFFECTION,
@@ -111,6 +112,8 @@ pub struct Bearing {
     pub comfort: Option<ComfortRules>,
     /// What pride does.
     pub pride: Option<PrideRules>,
+    /// How people court each other (Amendment A-109).
+    pub courting: Option<CourtingRules>,
     /// What one's opinion of someone is worth (Amendment A-105).
     pub esteem: Option<EsteemRules>,
     /// What shame does (Amendment A-107).
@@ -120,12 +123,20 @@ pub struct Bearing {
 }
 
 mod bearing;
+mod romance;
 mod schemes;
 mod secrets;
 
 /// What wants an answer, or an end to what was asked.
 const ASKS: &[i64] = &[
-    SAY_BRING, SAY_FOLLOW, SAY_STRIKE, SAY_STOP, SAY_DEMAND, SAY_PLOT,
+    SAY_BRING,
+    SAY_FOLLOW,
+    SAY_STRIKE,
+    SAY_STOP,
+    SAY_DEMAND,
+    SAY_CONFESS,
+    SAY_PROPOSE,
+    SAY_PLOT,
 ];
 /// How long before one asks for the same thing again, in seconds: four hours.
 const ASK_AGAIN: i64 = 4 * 3600;
@@ -334,7 +345,7 @@ impl Speech {
             return None;
         }
         // Some things one keeps to oneself (Amendment A-108).
-        if self.keeps_quiet(s, tale, by, whom) {
+        if self.keeps_quiet(s, tale, by, whom) || self.hides_love(s, tale) {
             return None;
         }
         // Not to one already told, nor to one who has just told it oneself.
@@ -355,12 +366,16 @@ impl Speech {
             .view
             .read(FactKey::new(tale, TALE_KIND))
             .and_then(|f| f.value.as_int())
-            .is_some_and(|k| k == TALE_KILLED || k == TALE_DIED);
-        // Whoever it was done to has the best right to hear it, and a death is everyone's news.
-        let mut worth = (self.rules.tale_points + moved / 10) * self.spite(s, tale) / 100;
+            .is_some_and(|k| [TALE_KILLED, TALE_DIED, TALE_MARRIED].contains(&k));
+        // Whoever it was done to has the best right to hear it; and a death is everyone's news, and a
+        // marriage.
+        let mut worth = (self.rules.tale_points + moved / 10) * self.spite(s, tale) / 100
+            * self.scandal(s, tale)
+            / 100;
         // What was only said is less of a tale than what was done.
         let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
-        let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words) || words == TALE_COMFORTED;
+        let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words)
+            || [TALE_COMFORTED, TALE_COURTED, TALE_SPURNED].contains(&words);
         if words {
             worth /= 3;
         }
@@ -482,6 +497,7 @@ impl Speech {
                 let over = EntityId::from_raw(of.max(0) as u64);
                 return Some(self.yields(s, to, over));
             }
+            SAY_CONFESS | SAY_PROPOSE => return Some(self.accepts(s, to, kind)),
             SAY_PLOT => return Some(self.joins(s, to, EntityId::from_raw(of.max(0) as u64))),
             _ => {}
         }
@@ -664,6 +680,10 @@ impl Speech {
             said.extend(self.slander(s, near, to));
             said.extend(self.sound_out(s, near, to));
             said.extend(self.confide(s, near, to));
+            said.extend(self.confess(s, near, to));
+            said.extend(self.propose(s, to));
+            said.extend(self.endear(s, near, to));
+            said.extend(self.part(s, to));
             let angry = s.feels(FELT_ANGER, to);
             let asked = s.about(HEARD, to).filter(|f| {
                 f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY)
@@ -830,7 +850,8 @@ impl PerEntity for Speech {
                     FactKey::pair(me, FELT_ANGER, saying.laid_on.unwrap_or(saying.to))
                 }
                 (SAY_PLOT, Some(head)) => FactKey::pair(me, FELT_ANGER, head),
-                (SAY_PLEAD, _) => FactKey::pair(me, AFFECTION, saying.to),
+                (SAY_ENDEAR | SAY_PART | SAY_PROPOSE, _) => FactKey::pair(me, BONDED, saying.to),
+                (SAY_PLEAD | SAY_CONFESS, _) => FactKey::pair(me, AFFECTION, saying.to),
                 (SAY_CONFIDE, Some(tale)) => FactKey::pair(me, TALE, tale),
                 (SAY_COMFORT, _) => FactKey::pair(me, SEEMS, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),

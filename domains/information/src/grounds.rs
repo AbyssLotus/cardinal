@@ -43,6 +43,7 @@ kernel::world_rules! {
 const DID_GIVE: i64 = 2;
 /// `society.bond`: lovers — Society's.
 const LOVERS: i64 = 1;
+const SPOUSES: i64 = 3;
 /// The motives that make one want to stand above others — Minds'.
 const STATUS: i64 = 10;
 const POWER: i64 = 11;
@@ -226,7 +227,7 @@ impl Rivalry {
 /// Whom `who` loves, and is loved by.
 fn lover(view: &dyn CommittedView, who: EntityId) -> Option<EntityId> {
     let bonds = view.read_about(who, SOC_BOND).into_iter();
-    let mut lovers = bonds.filter(|(_, f)| f.value == Value::Int(LOVERS));
+    let mut lovers = bonds.filter(|(_, f)| matches!(f.value.as_int(), Some(LOVERS | SPOUSES)));
     lovers.next().map(|(other, _)| other)
 }
 

@@ -305,6 +305,7 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **Respect** *(Amendment A-105)*. What a mind makes of the kind of person someone is goes by what it believes they have done, to anyone, and by what it minds itself: to one, a theft is worse than a blow. So two who know the same of someone may think quite differently of them. It is not fondness: one may respect whom one dislikes. It fades, with nothing new to go by.
 - **Trust** *(Amendment A-106)*. What a mind makes of someone's word goes by how they have kept it. A word kept is remembered as well as one broken. Whom one trusts, one believes the more.
 - **In confidence** *(Amendment A-108)*. Whoever is told something in confidence knows that they were, and whoever told it knows whom they told. Hearing it again from someone who was not there, they know who must have talked.
+- **Finding out** *(Amendment A-111)*. Whoever learns that the one they are bound to has courted another knows what that is to them, whether they saw it or were told. Nobody need tell them more than what was seen.
 - **What is asked is heard, not obeyed** *(Amendment A-63)*. To ask is an intent anyone may use, a player too. Whoever is asked answers, and does it or not, as they decide.
 - **The dead are no company** *(Amendment A-63)*: no one grows fonder of a body.
 - **Fondness sours with anger and warms with gratitude** *(Amendment A-62)*: angry with someone, one cools toward them, seen or not.
