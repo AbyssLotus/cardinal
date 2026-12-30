@@ -178,6 +178,12 @@ pub const GRATITUDE: FactType = FactType::new("living.feeling.gratitude");
 pub const GUILT: FactType = FactType::new("living.feeling.guilt");
 /// How a mind grieves for someone dead: a fact about a pair, a level.
 pub const GRIEF: FactType = FactType::new("living.feeling.grief");
+/// How ashamed a mind is that others know what it did (Amendment A-107): a level.
+pub const SHAME: FactType = FactType::new("living.feeling.shame");
+/// Who could hear one — **the information layer's**.
+pub const IN_EARSHOT: FactType = FactType::new("info.in_earshot");
+/// What a mind makes of someone's word (Amendment A-106) — **the information layer's**.
+pub const TRUST: FactType = FactType::new("info.trust");
 /// How proud a mind is of the good it has done: a level.
 pub const PRIDE: FactType = FactType::new("living.feeling.pride");
 /// How things have been going for a person, all in all (Amendment A-101): from −10,000 to 10,000.
@@ -187,7 +193,7 @@ pub const FEAR: FactType = FactType::new("living.feeling.fear");
 /// How a mind does things, `[style, dial, 0]` — **decision systems'** (Amendment A-51).
 pub const STYLE: FactType = FactType::new("mind.style");
 /// Every feeling.
-pub const FEELINGS: &[FactType] = &[ANGER, FEAR, GRATITUDE, GUILT, GRIEF, PRIDE];
+pub const FEELINGS: &[FactType] = &[ANGER, FEAR, GRATITUDE, GUILT, GRIEF, PRIDE, SHAME];
 
 /// A tale a mind believes — **the information layer's** (Amendment A-59).
 pub const TALE: FactType = FactType::new("info.belief.tale");

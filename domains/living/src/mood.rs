@@ -5,8 +5,8 @@
 //! it. One bad day hardly shows in it; a bad month does, and takes as long to get over.
 
 use crate::schema::{
-    ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE, SOCIETY_BOND,
-    TEMPERAMENT,
+    ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE, SHAME,
+    SOCIETY_BOND, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -33,6 +33,7 @@ const READS: &[FactType] = &[
     LONELINESS,
     MOOD,
     PRIDE,
+    SHAME,
     SOCIETY_BOND,
     TEMPERAMENT,
 ];
@@ -70,6 +71,8 @@ kernel::world_rules! {
         guilty,
         /// Anger with someone, down.
         angry,
+        /// Shame, down.
+        ashamed,
         /// How much of their grief a word of comfort takes away, in percent, from one they think the
         /// world of (Amendment A-103).
         comfort_percent,
@@ -121,6 +124,7 @@ impl Moods {
             (-r.afraid, most(FEAR)),
             (-r.guilty, most(GUILT)),
             (-r.angry, most(ANGER)),
+            (-r.ashamed, own(SHAME)),
         ];
         let moved: i64 = moves.iter().map(|(by, felt)| by * felt / FULL).sum();
         (r.content + moved).clamp(-FULL, FULL)

@@ -15,6 +15,10 @@ impl Think {
         }
         // Nobody dies of it: half as pressing as a body's need (Amendment A-65).
         let points = urgency(lonely, r.urgency_doubling, r.urgency_points) / 2;
+        // The ashamed would sooner not be seen (Amendment A-107).
+        let shame = mind.own_level(crate::schema::FELT_SHAME, self.clock, w.tick);
+        let shy = r.disgrace.map_or(0, |d| d.shy_percent);
+        let points = points * (100 - shy * shame.unwrap_or(0) / 10_000).max(0) / 100;
         let anger = |who| {
             mind.view
                 .read(FactKey::pair(mind.me, FELT_ANGER, who))

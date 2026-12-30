@@ -93,6 +93,12 @@ pub const EXTORTED: i64 = 25;
 pub const PLOTTED: i64 = 26;
 /// [`TALE_KIND`]: said a word of comfort to them (Amendment A-103).
 pub const COMFORTED: i64 = 27;
+/// [`TALE_KIND`]: kept their word to them (Amendment A-106).
+pub const KEPT: i64 = 28;
+/// [`TALE_KIND`]: told what they had said in confidence (Amendment A-108).
+pub const BETRAYED: i64 = 29;
+/// [`TALE_KIND`]: told them something in confidence (Amendment A-108).
+pub const CONFIDED: i64 = 30;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -429,7 +435,15 @@ impl System for Witness {
 const fn only_said(kind: i64) -> bool {
     matches!(
         kind,
-        REPROACHED | APOLOGISED | THANKED | REFUSED | INSULTED | PLEADED | THREATENED | COMFORTED
+        REPROACHED
+            | APOLOGISED
+            | THANKED
+            | REFUSED
+            | INSULTED
+            | PLEADED
+            | THREATENED
+            | COMFORTED
+            | CONFIDED
     )
 }
 
@@ -507,6 +521,8 @@ const FADE_READS: &[FactType] = &[
     TALE_WHEN,
     TALE_FROM,
     TALE_MADE_UP,
+    crate::schema::CONFIDED,
+    crate::schema::CONFIDED_TO,
 ];
 const FADE_WRITES: &[FactType] = &[
     TALE,
@@ -517,6 +533,8 @@ const FADE_WRITES: &[FactType] = &[
     TALE_WHEN,
     TALE_FROM,
     TALE_MADE_UP,
+    crate::schema::CONFIDED,
+    crate::schema::CONFIDED_TO,
 ];
 
 /// Tales are let go of (Amendment A-59): sooner by those they do not concern; and one that no one
@@ -580,6 +598,12 @@ impl System for Oblivion {
                 let held = now.saturating_sub(self.clock.ms_at(f.provenance.tick));
                 if held >= days.max(0) as u64 * 24 * HOUR_MS {
                     push(FactKey::pair(mind, TALE, tale), Change::Tombstone);
+                    for fact in [crate::schema::CONFIDED, crate::schema::CONFIDED_TO] {
+                        let key = FactKey::pair(mind, fact, tale);
+                        if view.read(key).is_some() {
+                            push(key, Change::Tombstone);
+                        }
+                    }
                 } else {
                     believed.insert(tale);
                 }

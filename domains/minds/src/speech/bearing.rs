@@ -8,6 +8,14 @@ impl Speaker<'_> {
         let mood = self.own(FELT_MOOD).and_then(|f| f.value.as_int());
         mood.unwrap_or(0).clamp(-FULL, FULL)
     }
+    fn shame(&self) -> i64 {
+        self.level(self.own(FELT_SHAME))
+    }
+    /// What it makes of the kind of person `of` is.
+    pub(super) fn respect(&self, of: EntityId) -> i64 {
+        let held = self.about(RESPECT, of).and_then(|f| f.value.as_int());
+        held.unwrap_or(0)
+    }
     fn pride(&self) -> i64 {
         self.level(self.own(FELT_PRIDE))
     }
@@ -24,6 +32,24 @@ impl Speech {
     pub(super) fn willing(&self, s: &Speaker) -> i64 {
         let r = self.bearing.spirits.map_or(0, |r| r.willing);
         r * s.mood() / FULL
+    }
+
+    /// What `s`'s opinion of `of` adds to what it would do for them.
+    pub(super) fn looks_up_to(&self, s: &Speaker, of: EntityId) -> i64 {
+        let r = self.bearing.esteem.map_or(0, |r| r.willing_percent);
+        s.respect(of) * r / 100
+    }
+
+    /// How much `s`'s shame leaves it at ease with people, in percent.
+    pub(super) fn at_ease(&self, s: &Speaker) -> i64 {
+        let r = self.bearing.disgrace.map_or(0, |r| r.shy_percent);
+        (100 - r * s.shame() / FULL).max(0)
+    }
+
+    /// How many more points of honour it takes, for its shame, to keep `s` from laying what it did on
+    /// someone else.
+    pub(super) fn cornered(&self, s: &Speaker) -> i64 {
+        self.bearing.disgrace.map_or(0, |r| r.cornered) * s.shame() / FULL
     }
 
     /// How ready its pride leaves `s` to say it is sorry, in percent.

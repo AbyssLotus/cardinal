@@ -243,6 +243,19 @@ pub const LIVING_MOOD: FactType = FactType::new("living.vital.mood");
 /// How someone seemed when one last had them by (Amendment A-101): of the pair (mind, them), as
 /// [`LIVING_MOOD`].
 pub const SEEMS: FactType = FactType::new("info.belief.seems");
+/// What a mind makes of the kind of person someone is (Amendment A-105), from −10,000 to 10,000: of
+/// the pair (mind, them). None, if it makes nothing of them either way.
+pub const RESPECT: FactType = FactType::new("info.respect");
+/// What a mind makes of someone's word (Amendment A-106), as [`RESPECT`].
+pub const TRUST: FactType = FactType::new("info.trust");
+/// Who told a mind a tale in confidence (Amendment A-108): of the pair (mind, tale).
+pub const CONFIDED: FactType = FactType::new("info.belief.confided");
+/// Whom a mind told of a tale in confidence: of the pair (mind, tale).
+pub const CONFIDED_TO: FactType = FactType::new("info.self.confided_to");
+/// How ashamed a mind is (Amendment A-107), as it knows it.
+pub const FELT_SHAME: FactType = FactType::new("info.self.shame");
+/// The same — **Living Systems'**.
+pub const LIVING_SHAME: FactType = FactType::new("living.feeling.shame");
 /// How proud a mind is — **Living Systems'**.
 pub const LIVING_PRIDE: FactType = FactType::new("living.feeling.pride");
 
@@ -337,7 +350,12 @@ pub const OWNED: &[FactType] = &[
     FELT_FEAR,
     FELT_PRIDE,
     FELT_MOOD,
+    FELT_SHAME,
     SEEMS,
+    RESPECT,
+    TRUST,
+    CONFIDED,
+    CONFIDED_TO,
     TALE,
     TALE_KIND,
     TALE_BY,

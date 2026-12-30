@@ -14,6 +14,7 @@
 pub mod exile;
 pub mod forget;
 pub mod grounds;
+pub mod opinions;
 pub mod schema;
 pub mod seam;
 pub mod seeming;
@@ -62,6 +63,8 @@ pub struct InformationConfig {
     pub rivalry: Option<grounds::RivalryRules>,
     /// How talk carries, and how far it is believed (Amendment A-61), if anyone hears.
     pub talk: Option<talk::TalkRules>,
+    /// What a deed makes one think of whoever did it (Amendments A-105, A-106), if anything.
+    pub opinions: Option<opinions::OpinionRules>,
     /// How well one can tell how others are (Amendment A-101), if at all.
     pub seeming: Option<seeming::SeemingRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
@@ -145,6 +148,9 @@ impl Domain for InformationDomain {
             systems.push(Box::new(tales::Witness::new(c.clock, seeing, rules)));
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
+            if let Some(rules) = c.opinions {
+                systems.push(Box::new(opinions::Opinions::new(c.clock, rules)));
+            }
             if let Some(rules) = c.promises {
                 systems.push(Box::new(grounds::Promises::new(c.clock, hourly, rules)));
             }

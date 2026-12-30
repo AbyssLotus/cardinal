@@ -105,6 +105,10 @@ pub struct LivingConfig {
     pub fear: Option<feelings::FearRules>,
     /// What moods are made of (Amendment A-101), if anyone has one.
     pub mood: Option<mood::MoodRules>,
+    /// What it is to be found out (Amendment A-107), if anything.
+    pub shame: Option<feelings::ShameRules>,
+    /// How much more it hurts from someone one trusted (Amendment A-106), in percent.
+    pub betrayal: Option<feelings::BetrayalRules>,
     /// What it is to be slighted when one is proud (Amendment A-104).
     pub slights: Option<feelings::SlightRules>,
     /// What a blow does to a body (Amendment A-59). Without it, nothing.
@@ -216,6 +220,8 @@ impl Domain for LivingDomain {
                     fear: c.fear,
                     comfort_percent: c.mood.map_or(0, |m| m.comfort_percent),
                     slights: c.slights,
+                    shame: c.shame,
+                    betrayal: c.betrayal,
                 },
             )));
         }

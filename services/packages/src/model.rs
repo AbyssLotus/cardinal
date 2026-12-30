@@ -50,6 +50,18 @@ pub struct WorldPackage {
     pub comfort_rules: Option<minds::ComfortRules>,
     /// What pride does (Amendment A-104), if anything.
     pub pride_rules: Option<minds::PrideRules>,
+    /// What a deed makes one think of whoever did it (Amendments A-105, A-106).
+    pub opinion_rules: Option<information::opinions::OpinionRules>,
+    /// What it is to be found out (Amendment A-107), if anything.
+    pub shame_rules: Option<living::feelings::ShameRules>,
+    /// What it is to be let down by someone near (Amendment A-106).
+    pub betrayal_rules: Option<living::feelings::BetrayalRules>,
+    /// What one's opinion of someone is worth (Amendment A-105), if anything.
+    pub esteem_rules: Option<minds::EsteemRules>,
+    /// What shame does (Amendment A-107), if anything.
+    pub disgrace_rules: Option<minds::DisgraceRules>,
+    /// What becomes of what is better not known (Amendment A-108).
+    pub secret_rules: Option<minds::SecretRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

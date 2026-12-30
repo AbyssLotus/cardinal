@@ -7,7 +7,8 @@
 
 use crate::schema::*;
 use crate::{
-    BiddingRules, ComfortRules, PrideRules, QuarrelRules, SchemeRules, SpeechRules, SpiritRules,
+    BiddingRules, ComfortRules, DisgraceRules, EsteemRules, PrideRules, QuarrelRules, SchemeRules,
+    SecretRules, SpeechRules, SpiritRules,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -34,7 +35,12 @@ const READS: &[FactType] = &[
     FELT_GUILT,
     FELT_PRIDE,
     FELT_MOOD,
+    FELT_SHAME,
     SEEMS,
+    RESPECT,
+    TRUST,
+    CONFIDED,
+    HUSHED,
     IN_EARSHOT,
     HEARD,
     AFFECTION,
@@ -77,6 +83,7 @@ const WRITES: &[FactType] = &[
     ASKED,
     ASKED_FOR,
     DUTY,
+    HUSHED,
     MADE_UP,
     SOUNDED_OUT,
     SWORN,
@@ -104,10 +111,17 @@ pub struct Bearing {
     pub comfort: Option<ComfortRules>,
     /// What pride does.
     pub pride: Option<PrideRules>,
+    /// What one's opinion of someone is worth (Amendment A-105).
+    pub esteem: Option<EsteemRules>,
+    /// What shame does (Amendment A-107).
+    pub disgrace: Option<DisgraceRules>,
+    /// What becomes of what is better not known (Amendment A-108).
+    pub secrets: Option<SecretRules>,
 }
 
 mod bearing;
 mod schemes;
+mod secrets;
 
 /// What wants an answer, or an end to what was asked.
 const ASKS: &[i64] = &[
@@ -319,6 +333,10 @@ impl Speech {
         {
             return None;
         }
+        // Some things one keeps to oneself (Amendment A-108).
+        if self.keeps_quiet(s, tale, by, whom) {
+            return None;
+        }
         // Not to one already told, nor to one who has just told it oneself.
         let told = s.view.read_all(FactKey::pair(s.me, TOLD, tale));
         let times = told.len() as i64;
@@ -339,7 +357,7 @@ impl Speech {
             .and_then(|f| f.value.as_int())
             .is_some_and(|k| k == TALE_KILLED || k == TALE_DIED);
         // Whoever it was done to has the best right to hear it, and a death is everyone's news.
-        let mut worth = self.rules.tale_points + moved / 10;
+        let mut worth = (self.rules.tale_points + moved / 10) * self.spite(s, tale) / 100;
         // What was only said is less of a tale than what was done.
         let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
         let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words) || words == TALE_COMFORTED;
@@ -358,7 +376,7 @@ impl Speech {
                 // A-62).
                 let honour = s.dial(MOTIVE, MOTIVE_HONOR);
                 let other = s.grudge().filter(|g| *g != to && *g != whom)?;
-                if honour >= ORDINARY / 2 {
+                if honour >= ORDINARY / 2 + self.cornered(s) {
                     return None;
                 }
                 laid_on = Some(other);
@@ -440,7 +458,8 @@ impl Speech {
     fn standing(&self, s: &Speaker, of: EntityId) -> i64 {
         let kind = s.dial(MOTIVE, MOTIVE_KINDNESS) * 20;
         let warm = s.fond(of) + s.feels(FELT_GRATITUDE, of);
-        (kind + warm + self.willing(s) - 2 * s.feels(FELT_ANGER, of)).clamp(0, FULL)
+        (kind + warm + self.willing(s) + self.looks_up_to(s, of) - 2 * s.feels(FELT_ANGER, of))
+            .clamp(0, FULL)
     }
 
     /// What `to` asked of `s` and has had no answer to: `[what is asked, of what]`.
@@ -459,7 +478,10 @@ impl Speech {
     fn answer(&self, s: &Speaker, to: EntityId, [kind, of]: [i64; 2]) -> Option<i64> {
         let r = self.bidding?;
         match kind {
-            SAY_DEMAND => return Some(self.yields(s, to)),
+            SAY_DEMAND => {
+                let over = EntityId::from_raw(of.max(0) as u64);
+                return Some(self.yields(s, to, over));
+            }
             SAY_PLOT => return Some(self.joins(s, to, EntityId::from_raw(of.max(0) as u64))),
             _ => {}
         }
@@ -641,6 +663,7 @@ impl Speech {
             said.extend(self.demand(s, near, to));
             said.extend(self.slander(s, near, to));
             said.extend(self.sound_out(s, near, to));
+            said.extend(self.confide(s, near, to));
             let angry = s.feels(FELT_ANGER, to);
             let asked = s.about(HEARD, to).filter(|f| {
                 f.value.as_vec3().is_some_and(|[k, _, _]| k == SAY_HUNGRY)
@@ -660,7 +683,7 @@ impl Speech {
         // Nothing to say but that one is glad of the company.
         if let Some(to) = friend {
             let lonely = s.level(s.own(FELT_LONELINESS));
-            let worth = (self.rules.greet_points + lonely / 20)
+            let worth = (self.rules.greet_points + lonely / 20) * self.at_ease(s) / 100
                 * s.dial(MOTIVE, MOTIVE_SOCIABILITY)
                 / ORDINARY;
             said.push(say(worth, to, SAY_GREET, None));
@@ -756,7 +779,8 @@ impl PerEntity for Speech {
                 me,
                 clock: self.clock,
             };
-            for key in self.let_go(&speaker) {
+            let over = self.let_go(&speaker).into_iter();
+            for key in over.chain(self.no_longer_hushed(&speaker)) {
                 let (gone, why) = (Change::Tombstone, Cause::new("came_to_nothing"));
                 out.push(Proposal::new(self.id(), key, ctx.basis_tick(), gone, why));
             }
@@ -807,6 +831,7 @@ impl PerEntity for Speech {
                 }
                 (SAY_PLOT, Some(head)) => FactKey::pair(me, FELT_ANGER, head),
                 (SAY_PLEAD, _) => FactKey::pair(me, AFFECTION, saying.to),
+                (SAY_CONFIDE, Some(tale)) => FactKey::pair(me, TALE, tale),
                 (SAY_COMFORT, _) => FactKey::pair(me, SEEMS, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),
@@ -837,6 +862,9 @@ impl PerEntity for Speech {
             if let (SAY_SLANDER, Some(whom), Some(other)) = (saying.kind, saying.of, saying.laid_on)
             {
                 push(FactKey::pair(me, MADE_UP, other), Value::Entity(whom));
+            }
+            if let (SAY_DEMAND, Some(tale)) = (saying.kind, saying.of) {
+                push(FactKey::pair(me, HUSHED, tale), Value::Entity(saying.to));
             }
             if let (SAY_PLOT, Some(head)) = (saying.kind, saying.of) {
                 push(
@@ -879,7 +907,8 @@ impl PerEntity for Speech {
                     .because(because),
                 );
             }
-            let tells = [SAY_TELL, SAY_REPROACH, SAY_SORRY, SAY_THANKS].contains(&saying.kind);
+            let tells =
+                [SAY_TELL, SAY_REPROACH, SAY_SORRY, SAY_THANKS, SAY_CONFIDE].contains(&saying.kind);
             if let (true, Some(tale)) = (tells, saying.of) {
                 out.push(Proposal::new(
                     self.id(),

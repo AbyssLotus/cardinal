@@ -6,7 +6,7 @@
 use crate::judgement::BANISHED;
 use crate::schema::{
     ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE,
-    OWNER, ROLE, SENTENCE, SWORN, TEMPERAMENT,
+    OWNER, RESPECT, ROLE, SENTENCE, SWORN, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -37,6 +37,7 @@ const POSTS_READS: &[FactType] = &[
     MEMBER,
     MOTIVE,
     OWNER,
+    RESPECT,
     ROLE,
     SENTENCE,
     SWORN,
@@ -132,7 +133,7 @@ impl Posts {
     }
 
     /// Whom the people of `town` would have for their head: of those living, whoever the others
-    /// together are fondest of, and who is not unwilling; the lowest id among equals. Never `but`.
+    /// together are fondest of, and think most of (Amendment A-105), and who is not unwilling; the lowest id among equals. Never `but`.
     fn choice(view: &dyn CommittedView, town: EntityId, but: Option<EntityId>) -> Option<EntityId> {
         let people: Vec<EntityId> = view
             .holding(MEMBER, Value::Entity(town))
@@ -143,7 +144,8 @@ impl Posts {
             let fond: i64 = people
                 .iter()
                 .filter(|p| **p != who)
-                .filter_map(|p| view.read(FactKey::pair(*p, AFFECTION, who)))
+                .flat_map(|p| [AFFECTION, RESPECT].map(|fact| FactKey::pair(*p, fact, who)))
+                .filter_map(|key| view.read(key))
                 .filter_map(|f| f.value.as_int())
                 .sum();
             let dials = view.read_all(FactKey::new(who, MOTIVE));

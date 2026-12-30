@@ -3615,3 +3615,77 @@ their pride away.
 **Tests:** `spirits.rs` (Bob insulted; Alice, who struck him).
 
 **Rationale.** Pride was felt, and nothing came of it.
+
+---
+
+## A-105 — Respect (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*)
+- Vol. III Ch. 9 (*Succession*)
+- Vol. V Ch. 9 §9.3 (*Opinions*)
+- `worlds/ashford.world`: `[rules.opinions]`, `[rules.esteem]`
+
+**Change.** One comes to respect someone (`info.respect`, −10,000 to 10,000), or not, by what one believes they did, to
+anyone: theft, falsehood and a word kept by how much honour is to one, blows and killing by one's compassion, gifts and
+help by one's kindness. What was done to someone one is angry with counts for less. It counts in what one will do for
+them, in whom a town has for its head, and against joining a plot to be rid of them.
+
+**Tests:** `tests/reference/tests/regard.rs` (two who see one blow; whom a town chooses).
+
+**Rationale.** What people did to others was nothing to anyone who was not fond of those others. Now people disagree
+about right and wrong, and about each other.
+
+---
+
+## A-106 — Trust (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*)
+- Vol. III Ch. 2 (*Let down*)
+- `worlds/ashford.world`: `[rules.opinions]`, `[rules.betrayal]`; `kept` in `[norms]`
+
+**Change.** A word kept is a tale (28), as a word broken is. Either moves how far one trusts whoever gave it
+(`info.trust`), as does a lie found out, and a confidence broken. Whom one trusts, one believes the more. A lie, a broken
+word, a plot and a confidence told hurt the more, from someone one is fond of or trusts, and not the less.
+
+**Tests:** `regard.rs` (a word kept, and broken; one trusted, and not).
+
+**Rationale.** Nothing came of keeping one's word, and a friend's betrayal was the easiest of all to forgive.
+
+---
+
+## A-107 — Shame (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Shame*)
+- Vol. V Ch. 9 §9.3 (*Opinions*)
+- `worlds/ashford.world`: `[rules.shame]`, `[rules.disgrace]`; `ashamed` in `[rules.mood]`
+
+**Change.** To be reproached for what one did, sentenced for it, or caught in a lie, makes one ashamed
+(`living.feeling.shame`), the more, the more people are by. It lowers one's mood, and one keeps from company; one is the
+more anxious to make amends, and to say one is sorry takes most of it away. Or one is nearer to blaming someone else.
+
+**Tests:** `regard.rs` (alone, and before others; whoever did nothing; keeping to oneself).
+
+**Rationale.** Being found out was no worse than having done it.
+
+---
+
+## A-108 — Secrets (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*The Layer as Built*)
+- Vol. V Ch. 9 §9.3 (*Secrets*)
+- `worlds/ashford.world`: `[rules.secrets]`; `betrayed` in `[norms]`
+
+**Change.**
+- **Kept.** One keeps quiet about a wrong by someone one is fond of, and fonder of than of whoever it was done to.
+- **Confided.** What one feels guilty of, one may tell a friend in confidence (say 22, tale 30), which eases it.
+- **Told.** Whoever hears their own confidence from someone who was not there knows who told (tale 29).
+- **Held over one.** A demand for money (Amendment A-96) may be to keep quiet about something. One pays by how much one's
+  honour and name are to one. Whoever is refused is the readier to tell; whoever is paid says nothing for a time.
+
+**Tests:** `regard.rs` (a friend's wrong; a confidence kept, and told; blackmail, paid and not).
+
+**Rationale.** Everybody told everything they knew to everybody.

@@ -7,9 +7,9 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, COMFORTED,
-    EXTORTED, INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK, SURE, THANKED,
-    THREATENED, TOOK,
+    facts_of, known, remember, Account, Accounts, APOLOGISED, BETRAYED, BROKE, BURNED, CLEARED,
+    COMFORTED, EXTORTED, INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK,
+    SURE, THANKED, THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -78,6 +78,8 @@ pub const SLANDER: i64 = 19;
 pub const PLOT: i64 = 20;
 /// [`ACT_SAY`]: comforts them (Amendment A-103).
 pub const COMFORT: i64 = 21;
+/// [`ACT_SAY`]: tells them in confidence of what one did, a tale, [`ACT_SAY_OF`] (Amendment A-108).
+pub const CONFIDE: i64 = 22;
 
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
@@ -92,6 +94,7 @@ const fn deed_of(kind: i64) -> Option<i64> {
         DEMAND => Some(EXTORTED),
         PLOT => Some(PLOTTED),
         COMFORT => Some(COMFORTED),
+        CONFIDE => Some(crate::tales::CONFIDED),
         _ => None,
     }
 }
@@ -215,6 +218,9 @@ impl System for Earshot {
 const HEARING_READS: &[FactType] = &[
     HEARD,
     PROMISED,
+    TRUST,
+    CONFIDED,
+    CONFIDED_TO,
     ACT_SAY,
     ACT_SAY_TO,
     ACT_SAY_OF,
@@ -255,6 +261,8 @@ const HEARING_WRITES: &[FactType] = &[
     ACT_SAY_AS,
     HEARD,
     PROMISED,
+    CONFIDED,
+    CONFIDED_TO,
     TALKED,
     TALE,
     TALE_KIND,
@@ -314,7 +322,9 @@ impl Hearing {
             .read(FactKey::pair(listener, FELT_ANGER, speaker))
             .and_then(|f| Level::from_value(f.value))
             .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL));
-        let trusted = (base + (FULL - base) * fond / FULL - angry).clamp(0, FULL);
+        // And how far their word has been good (Amendment A-106).
+        let record = int(view, FactKey::pair(listener, TRUST, speaker)).unwrap_or(0) / 2;
+        let trusted = (base + (FULL - base) * fond / FULL - angry + record).clamp(0, FULL);
         // Once caught in a lie, one is not believed as one was, for as long as it is remembered
         // (Amendment A-92).
         let lied = view
@@ -632,11 +642,51 @@ impl System for Hearing {
                     }
                 }
             }
-            if let (TELL | REPROACH | SORRY, Some(tale)) = (kind, of) {
+            if let (TELL | REPROACH | SORRY | CONFIDE, Some(tale)) = (kind, of) {
                 let from = FactKey::pair(speaker, TALE, tale);
                 let Some([sure, _, _]) = view.read(from).and_then(|f| f.value.as_vec3()) else {
                     continue; // one can only tell what one has
                 };
+                // Told in confidence, one knows it was; and whoever told it knows whom they told
+                // (Amendment A-108).
+                if let (CONFIDE, Some(whom)) = (kind, to) {
+                    for (one, fact, other) in
+                        [(whom, CONFIDED, speaker), (speaker, CONFIDED_TO, whom)]
+                    {
+                        let key = FactKey::pair(one, fact, tale);
+                        push(
+                            key,
+                            Change::Set(Value::Entity(other)),
+                            "in_confidence",
+                            Some(act),
+                        );
+                    }
+                }
+                // Hearing it from anyone who did not see it, they know who told.
+                let saw_it = sure == SURE
+                    && view
+                        .read(from)
+                        .and_then(|f| f.value.as_vec3())
+                        .is_some_and(|[_, whence, _]| whence == speaker.raw() as i64);
+                if kind != CONFIDE && !saw_it {
+                    for &listener in &near {
+                        let told = FactKey::pair(listener, CONFIDED_TO, tale);
+                        if let Some(friend) = entity(view, told).filter(|f| *f != listener) {
+                            let account = Account {
+                                kind: BETRAYED,
+                                by: Some(friend),
+                                to: listener,
+                                of: Some(tale),
+                            };
+                            let new = || (Vec::new(), act, 30 * 24 * 3_600_000);
+                            let entry = learnt.entry(account).or_insert_with(new);
+                            entry.0.push(listener);
+                            if near.contains(&friend) || friend == speaker {
+                                entry.0.push(friend);
+                            }
+                        }
+                    }
+                }
                 let read = |fact| entity(view, FactKey::new(tale, fact));
                 let (Some(done), Some(whom)) =
                     (int(view, FactKey::new(tale, TALE_KIND)), read(TALE_TO))

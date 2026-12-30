@@ -73,18 +73,21 @@ impl Speech {
             worth: self.rules.ask_points + ruthless,
             to,
             kind: SAY_DEMAND,
-            of: None,
+            // With something to hold over them, so much the better (Amendment A-108).
+            of: self.hold_over(s, to),
             laid_on: None,
         })
     }
 
-    /// Whether `s` gives in to a demand of `to`'s: how afraid of them it is, and how timid.
-    pub(super) fn yields(&self, s: &Speaker, to: EntityId) -> i64 {
+    /// Whether `s` gives in to a demand of `to`'s: how afraid of them it is, and how timid; and how
+    /// much it is to it that what they hold `over` it should not come out.
+    pub(super) fn yields(&self, s: &Speaker, to: EntityId, over: EntityId) -> i64 {
         let Some(r) = self.schemes else {
             return 0;
         };
         let timid = (2 * ORDINARY - s.dial(STYLE, STYLE_BOLDNESS)) * 20;
-        let dread = (timid + s.feels(FELT_FEAR, to)).min(FULL);
+        let dread = timid + s.feels(FELT_FEAR, to) + self.exposed(s, over);
+        let dread = dread.min(FULL);
         match dread >= r.yield_above {
             true => dread,
             false => 0,
@@ -136,7 +139,7 @@ impl Speech {
             Some(_) => 1,
             None => r.plot_above,
         };
-        let against = s.against(head);
+        let against = s.against(head) - self.stands_by(s, head);
         (against >= least).then_some(Saying {
             worth: self.rules.ask_points + against / 20,
             to,
@@ -144,6 +147,13 @@ impl Speech {
             of: Some(head),
             laid_on: None,
         })
+    }
+
+    /// How much `s`'s respect for `head` keeps it from being against them (Amendment A-105); what it
+    /// despises in them tells the other way.
+    fn stands_by(&self, s: &Speaker, head: EntityId) -> i64 {
+        let r = self.bearing.esteem.map_or(0, |r| r.plot_percent);
+        s.respect(head) * r / 100
     }
 
     /// Whether `s` joins `to` against `head`: how far it is against them already, and how much it
@@ -155,7 +165,8 @@ impl Speech {
         if let Some(leader) = s.sworn(head) {
             return if leader == to { FULL } else { 0 };
         }
-        let much = s.against(head) + s.fond(to) / 2 + s.feels(FELT_FEAR, to);
+        let against = s.against(head) - self.stands_by(s, head);
+        let much = against + s.fond(to) / 2 + s.feels(FELT_FEAR, to);
         match much >= r.join_above {
             true => much.min(FULL),
             false => 0,

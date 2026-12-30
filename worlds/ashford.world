@@ -231,6 +231,8 @@ threatened = -600                   # a threat angers one a little; that it frig
 extorted = -1500                    # money demanded with threats
 plotted = -3000                     # to the head it is against
 richer = -800                       # having so much more
+kept = 500                          # a word kept (A-106)
+betrayed = -3000                    # a confidence broken (A-108)
 comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
@@ -271,7 +273,53 @@ hurt = 5000
 afraid = 5000
 guilty = 4000
 angry = 3000
+ashamed = 5000
 comfort_percent = 25                # of one's grief, from one's dearest friend (A-103)
+
+# What a deed makes people think of whoever did it (Amendments A-105, A-106): their respect for them, by
+# what each of them minds, and their trust in them.
+[rules.opinions]
+theft = 1500
+violence = 1500
+killing = 6000
+falsehood = 1500
+kindness = 500
+kept = 1000
+broken = 3000
+lied = 4000
+fade_per_day = 50                   # a theft is held against one for a month
+
+[rules.esteem]
+willing_percent = 30
+plot_percent = 50
+
+# From someone near, it is the worse (Amendment A-106).
+[rules.betrayal]
+near_percent = 60
+
+# What it is to be found out (Amendment A-107).
+[rules.shame]
+reproached = 1200
+sentenced = 4000
+caught = 3000
+crowd_percent = 30
+owned_percent = 60
+confided_percent = 40
+fade_per_day = 400
+
+[rules.disgrace]
+shy_percent = 100
+amends_percent = 50
+cornered = 20
+
+# What becomes of what is better not known (Amendment A-108).
+[rules.secrets]
+keep_above = 6000
+confide_above = 6000
+guilt_above = 2500
+exposed = 2000
+spite_percent = 200
+hush_days = 30
 
 [rules.seeming]
 step_seconds = 900

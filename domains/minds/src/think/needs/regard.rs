@@ -138,6 +138,10 @@ impl Think {
         let proud = mind.own_level(FELT_PRIDE, self.clock, w.tick).unwrap_or(0);
         let stubborn = self.rules.pride.map_or(0, |p| p.stubborn_percent);
         let guilt = guilt * (100 - stubborn * proud / FULL).max(0) / 100;
+        // Those it is known of are the more anxious to put it right (Amendment A-107).
+        let shame = mind.own_level(crate::schema::FELT_SHAME, self.clock, w.tick);
+        let anxious = self.rules.disgrace.map_or(0, |r| r.amends_percent);
+        let guilt = guilt * (100 + anxious * shame.unwrap_or(0) / FULL) / 100;
         if guilt < r.amends_above || mind.shut.contains(&who) || mind.knows_dead(who) {
             return;
         }

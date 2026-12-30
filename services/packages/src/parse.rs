@@ -90,6 +90,12 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    minds::SecretRules::SECTION,
+    minds::DisgraceRules::SECTION,
+    minds::EsteemRules::SECTION,
+    living::feelings::BetrayalRules::SECTION,
+    living::feelings::ShameRules::SECTION,
+    information::opinions::OpinionRules::SECTION,
     minds::PrideRules::SECTION,
     minds::ComfortRules::SECTION,
     minds::MourningRules::SECTION,
@@ -1655,6 +1661,24 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let pride_rules = table(minds::PrideRules::SECTION)
         .map(minds::PrideRules::from_table)
         .transpose()?;
+    let opinion_rules = table(information::opinions::OpinionRules::SECTION)
+        .map(information::opinions::OpinionRules::from_table)
+        .transpose()?;
+    let shame_rules = table(living::feelings::ShameRules::SECTION)
+        .map(living::feelings::ShameRules::from_table)
+        .transpose()?;
+    let betrayal_rules = table(living::feelings::BetrayalRules::SECTION)
+        .map(living::feelings::BetrayalRules::from_table)
+        .transpose()?;
+    let esteem_rules = table(minds::EsteemRules::SECTION)
+        .map(minds::EsteemRules::from_table)
+        .transpose()?;
+    let disgrace_rules = table(minds::DisgraceRules::SECTION)
+        .map(minds::DisgraceRules::from_table)
+        .transpose()?;
+    let secret_rules = table(minds::SecretRules::SECTION)
+        .map(minds::SecretRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1726,6 +1750,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        secret_rules,
+        disgrace_rules,
+        esteem_rules,
+        betrayal_rules,
+        shame_rules,
+        opinion_rules,
         pride_rules,
         comfort_rules,
         mourning_rules,

@@ -6,8 +6,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    entity, int, knows_dead, remember, Account, Accounts, FORSOOK, INHERITED, KILLED, OUTDONE,
-    RICHER, STRUCK, TALE_WRITES, WON,
+    entity, int, knows_dead, remember, Account, Accounts, FORSOOK, INHERITED, KEPT, KILLED,
+    OUTDONE, RICHER, STRUCK, TALE_WRITES, WON,
 };
 use crate::talk::{BRING, STRIKE};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
@@ -121,7 +121,17 @@ impl System for Promises {
                     && entity(view, FactKey::new(by, PHYS_DID_TO)) == Some(one);
                 let due = now.saturating_sub(self.clock.ms_at(f.provenance.tick)) >= wait;
                 let whom = EntityId::from_raw(of.max(0) as u64);
+                let mut kept = |from| {
+                    let account = Account {
+                        kind: KEPT,
+                        by: Some(by),
+                        to: one,
+                        of: Some(whom),
+                    };
+                    broken.insert(account, (vec![one, by], from, 1));
+                };
                 let (why, from) = if gave {
+                    kept(deed);
                     ("kept", deed)
                 } else if !look || !due {
                     continue;
@@ -132,6 +142,9 @@ impl System for Promises {
                 } else if kind == STRIKE
                     && (knows_dead(view, one, whom) || has_struck(view, one, by, whom))
                 {
+                    if has_struck(view, one, by, whom) {
+                        kept(key);
+                    }
                     ("kept", key)
                 } else {
                     let account = Account {

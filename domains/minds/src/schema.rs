@@ -169,6 +169,7 @@ pub const OWNED: &[FactType] = &[
     TOLD,
     MADE_UP,
     SOUNDED_OUT,
+    HUSHED,
     MOURNED,
     SWORN,
     JUDGED,
@@ -261,6 +262,17 @@ pub const FELT_PRIDE: FactType = FactType::new("info.self.pride");
 pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
 /// Information: how someone seemed when one last had them by, as [`FELT_MOOD`].
 pub const SEEMS: FactType = FactType::new("info.belief.seems");
+/// Information: what one makes of the kind of person someone is (Amendment A-105).
+pub const RESPECT: FactType = FactType::new("info.respect");
+/// Information: what one makes of someone's word (Amendment A-106).
+pub const TRUST: FactType = FactType::new("info.trust");
+/// Information: how ashamed one is (Amendment A-107).
+pub const FELT_SHAME: FactType = FactType::new("info.self.shame");
+/// Information: who told one a tale in confidence (Amendment A-108).
+pub const CONFIDED: FactType = FactType::new("info.belief.confided");
+/// Whom one has offered to keep a tale quiet for, for money (Amendment A-108): of the pair (mind,
+/// tale).
+pub const HUSHED: FactType = FactType::new("mind.hushed");
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -380,7 +392,7 @@ pub const TALE_GAVE: i64 = 2;
 /// [`TALE_KIND`]: mended what is another's.
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
-pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26];
+pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26, 29];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
@@ -451,6 +463,8 @@ pub const SAY_SLANDER: i64 = 19;
 pub const SAY_PLOT: i64 = 20;
 /// [`ACT_SAY`]: comforts them (Amendment A-103).
 pub const SAY_COMFORT: i64 = 21;
+/// [`ACT_SAY`]: tells them in confidence of what one did (Amendment A-108).
+pub const SAY_CONFIDE: i64 = 22;
 /// Of whom one has made something up (Amendment A-97): a fact about the pair (mind, whom), whoever it
 /// was said to be done to.
 pub const MADE_UP: FactType = FactType::new("mind.made_up");

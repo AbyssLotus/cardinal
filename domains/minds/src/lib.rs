@@ -224,6 +224,49 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What one's opinion of someone is worth, beside one's liking for them (Amendment A-105). Without
+    /// these, nothing.
+    pub struct EsteemRules in "rules.esteem" {
+        /// How much of one's respect for someone counts, in percent, in what one will do for them.
+        willing_percent,
+        /// How much of it counts against a plot to be rid of them.
+        plot_percent,
+    }
+}
+
+kernel::world_rules! {
+    /// What shame does (Amendment A-107). Without these, nothing.
+    pub struct DisgraceRules in "rules.disgrace" {
+        /// How much less company is worth to the most ashamed, in percent.
+        shy_percent,
+        /// How much more making amends is.
+        amends_percent,
+        /// How much nearer to lying about it, for each point of honour that keeps one from it: at most
+        /// this many, of a hundred.
+        cornered,
+    }
+}
+
+kernel::world_rules! {
+    /// What becomes of what is better not known (Amendment A-108). Without these, people tell all.
+    pub struct SecretRules in "rules.secrets" {
+        /// How fond one must be of someone to keep quiet about what they did.
+        keep_above,
+        /// How fond, to tell them in confidence of what one did oneself.
+        confide_above,
+        /// How guilty one must feel to.
+        guilt_above,
+        /// How much it is to one of ordinary honour and ambition that what they did should not come out,
+        /// beside being afraid (Amendment A-96).
+        exposed,
+        /// How much readier one is to tell what one was refused money for, in percent.
+        spite_percent,
+        /// How many days one keeps quiet for money.
+        hush_days,
+    }
+}
+
+kernel::world_rules! {
     /// What pride does (Amendment A-104). Without these, nothing.
     pub struct PrideRules in "rules.pride" {
         /// How much less being sorry weighs with the proudest, in percent.
@@ -285,6 +328,9 @@ impl Domain for MindsDomain {
                     spirits: c.rules.spirits,
                     comfort: c.rules.comfort,
                     pride: c.rules.pride,
+                    esteem: c.rules.esteem,
+                    disgrace: c.rules.disgrace,
+                    secrets: c.rules.secrets,
                 },
                 hungry,
             )));
@@ -389,6 +435,23 @@ mod tests {
                     fond_above: 4_000,
                     go_points: 300,
                     say_points: 400,
+                }),
+                esteem: Some(EsteemRules {
+                    willing_percent: 30,
+                    plot_percent: 50,
+                }),
+                disgrace: Some(DisgraceRules {
+                    shy_percent: 80,
+                    amends_percent: 50,
+                    cornered: 20,
+                }),
+                secrets: Some(SecretRules {
+                    keep_above: 6_000,
+                    confide_above: 6_000,
+                    guilt_above: 2_500,
+                    exposed: 2_000,
+                    spite_percent: 200,
+                    hush_days: 30,
                 }),
                 pride: Some(PrideRules {
                     stubborn_percent: 80,

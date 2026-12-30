@@ -98,6 +98,12 @@ pub struct MindRules {
     pub mourning: Option<crate::MourningRules>,
     /// Who comforts whom (Amendment A-103), if anyone.
     pub comfort: Option<crate::ComfortRules>,
+    /// What one's opinion of someone is worth (Amendment A-105), if anything.
+    pub esteem: Option<crate::EsteemRules>,
+    /// What shame does (Amendment A-107), if anything.
+    pub disgrace: Option<crate::DisgraceRules>,
+    /// What becomes of what is better not known (Amendment A-108).
+    pub secrets: Option<crate::SecretRules>,
     /// What pride does (Amendment A-104), if anything.
     pub pride: Option<crate::PrideRules>,
     /// How often a mind thinks, in seconds of simulated time.
@@ -179,6 +185,7 @@ const THINK_READS: &[FactType] = &[
     crate::schema::FELT_GRIEF,
     crate::schema::FELT_PRIDE,
     crate::schema::FELT_MOOD,
+    crate::schema::FELT_SHAME,
     crate::schema::SEEMS,
     crate::schema::MOURNED,
     TALE,

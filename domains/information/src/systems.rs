@@ -48,7 +48,9 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::LIVING_RESTLESSNESS,
     crate::schema::LIVING_PRIDE,
     crate::schema::LIVING_MOOD,
+    crate::schema::LIVING_SHAME,
     crate::schema::FELT_MOOD,
+    crate::schema::FELT_SHAME,
     crate::schema::LIVING_LONELINESS,
     crate::schema::FELT_LONELINESS,
     crate::schema::FEELINGS[0].0,
@@ -167,6 +169,7 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_GRIEF,
     crate::schema::FELT_LONELINESS,
     crate::schema::FELT_MOOD,
+    crate::schema::FELT_SHAME,
     crate::schema::FELT_PRIDE,
     crate::schema::FELT_RESTLESSNESS,
     crate::schema::FELT_HEAT,
@@ -278,6 +281,7 @@ const FELT_OF: &[(FactType, FactType)] = &[
     ),
     (crate::schema::FELT_PRIDE, crate::schema::LIVING_PRIDE),
     (crate::schema::FELT_MOOD, crate::schema::LIVING_MOOD),
+    (crate::schema::FELT_SHAME, crate::schema::LIVING_SHAME),
     (
         crate::schema::FELT_LONELINESS,
         crate::schema::LIVING_LONELINESS,
@@ -564,6 +568,7 @@ impl Perception {
             ),
             (crate::schema::LIVING_PRIDE, crate::schema::FELT_PRIDE),
             (crate::schema::LIVING_MOOD, crate::schema::FELT_MOOD),
+            (crate::schema::LIVING_SHAME, crate::schema::FELT_SHAME),
             (
                 crate::schema::LIVING_LONELINESS,
                 crate::schema::FELT_LONELINESS,

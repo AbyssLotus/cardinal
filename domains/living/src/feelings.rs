@@ -16,8 +16,8 @@
 //! Each is a level (Amendment A-20) that fades by the world's rules, and is gone when it is spent.
 
 use crate::schema::{
-    AFFECTION, ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, MOTIVE, PRIDE, SOCIETY_BOND, STYLE,
-    TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT,
+    AFFECTION, ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, IN_EARSHOT, MOTIVE, PRIDE, SHAME,
+    SOCIETY_BOND, STYLE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT, TRUST,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -89,6 +89,10 @@ kernel::world_rules! {
         plotted,
         /// Comforting another (Amendment A-103).
         comforted,
+        /// Keeping one's word to another (Amendment A-106).
+        kept,
+        /// Telling what another said in confidence (Amendment A-108).
+        betrayed,
     }
 }
 
@@ -122,6 +126,8 @@ impl Norms {
             EXTORTED => self.extorted,
             PLOTTED => self.plotted,
             COMFORTED => self.comforted,
+            KEPT => self.kept,
+            BETRAYED => self.betrayed,
             _ => 0,
         }
     }
@@ -169,6 +175,7 @@ const fn said(kind: i64) -> bool {
         || kind == THREATENED
         || kind == LIED
         || kind == COMFORTED
+        || kind == CONFIDED
 }
 
 kernel::world_rules! {
@@ -200,6 +207,37 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What it is to be found out (Amendment A-107). Without these, nobody is ashamed.
+    pub struct ShameRules in "rules.shame" {
+        /// How ashamed one is at being reproached for what one did, with nobody else by, in hundredths
+        /// of a percent, to one who cares as much as most for honour and for how one stands.
+        reproached,
+        /// How ashamed, at being fined, or cast out.
+        sentenced,
+        /// How ashamed, at being caught in a lie.
+        caught,
+        /// How much more, for each other person who is by, in percent.
+        crowd_percent,
+        /// How much of it goes when one says one is sorry, in percent.
+        owned_percent,
+        /// How much of one's guilt goes when one tells a friend of it, in percent (Amendment A-108).
+        confided_percent,
+        /// How much shame fades in a day.
+        fade_per_day,
+    }
+}
+
+kernel::world_rules! {
+    /// What it is to be let down by someone near (Amendment A-106). Without these, one is always the
+    /// slower to blame a friend.
+    pub struct BetrayalRules in "rules.betrayal" {
+        /// How much worse a lie, a word not kept, a confidence broken or a plot is, from someone one is
+        /// as fond of, or trusts as much, as one can, in percent.
+        near_percent,
+    }
+}
+
 /// What else moves feelings, where a world has it.
 #[derive(Clone, Copy, Debug)]
 pub struct Moves {
@@ -207,6 +245,10 @@ pub struct Moves {
     pub fear: Option<FearRules>,
     /// How much of their grief a word of comfort takes away, in percent (Amendment A-103).
     pub comfort_percent: i64,
+    /// What it is to be found out (Amendment A-107).
+    pub shame: Option<ShameRules>,
+    /// What it is to be let down by someone near (Amendment A-106).
+    pub betrayal: Option<BetrayalRules>,
     /// What it is to be slighted when one is proud (Amendment A-104).
     pub slights: Option<SlightRules>,
 }
@@ -244,12 +286,20 @@ const EXTORTED: i64 = 25;
 const PLOTTED: i64 = 26;
 /// A word of comfort (Amendment A-103).
 const COMFORTED: i64 = 27;
+/// A word kept (Amendment A-106), and one that was not.
+const KEPT: i64 = 28;
+const FORSOOK: i64 = 15;
+/// A confidence, and one broken (Amendment A-108).
+const BETRAYED: i64 = 29;
+const CONFIDED: i64 = 30;
 /// A refusal (Amendment A-63).
 const REFUSED: i64 = 12;
 /// Words said to frighten someone (Amendment A-91).
 const THREATENED: i64 = 22;
 /// Words said in anger (Amendment A-82).
 const INSULTED: i64 = 18;
+/// Cast out of a town (Amendment A-67).
+const BANISHED: i64 = 14;
 /// Someone spoke up for whoever the tale is of (Amendment A-83).
 const PLEADED: i64 = 19;
 /// `society.bond`: kin — Society's.
@@ -267,6 +317,9 @@ const READS: &[FactType] = &[
     HEALTH,
     MOTIVE,
     PRIDE,
+    SHAME,
+    TRUST,
+    IN_EARSHOT,
     TALE,
     TALE_BY,
     TALE_KIND,
@@ -274,7 +327,7 @@ const READS: &[FactType] = &[
     TALE_TO,
     SOCIETY_BOND,
 ];
-const WRITES: &[FactType] = &[ANGER, FEAR, GRATITUDE, GRIEF, GUILT, PRIDE];
+const WRITES: &[FactType] = &[ANGER, FEAR, GRATITUDE, GRIEF, GUILT, PRIDE, SHAME];
 
 /// Raises feelings as deeds come to be believed, and lets go of those that are spent.
 pub struct Feelings {
@@ -285,6 +338,8 @@ pub struct Feelings {
     fear: Option<FearRules>,
     comfort_percent: i64,
     slights: Option<SlightRules>,
+    shame: Option<ShameRules>,
+    betrayal: Option<BetrayalRules>,
 }
 
 impl Feelings {
@@ -304,6 +359,8 @@ impl Feelings {
             fear: moves.fear,
             comfort_percent: moves.comfort_percent,
             slights: moves.slights,
+            shame: moves.shame,
+            betrayal: moves.betrayal,
         }
     }
 
@@ -317,6 +374,8 @@ impl Feelings {
             r.guilt_fade_per_day
         } else if feeling == PRIDE {
             r.pride_fade_per_day
+        } else if feeling == SHAME {
+            self.shame.map_or(r.guilt_fade_per_day, |s| s.fade_per_day)
         } else if feeling == FEAR {
             self.fear.map_or(r.anger_fade_per_day, |f| f.fade_per_day)
         } else {
@@ -408,6 +467,38 @@ impl Feelings {
             }
             return out;
         }
+        // It is one thing to have done it, and another that it is known (Amendment A-107): the more who
+        // are by, and the more one's honour and one's name are to one. Whoever did nothing has nothing
+        // to be ashamed of.
+        if let Some(r) = self.shame {
+            let key = FactKey::new(mind, SHAME);
+            let guilty = || {
+                let mut over = view.read_about(mind, GUILT).into_iter();
+                over.any(|(whom, _)| self.held(view, FactKey::pair(mind, GUILT, whom)) > 0)
+            };
+            let how = match kind {
+                REPROACHED if to == mind && guilty() => r.reproached,
+                FINED | BANISHED if to == mind && guilty() => r.sentenced,
+                LIED if by == mind => r.caught,
+                _ => 0,
+            };
+            if how > 0 {
+                let others = view.read_all(FactKey::new(mind, IN_EARSHOT)).len() as i64;
+                let others = (others - 1).clamp(0, 10);
+                let cares = (dial(HONOR) + dial(STATUS)) * how / (2 * ORDINARY);
+                out.push((key, sure(cares) * (100 + others * r.crowd_percent) / 100));
+            }
+            if kind == APOLOGISED && by == mind {
+                out.push((key, -self.held(view, key) * r.owned_percent / 100));
+            }
+            // Told to a friend, it weighs the less.
+            if kind == CONFIDED && by == mind {
+                for (whom, _) in view.read_about(mind, GUILT) {
+                    let key = FactKey::pair(mind, GUILT, whom);
+                    out.push((key, -self.held(view, key) * r.confided_percent / 100));
+                }
+            }
+        }
         if let Some(afraid) = self.fear.filter(|_| by != mind) {
             let bold = view
                 .read_all(FactKey::new(mind, STYLE))
@@ -488,8 +579,18 @@ impl Feelings {
                     true => rest,
                     false => rest * self.again(view, mind, by) / 100,
                 };
-                // One is slower to blame a friend.
-                let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
+                // One is slower to blame a friend; but whom one relied on, and could not, one blames the
+                // more for it (Amendment A-106).
+                let let_down = [FORSOOK, LIED, PLOTTED, BETRAYED].contains(&kind);
+                let near = match self.betrayal.filter(|_| let_down) {
+                    Some(r) => {
+                        let trust = view.read(FactKey::pair(mind, TRUST, by));
+                        let trust = trust.and_then(|f| f.value.as_int()).unwrap_or(0);
+                        FULL + fond(by).max(trust) * r.near_percent / 100
+                    }
+                    None => FULL - fond(by) / 2,
+                };
+                let blamed = rest * dial(VENGEANCE) / ORDINARY * near / FULL;
                 // The proud are the quicker to take offence, and it brings them down a little
                 // (Amendment A-104).
                 let slight = [INSULTED, REPROACHED, REFUSED].contains(&kind);
