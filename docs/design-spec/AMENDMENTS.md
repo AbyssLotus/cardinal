@@ -3544,3 +3544,74 @@ took twice as long to work out as the month before; now it does not.
 had left his town. In a lit room one sees at once who is not there (A-11), but nobody sees the whole of a town, so he
 went on believing she was in it, set out, came back, and set out again. It was worth five times to him what food is to
 the starving, and had no limit, so he never stopped to eat.
+
+---
+
+## A-101 — Moods (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Moods*)
+- Vol. II Ch. 4 (*How others seem*)
+- Vol. V Ch. 9 §9.3 (*Bearing up*)
+- `worlds/ashford.world`: `[rules.mood]`, `[rules.seeming]`, `[rules.spirits]`
+
+**Change.**
+- **A mood** (`living.vital.mood`, −10,000 to 10,000) is about nothing in particular. Pride, gratitude and being loved
+  raise it; grief, loneliness, hunger, hurt, fear, guilt and anger lower it. It moves a share of the way, a few times a
+  day, toward where those would have it.
+- **It shows.** Whoever is within earshot sees how someone seems, and remembers it for a while (`info.belief.seems`).
+- **It tells on what one does.** The low have less heart for work and for whatever else can wait, are the sooner short
+  with people, and do less for anyone who asks. The cheerful are the other way about.
+
+**Tests:** `tests/reference/tests/spirits.rs` (the bereaved, for days and then not; an insult, or none).
+
+**Rationale.** Each feeling was about one person, and moved one to one thing. A terrible month left nobody any different.
+
+---
+
+## A-102 — Mourning (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Bearing up*)
+- `worlds/ashford.world`: `[rules.mourning]`
+
+**Change.** Whoever grieves enough for someone goes to where they believe the dead lie, once a day, and stays a while
+(reason 23, `mind.mourned`). Meanwhile work, and whatever else can wait, weighs the less with them.
+
+**Tests:** `spirits.rs` (Finn, whose kin is killed; and not without the rule).
+
+**Rationale.** Grief was only ever talked about.
+
+---
+
+## A-103 — Comfort (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Moods*)
+- Vol. V Ch. 9 §9.3 (*Bearing up*)
+- `worlds/ashford.world`: `[rules.comfort]`; `comforted` in `[norms]`; `comfort_percent` in `[rules.mood]`
+
+**Change.** To a friend who seems low, one says a kind word (say 21, tale 27), once a day at most; and one goes to them,
+if they are not by (reason 24). How far, goes by how fond one is of them and how kind. It takes away some of their grief,
+the more, the fonder they are of whoever said it, and earns their thanks.
+
+**Tests:** `spirits.rs` (a friend, someone who is not, and a friend who had left).
+
+**Rationale.** People could hurt one another in a dozen ways, and nobody could be of any help.
+
+---
+
+## A-104 — Pride (2026-12)
+
+**Edits:**
+- Vol. III Ch. 2 (*Moods*)
+- Vol. V Ch. 9 §9.3 (*Bearing up*)
+- `worlds/ashford.world`: `[rules.pride]`, `[rules.slights]`
+
+**Change.** The prouder one is, the gladder one tells of the good one did, the slower one is to say one is sorry, and the
+hungrier one must be to ask for food. An insult, a reproach or a refusal angers the proud the more, and takes some of
+their pride away.
+
+**Tests:** `spirits.rs` (Bob insulted; Alice, who struck him).
+
+**Rationale.** Pride was felt, and nothing came of it.

@@ -18,6 +18,7 @@ mod post;
 mod regard;
 mod routine;
 mod safety;
+mod solace;
 mod upkeep;
 mod wants;
 mod warmth;
@@ -78,7 +79,7 @@ impl Think {
             mind,
             here,
             tick,
-            weights: Weights::of(mind),
+            weights: self.weights(mind, tick),
             options: Vec::new(),
             presence: BTreeMap::new(),
             stay: 0,
@@ -105,6 +106,8 @@ impl Think {
         self.weigh_favours(w);
         self.weigh_menace(w);
         self.weigh_exile(w);
+        self.weigh_mourning(w);
+        self.weigh_comfort(w);
 
         // Presence needs met where each goes (Amendment A-51): warmth, habit, longing, added to
         // whatever else takes the mind there. A choice to go somewhere is led by whichever of

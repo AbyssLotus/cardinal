@@ -180,7 +180,8 @@ pub const GUILT: FactType = FactType::new("living.feeling.guilt");
 pub const GRIEF: FactType = FactType::new("living.feeling.grief");
 /// How proud a mind is of the good it has done: a level.
 pub const PRIDE: FactType = FactType::new("living.feeling.pride");
-/// What a mind feels about what people did (Amendment A-60).
+/// How things have been going for a person, all in all (Amendment A-101): from −10,000 to 10,000.
+pub const MOOD: FactType = FactType::new("living.vital.mood");
 /// How afraid a mind is of someone (Amendment A-87): a fact about a pair, a level.
 pub const FEAR: FactType = FactType::new("living.feeling.fear");
 /// How a mind does things, `[style, dial, 0]` — **decision systems'** (Amendment A-51).

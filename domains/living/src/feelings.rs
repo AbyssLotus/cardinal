@@ -87,6 +87,8 @@ kernel::world_rules! {
         extorted,
         /// Plotting against another, who heads one's town (Amendment A-98).
         plotted,
+        /// Comforting another (Amendment A-103).
+        comforted,
     }
 }
 
@@ -119,6 +121,7 @@ impl Norms {
             CLEARED => self.cleared,
             EXTORTED => self.extorted,
             PLOTTED => self.plotted,
+            COMFORTED => self.comforted,
             _ => 0,
         }
     }
@@ -165,6 +168,7 @@ const fn said(kind: i64) -> bool {
         || kind == PLOTTED
         || kind == THREATENED
         || kind == LIED
+        || kind == COMFORTED
 }
 
 kernel::world_rules! {
@@ -183,6 +187,28 @@ kernel::world_rules! {
         /// How much fear fades in a day.
         fade_per_day,
     }
+}
+
+kernel::world_rules! {
+    /// What it is to be slighted when one is proud (Amendment A-104). Without these, no more than
+    /// otherwise.
+    pub struct SlightRules in "rules.slights" {
+        /// How much angrier the proudest are at an insult, a reproach or a refusal, in percent.
+        touchy_percent,
+        /// How much of what it is worth it takes from one's pride, in percent.
+        humbled_percent,
+    }
+}
+
+/// What else moves feelings, where a world has it.
+#[derive(Clone, Copy, Debug)]
+pub struct Moves {
+    /// Whom people come to be afraid of (Amendment A-87).
+    pub fear: Option<FearRules>,
+    /// How much of their grief a word of comfort takes away, in percent (Amendment A-103).
+    pub comfort_percent: i64,
+    /// What it is to be slighted when one is proud (Amendment A-104).
+    pub slights: Option<SlightRules>,
 }
 
 // Motives, as the mind holds them: `[motive, dial, 0]`, ordinary 50.
@@ -216,6 +242,10 @@ const CLEARED: i64 = 24;
 const EXTORTED: i64 = 25;
 /// A plot against the head of a town (Amendment A-98).
 const PLOTTED: i64 = 26;
+/// A word of comfort (Amendment A-103).
+const COMFORTED: i64 = 27;
+/// A refusal (Amendment A-63).
+const REFUSED: i64 = 12;
 /// Words said to frighten someone (Amendment A-91).
 const THREATENED: i64 = 22;
 /// Words said in anger (Amendment A-82).
@@ -253,6 +283,8 @@ pub struct Feelings {
     norms: Norms,
     rules: FeelingRules,
     fear: Option<FearRules>,
+    comfort_percent: i64,
+    slights: Option<SlightRules>,
 }
 
 impl Feelings {
@@ -262,14 +294,16 @@ impl Feelings {
         hourly: Step,
         norms: Norms,
         rules: FeelingRules,
-        fear: Option<FearRules>,
+        moves: Moves,
     ) -> Self {
         Self {
             clock,
             hourly,
             norms,
             rules,
-            fear,
+            fear: moves.fear,
+            comfort_percent: moves.comfort_percent,
+            slights: moves.slights,
         }
     }
 
@@ -456,6 +490,19 @@ impl Feelings {
                 };
                 // One is slower to blame a friend.
                 let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
+                // The proud are the quicker to take offence, and it brings them down a little
+                // (Amendment A-104).
+                let slight = [INSULTED, REPROACHED, REFUSED].contains(&kind);
+                let blamed = match self.slights.filter(|_| slight) {
+                    Some(r) => {
+                        let key = FactKey::new(mind, PRIDE);
+                        let proud = self.held(view, key);
+                        let less = sure(-worth) * r.humbled_percent / 100;
+                        out.push((key, -less.min(proud)));
+                        blamed * (100 + r.touchy_percent * proud / FULL) / 100
+                    }
+                    None => blamed,
+                };
                 out.push((FactKey::pair(mind, ANGER, by), blamed));
                 // What is grave is held against their kin as well, but not one's own, nor much
                 // against those one is fond of (Amendment A-84).
@@ -474,6 +521,14 @@ impl Feelings {
                     }
                 }
             } else {
+                // Someone one is fond of can take some of one's grief away (Amendment A-103).
+                if kind == COMFORTED {
+                    for (dead, _) in view.read_about(mind, GRIEF) {
+                        let key = FactKey::pair(mind, GRIEF, dead);
+                        let share = self.comfort_percent * fond(by) / FULL;
+                        out.push((key, -sure(self.held(view, key) * share / 100)));
+                    }
+                }
                 // The vengeful are slow to be made it up to.
                 let due = sure(worth) * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY;
                 let rest = owed(ANGER, by, due, &mut out);

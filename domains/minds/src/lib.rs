@@ -179,6 +179,63 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What a mood does to one (Amendment A-101). Without these, nothing.
+    pub struct SpiritRules in "rules.spirits" {
+        /// How much less work, and whatever else is not pressing, weighs with one in despair, in
+        /// percent; and how much more, at the other end.
+        listless_percent,
+        /// How much sooner one in despair says something in anger, in percent; and how much later, at
+        /// the other end.
+        temper_percent,
+        /// How much more one at one's best thinks of whoever asks something of one, in hundredths of a
+        /// percent; and how much less, at one's worst.
+        willing,
+    }
+}
+
+kernel::world_rules! {
+    /// What the grieving do (Amendment A-102). Without these, they only talk of it.
+    pub struct MourningRules in "rules.mourning" {
+        /// How much one must grieve for someone to go and sit with them, in hundredths of a percent.
+        mourn_above,
+        /// What it is worth, to one who grieves as much as one can.
+        mourn_points,
+        /// How long one stays, in seconds.
+        vigil_seconds,
+        /// How much less work, and whatever else is not pressing, weighs meanwhile, in percent, to one
+        /// who grieves as much as one can.
+        still_percent,
+    }
+}
+
+kernel::world_rules! {
+    /// Who comforts whom (Amendment A-103). Without these, nobody.
+    pub struct ComfortRules in "rules.comfort" {
+        /// How low someone must seem.
+        low_below,
+        /// How fond of them one must be.
+        fond_above,
+        /// What it is worth to go to them, to one who thinks the world of them.
+        go_points,
+        /// What it is worth to say something, to the same.
+        say_points,
+    }
+}
+
+kernel::world_rules! {
+    /// What pride does (Amendment A-104). Without these, nothing.
+    pub struct PrideRules in "rules.pride" {
+        /// How much less being sorry weighs with the proudest, in percent.
+        stubborn_percent,
+        /// How much hungrier the proudest must be to ask for food, in percent of the way from where
+        /// most ask to starving.
+        ask_percent,
+        /// How much gladder the proudest are to tell of the good they did, in percent.
+        boast_percent,
+    }
+}
+
 /// Decision systems, plugged into the kernel as the owner of goals, commitments, routines, and
 /// traces (Appendix A, as amended by A-9).
 pub struct MindsDomain {
@@ -224,6 +281,11 @@ impl Domain for MindsDomain {
                 c.rules.bidding,
                 c.rules.quarrels,
                 c.rules.schemes,
+                speech::Bearing {
+                    spirits: c.rules.spirits,
+                    comfort: c.rules.comfort,
+                    pride: c.rules.pride,
+                },
                 hungry,
             )));
         }
@@ -311,6 +373,28 @@ mod tests {
                     plot_days: 30,
                 }),
                 exile: Some(ExileRules { leave_points: 900 }),
+                spirits: Some(SpiritRules {
+                    listless_percent: 40,
+                    temper_percent: 50,
+                    willing: 1_000,
+                }),
+                mourning: Some(MourningRules {
+                    mourn_above: 2_000,
+                    mourn_points: 600,
+                    vigil_seconds: 3_600,
+                    still_percent: 40,
+                }),
+                comfort: Some(ComfortRules {
+                    low_below: 1_500,
+                    fond_above: 4_000,
+                    go_points: 300,
+                    say_points: 400,
+                }),
+                pride: Some(PrideRules {
+                    stubborn_percent: 80,
+                    ask_percent: 60,
+                    boast_percent: 200,
+                }),
                 posts: Some(PostRules {
                     post_points: 60,
                     poor_below: 50,

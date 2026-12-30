@@ -134,6 +134,10 @@ impl Think {
     fn weigh_amends(&self, w: &mut Weighing, r: RegardRules, who: EntityId, wrongs: &[Wrong]) {
         let mind = w.mind;
         let guilt = mind.feels(FELT_GUILT, who, self.clock) * mind.conscience() / 100;
+        // The proud are slow to own that they were wrong (Amendment A-104).
+        let proud = mind.own_level(FELT_PRIDE, self.clock, w.tick).unwrap_or(0);
+        let stubborn = self.rules.pride.map_or(0, |p| p.stubborn_percent);
+        let guilt = guilt * (100 - stubborn * proud / FULL).max(0) / 100;
         if guilt < r.amends_above || mind.shut.contains(&who) || mind.knows_dead(who) {
             return;
         }
@@ -196,7 +200,10 @@ impl Think {
     /// it: asleep, or a beast, or gone from there. It rests for a while (Amendment A-69).
     pub(crate) fn unheard(mind: &Mind, acts: &mut Acts, who: EntityId) {
         let reason = mind.own_int(REASON);
-        if !matches!(reason, Some(REASON_GRIEVANCE | REASON_AMENDS)) {
+        if !matches!(
+            reason,
+            Some(REASON_GRIEVANCE | REASON_AMENDS | REASON_COMFORT)
+        ) {
             return;
         }
         let near = mind.view.read_all(FactKey::new(mind.me, IN_EARSHOT));

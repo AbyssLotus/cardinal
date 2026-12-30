@@ -91,6 +91,8 @@ pub const CLEARED: i64 = 24;
 pub const EXTORTED: i64 = 25;
 /// [`TALE_KIND`]: plotted against the head of their town (Amendment A-98).
 pub const PLOTTED: i64 = 26;
+/// [`TALE_KIND`]: said a word of comfort to them (Amendment A-103).
+pub const COMFORTED: i64 = 27;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -427,7 +429,7 @@ impl System for Witness {
 const fn only_said(kind: i64) -> bool {
     matches!(
         kind,
-        REPROACHED | APOLOGISED | THANKED | REFUSED | INSULTED | PLEADED | THREATENED
+        REPROACHED | APOLOGISED | THANKED | REFUSED | INSULTED | PLEADED | THREATENED | COMFORTED
     )
 }
 

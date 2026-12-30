@@ -60,12 +60,12 @@ impl Choice {
 /// How much each need weighs for one mind, in percent, by reason (Amendment A-51): the mean of the
 /// motives that weigh it, 2% a point, so an ordinary dial weighs 100%. A need no motive weighs —
 /// a craving — weighs 100%.
-pub(crate) struct Weights([i64; 24]);
+pub(crate) struct Weights([i64; 32]);
 
 impl Weights {
     pub(crate) fn of(mind: &Mind) -> Self {
         let dial = |m: i64| mind.dial(MOTIVE, m);
-        let mut w = [100; 24];
+        let mut w = [100; 32];
         for (reason, motives) in [
             (REASON_WARMTH, &[MOTIVE_COMFORT][..]),
             (REASON_ROUTINE, &[MOTIVE_ORDER]),
@@ -89,8 +89,41 @@ impl Weights {
         Self(w)
     }
 
+    /// The same, where whatever can wait weighs only `percent` as much (Amendments A-101, A-102).
+    pub(crate) fn listless(mut self, percent: i64) -> Self {
+        for reason in [
+            REASON_WORK,
+            REASON_POST,
+            REASON_CURIOSITY,
+            REASON_WANT,
+            REASON_REPAIR,
+        ] {
+            let slot = &mut self.0[reason as usize];
+            *slot = *slot * percent.clamp(0, 200) / 100;
+        }
+        self
+    }
+
     pub(crate) fn weigh(&self, reason: i64, points: i64) -> i64 {
         points * self.0.get(reason as usize).copied().unwrap_or(100) / 100
+    }
+}
+
+impl Think {
+    /// How much each need weighs for `mind` now: low, or grieving, it has little heart for whatever
+    /// can wait (Amendments A-101, A-102).
+    pub(crate) fn weights(&self, mind: &Mind, tick: u64) -> Weights {
+        let full = 10_000;
+        let mood = mind.own_int(crate::schema::FELT_MOOD).unwrap_or(0);
+        let spirits = self.rules.spirits.map_or(0, |r| r.listless_percent);
+        let grief = mind.view.read_about(mind.me, crate::schema::FELT_GRIEF);
+        let grief = grief
+            .iter()
+            .filter_map(|(_, f)| kernel::level::Level::from_value(f.value))
+            .map(|l| l.at(self.clock, tick, 0, full));
+        let still = self.rules.mourning.map_or(0, |r| r.still_percent);
+        let heart = 100 + spirits * mood / full;
+        Weights::of(mind).listless(heart - still * grief.max().unwrap_or(0) / full)
     }
 }
 
@@ -175,5 +208,7 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_POST
             | REASON_LEAVING
             | REASON_MENACE
+            | REASON_MOURN
+            | REASON_COMFORT
     )
 }

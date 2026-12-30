@@ -7,8 +7,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, EXTORTED,
-    INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK, SURE, THANKED,
+    facts_of, known, remember, Account, Accounts, APOLOGISED, BROKE, BURNED, CLEARED, COMFORTED,
+    EXTORTED, INSULTED, KILLED, LIED, PLEADED, PLOTTED, REFUSED, REPROACHED, STRUCK, SURE, THANKED,
     THREATENED, TOOK,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
@@ -76,6 +76,8 @@ pub const DEMAND: i64 = 18;
 pub const SLANDER: i64 = 19;
 /// [`ACT_SAY`]: asks them to help be rid of the head of their town, [`ACT_SAY_OF`] (Amendment A-98).
 pub const PLOT: i64 = 20;
+/// [`ACT_SAY`]: comforts them (Amendment A-103).
+pub const COMFORT: i64 = 21;
 
 /// The deed that saying something of `kind` to someone is, if it is one (Amendment A-62).
 const fn deed_of(kind: i64) -> Option<i64> {
@@ -89,6 +91,7 @@ const fn deed_of(kind: i64) -> Option<i64> {
         THREATEN => Some(THREATENED),
         DEMAND => Some(EXTORTED),
         PLOT => Some(PLOTTED),
+        COMFORT => Some(COMFORTED),
         _ => None,
     }
 }

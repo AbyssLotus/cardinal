@@ -27,9 +27,9 @@ use crate::schema::{
     ACT_DROP_INTO, ACT_PAY, ACT_STRIKE, ACT_TAKE_POST, AFFECTION, ASKED, DUTY, FELT_ANGER,
     FELT_COIN, FELT_GUILT, FELT_HOUSEHOLD, FELT_LONELINESS, HEARD, IN_EARSHOT, IN_SIGHT, LACKS,
     MOTIVE_SOCIABILITY, MOTIVE_STATUS, MOTIVE_VENGEANCE, OPEN_POST, REASON_AMENDS, REASON_BIDDING,
-    REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE, REASON_KINDNESS,
-    REASON_LEAVING, REASON_MENACE, REASON_POST, REASON_REVENGE, STEP_STRIKE, TALE, TALE_BY,
-    TALE_KIND, TALE_OF, TALE_TO, TOLD,
+    REASON_COMFORT, REASON_COMPANY, REASON_ERRAND, REASON_FOLLOW, REASON_FORAGE, REASON_GRIEVANCE,
+    REASON_KINDNESS, REASON_LEAVING, REASON_MENACE, REASON_MOURN, REASON_POST, REASON_REVENGE,
+    STEP_STRIKE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TOLD,
 };
 use crate::schema::{
     BELIEF_PERIL_OF, FELT_HEAT, FELT_HEAT_FROM, MOTIVE_CAUTION, REASON_SAFETY, STEP_BACK_OFF,
@@ -92,6 +92,14 @@ pub struct MindRules {
     pub exile: Option<crate::ExileRules>,
     /// What people say to get something by it (Amendments A-96 to A-98), if anything.
     pub schemes: Option<crate::SchemeRules>,
+    /// What a mood does to one (Amendment A-101), if anything.
+    pub spirits: Option<crate::SpiritRules>,
+    /// What the grieving do (Amendment A-102), if anything.
+    pub mourning: Option<crate::MourningRules>,
+    /// Who comforts whom (Amendment A-103), if anyone.
+    pub comfort: Option<crate::ComfortRules>,
+    /// What pride does (Amendment A-104), if anything.
+    pub pride: Option<crate::PrideRules>,
     /// How often a mind thinks, in seconds of simulated time.
     pub think_step_seconds: u64,
     /// Body heat, in centidegrees, below which a mind feels cold; the further below, the more
@@ -168,6 +176,11 @@ const THINK_READS: &[FactType] = &[
     FELT_ANGER,
     crate::schema::FELT_FEAR,
     FELT_GUILT,
+    crate::schema::FELT_GRIEF,
+    crate::schema::FELT_PRIDE,
+    crate::schema::FELT_MOOD,
+    crate::schema::SEEMS,
+    crate::schema::MOURNED,
     TALE,
     TALE_KIND,
     TALE_BY,
@@ -267,6 +280,7 @@ const THINK_WRITES: &[FactType] = &[
     crate::schema::ACT_PAY_MUCH,
     ACT_TAKE_POST,
     DUTY,
+    crate::schema::MOURNED,
     LACKS,
     ACT_MAKE,
     ABOUT,
@@ -602,6 +616,8 @@ impl Think {
             REASON_POST => "a_post",
             REASON_LEAVING => "leaving",
             REASON_MENACE => "menacing",
+            REASON_MOURN => "mourning",
+            REASON_COMFORT => "comforting",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -651,6 +667,8 @@ impl Think {
                 | REASON_BIDDING
                 | REASON_GRIEVANCE
                 | REASON_AMENDS
+                | REASON_MOURN
+                | REASON_COMFORT
         ) {
             acts.done_backing_off(why);
             acts.clear(STEP, why);
@@ -692,6 +710,8 @@ impl Think {
             REASON_ERRAND | REASON_FOLLOW => FactKey::pair(me, DUTY, target),
             REASON_BIDDING => FactKey::pair(me, DUTY, choice.about.unwrap_or(target)),
             REASON_KINDNESS | REASON_MENACE => FactKey::pair(me, HEARD, target),
+            REASON_MOURN => FactKey::pair(me, crate::schema::FELT_GRIEF, target),
+            REASON_COMFORT => FactKey::pair(me, crate::schema::SEEMS, target),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {
@@ -778,7 +798,16 @@ impl Think {
             Some(REASON_REVENGE | REASON_BIDDING | REASON_MENACE)
         ) {
             self.strike(mind, acts, here, goal, tick, speed);
-        } else if matches!(mind.own_int(REASON), Some(REASON_GRIEVANCE | REASON_AMENDS)) {
+        } else if mind.own_int(REASON) == Some(REASON_MOURN) {
+            if !Self::not_here(mind, acts, here, goal, tick)
+                && self.beside(mind, acts, here, goal, tick, speed)
+            {
+                Self::keep_vigil(mind, acts, goal);
+            }
+        } else if matches!(
+            mind.own_int(REASON),
+            Some(REASON_GRIEVANCE | REASON_AMENDS | REASON_COMFORT)
+        ) {
             if !Self::not_here(mind, acts, here, goal, tick)
                 && self.beside(mind, acts, here, goal, tick, speed)
             {

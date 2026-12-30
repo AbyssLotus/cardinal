@@ -90,6 +90,13 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    minds::PrideRules::SECTION,
+    minds::ComfortRules::SECTION,
+    minds::MourningRules::SECTION,
+    minds::SpiritRules::SECTION,
+    information::seeming::SeemingRules::SECTION,
+    living::feelings::SlightRules::SECTION,
+    living::mood::MoodRules::SECTION,
 ];
 
 impl fmt::Display for ParseError {
@@ -1627,6 +1634,27 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let scheme_rules = table(SchemeRules::SECTION)
         .map(SchemeRules::from_table)
         .transpose()?;
+    let mood_rules = table(living::mood::MoodRules::SECTION)
+        .map(living::mood::MoodRules::from_table)
+        .transpose()?;
+    let slight_rules = table(living::feelings::SlightRules::SECTION)
+        .map(living::feelings::SlightRules::from_table)
+        .transpose()?;
+    let seeming_rules = table(information::seeming::SeemingRules::SECTION)
+        .map(information::seeming::SeemingRules::from_table)
+        .transpose()?;
+    let spirit_rules = table(minds::SpiritRules::SECTION)
+        .map(minds::SpiritRules::from_table)
+        .transpose()?;
+    let mourning_rules = table(minds::MourningRules::SECTION)
+        .map(minds::MourningRules::from_table)
+        .transpose()?;
+    let comfort_rules = table(minds::ComfortRules::SECTION)
+        .map(minds::ComfortRules::from_table)
+        .transpose()?;
+    let pride_rules = table(minds::PrideRules::SECTION)
+        .map(minds::PrideRules::from_table)
+        .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
         .transpose()?;
@@ -1698,6 +1726,13 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        pride_rules,
+        comfort_rules,
+        mourning_rules,
+        spirit_rules,
+        seeming_rules,
+        slight_rules,
+        mood_rules,
         promise_rules,
         rivalry_rules,
         quarrel_rules,

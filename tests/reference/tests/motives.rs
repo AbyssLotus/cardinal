@@ -204,6 +204,8 @@ fn what_mending_is_worth(damage: i64) -> i64 {
     let mut city = ashford(|p| {
         p.owners.push((CRATE, CAROL));
         p.roles.retain(|(who, _)| *who != CAROL);
+        // Whatever mood she is in (Amendment A-101).
+        p.spirit_rules = None;
         if let Some(living) = p.living_rules.as_mut() {
             living.hunger_per_hour = 0;
         }

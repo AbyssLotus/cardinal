@@ -22,6 +22,7 @@
 pub mod company;
 pub mod composition;
 pub mod feelings;
+pub mod mood;
 pub mod purpose;
 pub mod schema;
 pub mod seam;
@@ -102,6 +103,10 @@ pub struct LivingConfig {
     pub feelings: Option<(feelings::Norms, feelings::FeelingRules)>,
     /// Whom people come to be afraid of (Amendment A-87), if anyone.
     pub fear: Option<feelings::FearRules>,
+    /// What moods are made of (Amendment A-101), if anyone has one.
+    pub mood: Option<mood::MoodRules>,
+    /// What it is to be slighted when one is proud (Amendment A-104).
+    pub slights: Option<feelings::SlightRules>,
     /// What a blow does to a body (Amendment A-59). Without it, nothing.
     pub blows: Option<systems::BlowRules>,
     /// How restless one grows without one's craft (Amendment A-58), if one does.
@@ -136,6 +141,7 @@ impl Domain for LivingDomain {
             || fact_type == schema::HUNGER
             || fact_type == schema::RESTLESSNESS
             || fact_type == schema::LONELINESS
+            || fact_type == schema::MOOD
             || fact_type == schema::HEALTH
             || fact_type == schema::REST
             || fact_type == schema::FALL_JUDGED
@@ -202,8 +208,20 @@ impl Domain for LivingDomain {
         if let Some((norms, rules)) = c.feelings {
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(feelings::Feelings::new(
-                c.clock, hourly, norms, rules, c.fear,
+                c.clock,
+                hourly,
+                norms,
+                rules,
+                feelings::Moves {
+                    fear: c.fear,
+                    comfort_percent: c.mood.map_or(0, |m| m.comfort_percent),
+                    slights: c.slights,
+                },
             )));
+        }
+        // And what it all comes to (Amendment A-101).
+        if let Some(rules) = c.mood {
+            systems.push(Box::new(mood::Moods::new(c.clock, rules)));
         }
         // The vital state of residents crossing into the scene (Amendment A-24).
         if let Some(sight) = c.resident_sight_cm {
@@ -229,6 +247,7 @@ impl Domain for LivingDomain {
             || fact_type == schema::HUNGER
             || fact_type == schema::RESTLESSNESS
             || fact_type == schema::LONELINESS
+            || fact_type == schema::MOOD
             || fact_type == schema::FATIGUE
             || fact_type == schema::HEALTH
             || fact_type == schema::FALL_JUDGED

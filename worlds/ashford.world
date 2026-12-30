@@ -231,6 +231,7 @@ threatened = -600                   # a threat angers one a little; that it frig
 extorted = -1500                    # money demanded with threats
 plotted = -3000                     # to the head it is against
 richer = -800                       # having so much more
+comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
 stranger_percent = 25               # what is done to a stranger is a quarter as near
@@ -253,6 +254,59 @@ extorted = 1500                     # of whoever demands money with threats (A-9
 killed = 4000
 sorry_percent = 50
 fade_per_day = 500                  # of a blow, three days
+
+# How things have been going for someone, all in all (Amendment A-101): what each thing, felt in full,
+# does to it, from -10000, despair, to 10000.
+[rules.mood]
+step_seconds = 21600                # four times a day, and in two days most of the way
+pace_percent = 15
+content = 2000
+loved = 2000
+proud = 3000
+grateful = 1500
+grief = 9000
+lonely = 5000
+hungry = 4000
+hurt = 5000
+afraid = 5000
+guilty = 4000
+angry = 3000
+comfort_percent = 25                # of one's grief, from one's dearest friend (A-103)
+
+[rules.seeming]
+step_seconds = 900
+shows_above = 1000
+resolution = 500
+remember_hours = 48
+
+[rules.spirits]
+listless_percent = 40
+temper_percent = 50
+willing = 1000
+
+# What the grieving do (Amendment A-102).
+[rules.mourning]
+mourn_above = 2000
+mourn_points = 600                  # more than a day's work, less than hunger that presses
+vigil_seconds = 3600
+still_percent = 40
+
+# Who comforts whom (Amendment A-103).
+[rules.comfort]
+low_below = 1000
+fond_above = 4000
+go_points = 400
+say_points = 400
+
+# What pride does (Amendment A-104).
+[rules.pride]
+stubborn_percent = 80
+ask_percent = 60
+boast_percent = 200
+
+[rules.slights]
+touchy_percent = 100
+humbled_percent = 100
 
 # When people fall out in words, and when others step in (Amendments A-82, A-83).
 [rules.quarrels]

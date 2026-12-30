@@ -6,7 +6,9 @@
 //! player could use.
 
 use crate::schema::*;
-use crate::{BiddingRules, QuarrelRules, SchemeRules, SpeechRules};
+use crate::{
+    BiddingRules, ComfortRules, PrideRules, QuarrelRules, SchemeRules, SpeechRules, SpiritRules,
+};
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::level::Level;
@@ -30,6 +32,9 @@ const READS: &[FactType] = &[
     FELT_GRATITUDE,
     FELT_GRIEF,
     FELT_GUILT,
+    FELT_PRIDE,
+    FELT_MOOD,
+    SEEMS,
     IN_EARSHOT,
     HEARD,
     AFFECTION,
@@ -85,9 +90,23 @@ pub struct Speech {
     bidding: Option<BiddingRules>,
     quarrels: Option<QuarrelRules>,
     schemes: Option<SchemeRules>,
+    bearing: Bearing,
     hungry_above: i64,
 }
 
+/// What one's mood and pride make of what one says, and who has a kind word for whom (Amendments A-101,
+/// A-103, A-104).
+#[derive(Clone, Copy, Debug)]
+pub struct Bearing {
+    /// What a mood does.
+    pub spirits: Option<SpiritRules>,
+    /// Who comforts whom.
+    pub comfort: Option<ComfortRules>,
+    /// What pride does.
+    pub pride: Option<PrideRules>,
+}
+
+mod bearing;
 mod schemes;
 
 /// What wants an answer, or an end to what was asked.
@@ -265,6 +284,7 @@ impl Speech {
         bidding: Option<BiddingRules>,
         quarrels: Option<QuarrelRules>,
         schemes: Option<SchemeRules>,
+        bearing: Bearing,
         hungry_above: i64,
     ) -> Self {
         let every = clock
@@ -278,6 +298,7 @@ impl Speech {
             bidding,
             quarrels,
             schemes,
+            bearing,
             hungry_above,
         }
     }
@@ -321,7 +342,7 @@ impl Speech {
         let mut worth = self.rules.tale_points + moved / 10;
         // What was only said is less of a tale than what was done.
         let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
-        let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words);
+        let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words) || words == TALE_COMFORTED;
         if words {
             worth /= 3;
         }
@@ -344,6 +365,8 @@ impl Speech {
                 worth /= 2;
             } else {
                 worth = worth * s.dial(MOTIVE, MOTIVE_STATUS) / 100;
+                // And the prouder of it one is, the gladder (Amendment A-104).
+                worth = worth * self.boast(s) / 100;
             }
         }
         // And lays what others did on whom they are angrier with than that (Amendment A-92).
@@ -393,7 +416,7 @@ impl Speech {
         } else if by == s.me && whom == to && WRONGS.contains(&kind) {
             // Owning up: the more it weighs on one, and the more honour matters to one.
             let guilt = s.feels(FELT_GUILT, to) * s.dial(MOTIVE, MOTIVE_HONOR) / ORDINARY;
-            (SAY_SORRY, guilt / 10)
+            (SAY_SORRY, guilt * self.contrite(s) / 1000)
         } else if by == to && whom == s.me && [TALE_GAVE, TALE_MENDED].contains(&kind) {
             let glad = s.feels(FELT_GRATITUDE, to);
             (
@@ -414,10 +437,10 @@ impl Speech {
 
     /// How much `s` thinks of `of`, for what they may ask of it (Amendment A-63): how kind it is to
     /// anyone, how fond of them, and how grateful to them; less twice its anger with them.
-    fn standing(s: &Speaker, of: EntityId) -> i64 {
+    fn standing(&self, s: &Speaker, of: EntityId) -> i64 {
         let kind = s.dial(MOTIVE, MOTIVE_KINDNESS) * 20;
         let warm = s.fond(of) + s.feels(FELT_GRATITUDE, of);
-        (kind + warm - 2 * s.feels(FELT_ANGER, of)).clamp(0, FULL)
+        (kind + warm + self.willing(s) - 2 * s.feels(FELT_ANGER, of)).clamp(0, FULL)
     }
 
     /// What `to` asked of `s` and has had no answer to: `[what is asked, of what]`.
@@ -441,7 +464,7 @@ impl Speech {
             _ => {}
         }
         // Whom one fears one does as one is told by (Amendment A-91).
-        let standing = (Self::standing(s, to) + s.feels(FELT_FEAR, to)).min(FULL);
+        let standing = (self.standing(s, to) + s.feels(FELT_FEAR, to)).min(FULL);
         let conscience = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(MOTIVE, MOTIVE_COMPASSION);
         // The independent like being told less.
         let own_way = s.dial(MOTIVE, MOTIVE_INDEPENDENCE);
@@ -473,7 +496,7 @@ impl Speech {
             .about(ASKED_FOR, of)
             .is_some_and(|f| s.seconds_since(f.provenance.tick) < ASK_AGAIN);
         (!lately).then_some(Saying {
-            worth: self.rules.ask_points + Self::standing(s, to) / 100,
+            worth: self.rules.ask_points + self.standing(s, to) / 100,
             to,
             kind,
             of: Some(of),
@@ -498,7 +521,8 @@ impl Speech {
         let roused = angry * s.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY
             * (2 * ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR))
             / ORDINARY;
-        let roused = roused - s.feels(FELT_FEAR, to);
+        // Low, one is the shorter with people (Amendment A-101).
+        let roused = roused * self.temper(s) / 100 - s.feels(FELT_FEAR, to);
         if angry == 0 {
             return None;
         }
@@ -580,7 +604,7 @@ impl Speech {
         // Hungry, and at a loss where to eat: one asks.
         let hunger = s.level(s.own(FELT_HUNGER));
         let eating = s.own(REASON).and_then(|f| f.value.as_int()) == Some(REASON_HUNGER);
-        if let (true, false, Some(to)) = (hunger > self.hungry_above, eating, friend) {
+        if let (true, false, Some(to)) = (hunger > self.asks_above(s), eating, friend) {
             if s.food(true).is_none() {
                 said.push(say(
                     self.rules.ask_points + hunger / 10,
@@ -613,6 +637,7 @@ impl Speech {
             said.extend(self.ask(s, to));
             said.extend(self.insult(s, to));
             said.extend(self.plead(s, to));
+            said.extend(self.comfort(s, to));
             said.extend(self.demand(s, near, to));
             said.extend(self.slander(s, near, to));
             said.extend(self.sound_out(s, near, to));
@@ -782,6 +807,7 @@ impl PerEntity for Speech {
                 }
                 (SAY_PLOT, Some(head)) => FactKey::pair(me, FELT_ANGER, head),
                 (SAY_PLEAD, _) => FactKey::pair(me, AFFECTION, saying.to),
+                (SAY_COMFORT, _) => FactKey::pair(me, SEEMS, saying.to),
                 (SAY_HUNGRY, _) => FactKey::new(me, FELT_HUNGER),
                 _ => FactKey::new(me, FELT_LONELINESS),
             };

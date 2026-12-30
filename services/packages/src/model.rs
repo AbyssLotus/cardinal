@@ -36,6 +36,20 @@ pub struct WorldPackage {
     pub feeling_rules: Option<living::feelings::FeelingRules>,
     /// Whom people come to be afraid of (Amendment A-87), if anyone.
     pub fear_rules: Option<living::feelings::FearRules>,
+    /// What moods are made of (Amendment A-101), if anyone has one.
+    pub mood_rules: Option<living::mood::MoodRules>,
+    /// What it is to be slighted when one is proud (Amendment A-104).
+    pub slight_rules: Option<living::feelings::SlightRules>,
+    /// How well one can tell how others are (Amendment A-101), if at all.
+    pub seeming_rules: Option<information::seeming::SeemingRules>,
+    /// What a mood does to one (Amendment A-101), if anything.
+    pub spirit_rules: Option<minds::SpiritRules>,
+    /// What the grieving do (Amendment A-102), if anything.
+    pub mourning_rules: Option<minds::MourningRules>,
+    /// Who comforts whom (Amendment A-103), if anyone.
+    pub comfort_rules: Option<minds::ComfortRules>,
+    /// What pride does (Amendment A-104), if anything.
+    pub pride_rules: Option<minds::PrideRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).

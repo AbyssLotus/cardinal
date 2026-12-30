@@ -96,6 +96,7 @@ pub const DEEDS: &[(i64, &str)] = &[
     (24, "{by} had done {to} no wrong after all"),
     (25, "{by} demanded money of {to}, or else"),
     (26, "{by} plotted against {to}"),
+    (27, "{by} comforted {to}"),
 ];
 
 /// Every sentence.
@@ -194,6 +195,18 @@ pub const LINES: &[Line] = &[
         "menacing",
         "{s} went after {v}, who would not pay",
     ),
+    once(line(
+        Telling,
+        GOAL,
+        "comforting",
+        "{s} went to {v}, who was low, with a kind word",
+    )),
+    once(line(
+        Telling,
+        "mind.mourned",
+        "keeps_vigil",
+        "{s} sat with {a}, who was dead",
+    )),
     line(
         Telling,
         "mind.duty",

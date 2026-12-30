@@ -236,6 +236,13 @@ pub const FEELINGS: &[(FactType, FactType)] = &[
     (FactType::new("living.feeling.grief"), FELT_GRIEF),
     (FactType::new("living.feeling.fear"), FELT_FEAR),
 ];
+/// How a mind's days have been, all in all (Amendment A-101), as it knows it.
+pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
+/// The same — **Living Systems'**.
+pub const LIVING_MOOD: FactType = FactType::new("living.vital.mood");
+/// How someone seemed when one last had them by (Amendment A-101): of the pair (mind, them), as
+/// [`LIVING_MOOD`].
+pub const SEEMS: FactType = FactType::new("info.belief.seems");
 /// How proud a mind is — **Living Systems'**.
 pub const LIVING_PRIDE: FactType = FactType::new("living.feeling.pride");
 
@@ -329,6 +336,8 @@ pub const OWNED: &[FactType] = &[
     FELT_GRIEF,
     FELT_FEAR,
     FELT_PRIDE,
+    FELT_MOOD,
+    SEEMS,
     TALE,
     TALE_KIND,
     TALE_BY,

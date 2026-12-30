@@ -169,6 +169,7 @@ pub const OWNED: &[FactType] = &[
     TOLD,
     MADE_UP,
     SOUNDED_OUT,
+    MOURNED,
     SWORN,
     JUDGED,
     ASKED,
@@ -248,6 +249,18 @@ pub const REASON_POST: i64 = 20;
 pub const REASON_LEAVING: i64 = 21;
 /// [`REASON`]: to strike whom the goal is, who would not pay (Amendment A-96).
 pub const REASON_MENACE: i64 = 22;
+/// [`REASON`]: keeping someone dead company (Amendment A-102).
+pub const REASON_MOURN: i64 = 23;
+/// [`REASON`]: a kind word for a friend who is low (Amendment A-103).
+pub const REASON_COMFORT: i64 = 24;
+/// When one last sat with someone dead (Amendment A-102), a tick: of the pair (mind, them).
+pub const MOURNED: FactType = FactType::new("mind.mourned");
+/// Information: how proud one is.
+pub const FELT_PRIDE: FactType = FactType::new("info.self.pride");
+/// Information: how one's days have been, from −10,000 to 10,000 (Amendment A-101).
+pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
+/// Information: how someone seemed when one last had them by, as [`FELT_MOOD`].
+pub const SEEMS: FactType = FactType::new("info.belief.seems");
 
 /// A need met by its object's presence (Living Systems' mechanism code, Amendment A-11).
 pub const MET_BY_PRESENCE: i64 = 1;
@@ -378,6 +391,8 @@ pub const TALE_LIED: i64 = 23;
 pub const TALE_EXTORTED: i64 = 25;
 /// [`TALE_KIND`]: plotted against them, who head the town (Amendment A-98).
 pub const TALE_PLOTTED: i64 = 26;
+/// [`TALE_KIND`]: said a word of comfort to them (Amendment A-103).
+pub const TALE_COMFORTED: i64 = 27;
 /// [`TALE_KIND`]: refused what was asked (Amendment A-63).
 pub const TALE_REFUSED: i64 = 12;
 /// [`TALE_KIND`]: spoke up for someone (Amendment A-83).
@@ -434,6 +449,8 @@ pub const SAY_DEMAND: i64 = 18;
 pub const SAY_SLANDER: i64 = 19;
 /// [`ACT_SAY`]: asks them to help be rid of the head of the town (Amendment A-98).
 pub const SAY_PLOT: i64 = 20;
+/// [`ACT_SAY`]: comforts them (Amendment A-103).
+pub const SAY_COMFORT: i64 = 21;
 /// Of whom one has made something up (Amendment A-97): a fact about the pair (mind, whom), whoever it
 /// was said to be done to.
 pub const MADE_UP: FactType = FactType::new("mind.made_up");

@@ -16,6 +16,7 @@ pub mod forget;
 pub mod grounds;
 pub mod schema;
 pub mod seam;
+pub mod seeming;
 pub mod systems;
 pub mod tales;
 pub mod talk;
@@ -61,6 +62,8 @@ pub struct InformationConfig {
     pub rivalry: Option<grounds::RivalryRules>,
     /// How talk carries, and how far it is believed (Amendment A-61), if anyone hears.
     pub talk: Option<talk::TalkRules>,
+    /// How well one can tell how others are (Amendment A-101), if at all.
+    pub seeming: Option<seeming::SeemingRules>,
     /// How often fondness grows or fades, in seconds of simulated time (Amendment A-11).
     pub affection_step_seconds: u64,
     /// Fondness gained per hour in another's sight, at full compatibility, in hundredths of a
@@ -154,6 +157,9 @@ impl Domain for InformationDomain {
             let near = c.clock.step(c.perception_step_seconds.saturating_mul(1000));
             systems.push(Box::new(talk::Earshot::new(near, rules)));
             systems.push(Box::new(talk::Hearing::new(c.clock, rules)));
+            if let Some(rules) = c.seeming {
+                systems.push(Box::new(seeming::Seeming::new(c.clock, rules)));
+            }
             // And what whoever is cast out is told (Amendment A-95).
             systems.push(Box::new(exile::Exile));
         }

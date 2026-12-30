@@ -130,6 +130,8 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Going to someone** *(Amendment A-100)*. Whoever goes to strike someone, to have something out with them, to say sorry or to bring them something goes to where it believes they are. If it neither sees nor hears them there, it lets them be for a while. And however much it wants to be avenged, it wants it no more than the starving want food.
 
+**Bearing up** *(Amendments A-101 to A-104)*. Low in its mood, a mind has less heart for whatever can wait, is sooner short with people, and does less for them. Grieving, it goes to sit with the dead once a day. It has a kind word for a friend who seems low, and goes to them if they are not by. Proud, it is glad to tell of the good it did, slow to say it is sorry, and hungrier before it will ask for food.
+
 **Scruples** *(Amendment A-62)*. What a mind believes is another's costs it points to take, by its Honor and Compassion. The desperate may steal food, and those with few scruples what they like. Each time it remembers having taken from someone, taking from them again costs as much more (Amendment A-63).
 
 **Bare, and full** *(Amendment A-62)*. A source found bare is left for a while. Hands too full to take what is wanted put down what they can best spare.
