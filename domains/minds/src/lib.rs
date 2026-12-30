@@ -264,6 +264,8 @@ kernel::world_rules! {
         again_hours,
         /// How tired being ill makes one feel, in percent of how ill one is.
         bed_percent,
+        /// How tired that is at the most: hungrier than so, one gets up to eat, however ill.
+        bed_most,
     }
 }
 
@@ -581,6 +583,7 @@ mod tests {
                     go_points: 900,
                     again_hours: 6,
                     bed_percent: 150,
+                    bed_most: 8_000,
                 }),
                 character: Some(CharacterRules {
                     cowed: 3,

@@ -151,6 +151,8 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 
 *Amendment A-98.* It may also be taken. Two or more who are in a plot together each count for more than one of those who are against the head; and if that is enough, the one whose plot it is takes their place.
 
+*Amendment A-120.* A town does not choose whom it is angry with, if there is someone else; and it gives a new head time to show what they are like before it turns against them.
+
 ## The Law Is Not the World
 
 It is tempting to implement law as constraint: forbid the action at the interface.

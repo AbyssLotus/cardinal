@@ -313,6 +313,68 @@ fn a_head_whom_the_town_is_against_is_cast_down() {
     );
 }
 
+/// A town of four whose steward has struck them all, after whoever `also` strikes has struck; new heads
+/// have `settle` days. Who heads it then, and who the others are.
+fn after_the_steward(settle: i64, also: Option<u64>) -> (City, u64) {
+    const TOWN: u64 = 10;
+    let four = [STEWARD, ALICE, BOB, FINN];
+    let mut city = together(&four, |p| {
+        p.head_rules.as_mut().unwrap().settle_days = settle;
+        // Nobody grows fonder of anyone, or less, nor thinks more or less of them.
+        p.information_rules.as_mut().unwrap().affection_per_hour = 0;
+        p.opinion_rules = None;
+        for (town, people) in &mut p.towns {
+            if *town == TOWN {
+                *people = four.to_vec();
+            }
+        }
+    });
+    let rest = [ALICE, BOB, FINN];
+    if let Some(striker) = also {
+        for who in rest.into_iter().filter(|w| *w != striker) {
+            city.strike(striker, who).run(6);
+        }
+    }
+    for who in rest {
+        city.strike(STEWARD, who).run(6);
+    }
+    city.run(2 * HOUR);
+    let head = heads(&city);
+    (city, head)
+}
+
+fn heads(city: &City) -> u64 {
+    match city.read(10, HEAD) {
+        Some(Value::Entity(who)) => who.raw(),
+        other => panic!("nobody heads it: {other:?}"),
+    }
+}
+
+#[test]
+fn a_new_head_is_given_time_before_the_town_turns_on_them() {
+    let after = |settle: i64| {
+        let (mut city, next) = after_the_steward(settle, None);
+        assert_ne!(next, STEWARD);
+        for who in [STEWARD, ALICE, BOB, FINN] {
+            if who != next {
+                city.strike(next, who).run(6);
+            }
+        }
+        city.run(2 * HOUR);
+        heads(&city) == next
+    };
+    assert!(after(30), "it is too soon");
+    assert!(!after(0));
+}
+
+#[test]
+fn a_town_does_not_choose_whom_it_is_angry_with() {
+    let (_, liked) = after_the_steward(30, None);
+    let (_, next) = after_the_steward(30, Some(liked));
+    assert_ne!(next, STEWARD);
+    assert_ne!(next, liked, "they have struck the others");
+}
+
 #[test]
 fn nobody_blames_whoever_strikes_the_one_they_are_angry_with() {
     let blames_bob = |first: bool| {

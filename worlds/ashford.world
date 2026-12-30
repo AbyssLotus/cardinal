@@ -378,7 +378,8 @@ ill_above = 2000
 fond_above = 4000
 go_points = 900
 again_hours = 6
-bed_percent = 150                   # as tired as can be, when two thirds as ill
+bed_percent = 150                   # half as tired again as one is ill
+bed_most = 8000                     # but hungrier than this, one gets up to eat (A-121)
 
 # How long lives are (Amendment A-117).
 [rules.ages]
@@ -483,6 +484,7 @@ plead_above = 7000                  # a close friend of both
 [rules.heads]
 against_percent = 50
 anger_above = 1500
+settle_days = 30                    # a new head has a month to show what they are like (A-120)
 sworn_weight = 2                    # and each of those in a plot together counts for two (A-98)
 
 # What people say to get something by it (Amendments A-96 to A-98).

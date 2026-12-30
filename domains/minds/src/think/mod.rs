@@ -437,8 +437,11 @@ impl Think {
         let fatigue = mind.own_level(FELT_FATIGUE, self.clock, tick).unwrap_or(0);
         // Whoever is ill feels as if they were tired, and takes to their bed (Amendment A-115).
         let ill = mind.own_int(crate::schema::FELT_SICKNESS).unwrap_or(0);
-        let ill = ill * self.rules.nursing.map_or(0, |r| r.bed_percent) / 100;
-        let fatigue = fatigue.max(ill.min(10_000));
+        // But not so tired that hunger would not get them up: there may be nobody to bring them
+        // anything (Amendment A-121).
+        let bed = self.rules.nursing;
+        let ill = bed.map_or(0, |r| (ill * r.bed_percent / 100).min(r.bed_most));
+        let fatigue = fatigue.max(ill);
         let about_them = matches!(mind.own_int(REASON), Some(REASON_ROUTINE | REASON_WORK));
         let line = if about_them {
             self.rules.tired_above + self.rules.tired_margin

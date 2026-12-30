@@ -138,7 +138,7 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **Courting** *(Amendments A-109 to A-111)*. A mind tells whom it is fondest of, if that is fond enough, when they are alone, the bold sooner than the timid. Whoever is told will have them or will not, and will not if there is someone they would leave them for. What is over is not soon begun again. Lovers are sweet to each other now and then, and marry in time. Whoever comes to be much fonder of another says that it is over, if honour matters to them; and otherwise may keep both, and be careful of who is by. One leaves whom one is angrier with than fond of, and is slower to leave whom one has married.
 
-**Nursing** *(Amendment A-115)*. Whoever is ill feels tired with it, and takes to their bed. Whoever sees that someone they are fond of is ill goes to them every few hours to look after them, the kind and the compassionate sooner than others.
+**Nursing** *(Amendment A-115)*. Whoever is ill feels tired with it, and takes to their bed. Whoever sees that someone they are fond of is ill goes to them every few hours to look after them, the kind and the compassionate sooner than others. Illness keeps one in bed, until one is hungry enough: then one gets up to eat (Amendment A-121).
 
 **Children's minds** *(Amendments A-117 to A-119)*. A child takes after its parents, with something of its own, and decides for itself once it can walk. Nobody goes after a child, threatens one, or draws one into a plot; and nobody comes to love, in that way, whom they knew as a child. Whoever a little one belongs to, or is as fond of it, sees to it every few hours, and lets less and less else come first, the longer it has been.
 

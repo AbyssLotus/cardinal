@@ -3892,3 +3892,36 @@ whoever does it. A child nobody sees to starves.
 **Tests:** `families.rs` (fed, or hungry).
 
 **Rationale.** Raising someone has to be something that people do, and might not.
+
+---
+
+## A-120 — Whom a town will have (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Heads*)
+- `worlds/ashford.world`: `settle_days` in `[rules.heads]`
+
+**Change.** When a town chooses its head, how angry its people are with someone counts against them, as their fondness counts
+for them. And whoever has come to be head since the world began is given `settle_days` before the town can turn against
+them, plot or no plot.
+
+**Tests:** `tests/reference/tests/quarrels.rs` (not whom it is angry with; and time to settle).
+
+**Rationale.** In a year of a town at odds, every head it chose was one that half of it could not bear, and each was cast
+down at the next look, nearly every week.
+
+---
+
+## A-121 — Up from a sick-bed (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Nursing*)
+- `worlds/ashford.world`: `bed_most` in `[rules.nursing]`
+
+**Change.** However ill one is, it holds one to one's bed no more than being `bed_most` tired would. Whoever is hungrier than
+that gets up and eats.
+
+**Tests:** `tests/reference/tests/ill.rs` (ill and alone).
+
+**Rationale.** The gravely ill lay down as tired as anyone can be, which nothing outweighs. Those with someone to feed them
+got well; Ida, alone on her fen, starved in her bed with food beside her.

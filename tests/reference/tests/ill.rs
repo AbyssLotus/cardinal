@@ -6,9 +6,10 @@ use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::level::Level;
 use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
+use kernel::time::SimClock;
 use kernel::value::Value;
 use living::schema::{
-    COURSE, GRATITUDE, HEALTH, IMMUNE, INJURY, SICKNESS, STRENGTH, TENDED, VIGOUR,
+    COURSE, GRATITUDE, HEALTH, HUNGER, IMMUNE, INJURY, SICKNESS, STRENGTH, TENDED, VIGOUR,
 };
 use minds::schema::{STYLE_BOLDNESS, WALK_SPEED};
 use packages::WorldPackage;
@@ -195,6 +196,34 @@ fn to_see_someone_through_an_illness_is_one_deed() {
     let tales = s.read_about(e(ALICE), TALE).into_iter();
     let nursed = tales.filter(|(t, _)| kind(*t) == Some(Value::Int(LOOKED_AFTER)));
     assert_eq!(nursed.count(), 1);
+}
+
+#[test]
+fn whoever_is_ill_and_alone_gets_up_to_eat() {
+    // Alice, at home, gravely ill for days, with nobody to look after her.
+    let eats = |bed_most: i64| {
+        let mut city = together(&[ALICE], &[(ALICE, &[], 50)], |p| {
+            as_told(p);
+            let r = p.sickness_rules.as_mut().unwrap();
+            (r.ease_per_day, r.harm_per_hour) = (1, 0);
+            p.nursing_rules.as_mut().unwrap().bed_most = bed_most;
+        });
+        falls_ill(&mut city, ALICE, 9_000, 9_000);
+        city.release(ALICE);
+        let mut most = 0;
+        for _ in 0..4 * 24 {
+            city.run(HOUR);
+            let hunger = city.read(ALICE, HUNGER).and_then(Level::from_value);
+            let hunger = hunger
+                .unwrap()
+                .at(SimClock::new(60_000), city.tick, 0, 10_000);
+            most = most.max(hunger);
+        }
+        most
+    };
+    let (rises, stays) = (eats(8_000), eats(10_000));
+    assert!(rises < 9_500, "{rises}: she sees to herself");
+    assert_eq!(stays, 10_000);
 }
 
 #[test]

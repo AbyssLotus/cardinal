@@ -53,6 +53,9 @@ kernel::world_rules! {
         against_percent,
         /// How angry with them one must be, to be against them, in hundredths of a percent.
         anger_above,
+        /// How many days a town gives whoever it has put in its head's place, before it turns against them
+        /// in turn (Amendment A-120).
+        settle_days,
         /// How many each of those counts for who are in a plot against them together (Amendment A-98).
         sworn_weight,
     }
@@ -137,13 +140,26 @@ impl Posts {
 
     /// Whom the people of `town` would have for their head: of those living, whoever the others
     /// together are fondest of, and think most of (Amendment A-105), and who is not unwilling; the lowest id among equals. Never `but`.
-    fn choice(view: &dyn CommittedView, town: EntityId, but: Option<EntityId>) -> Option<EntityId> {
+    fn choice(
+        &self,
+        view: &dyn CommittedView,
+        town: EntityId,
+        but: Option<EntityId>,
+    ) -> Option<EntityId> {
+        let clock = self.clock;
         let people: Vec<EntityId> = view
             .holding(MEMBER, Value::Entity(town))
             .into_iter()
             .filter(|p| lives(view, *p) && !young(view, *p))
             .collect();
         let worth = |who: EntityId| {
+            // And how angry with them (Amendment A-120).
+            let angry: i64 = people
+                .iter()
+                .filter_map(|p| view.read(FactKey::pair(*p, ANGER, who)))
+                .filter_map(|f| Level::from_value(f.value))
+                .map(|l| l.at(clock, view.tick(), 0, 10_000))
+                .sum();
             let fond: i64 = people
                 .iter()
                 .filter(|p| **p != who)
@@ -157,7 +173,7 @@ impl Posts {
                 .filter(|[which, _, _]| [STATUS, POWER].contains(which))
                 .map(|[_, dial, _]| dial - ORDINARY)
                 .sum();
-            fond + ambition * AMBITION
+            fond - angry + ambition * AMBITION
         };
         people
             .iter()
@@ -309,11 +325,21 @@ impl System for Posts {
                 continue;
             };
             if lives(view, head) {
+                // Whoever has come to it since the world began is given time to show what they are like
+                // (Amendment A-120).
+                let since = view.read(key).map_or(0, |f| f.provenance.tick);
+                let held = self.clock.ms_at(view.tick()) - self.clock.ms_at(since);
+                let settle = self.heads.map_or(0, |r| r.settle_days.max(0)) as u64 * 86_400_000;
+                if since > 0 && held < settle {
+                    continue;
+                }
                 // They stay unless there is someone to follow them.
                 let next = match self.against(view, town, head) {
                     (false, _) => None,
                     (true, Some(leader)) => Some((leader, "overthrown")),
-                    (true, None) => Self::choice(view, town, Some(head)).map(|n| (n, "cast_down")),
+                    (true, None) => self
+                        .choice(view, town, Some(head))
+                        .map(|n| (n, "cast_down")),
                 };
                 if let Some((next, why)) = next {
                     push(key, Change::Set(Value::Entity(next)), why, None);
@@ -321,7 +347,7 @@ impl System for Posts {
                 continue;
             }
             let died = Some(FactKey::new(head, HEALTH));
-            match Self::choice(view, town, None) {
+            match self.choice(view, town, None) {
                 Some(next) => push(key, Change::Set(Value::Entity(next)), "chosen", died),
                 None => push(key, Change::Tombstone, "gone", died),
             }
