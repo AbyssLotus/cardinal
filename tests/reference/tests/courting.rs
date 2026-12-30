@@ -289,3 +289,45 @@ fn it_comes_out_when_somebody_who_saw_it_tells() {
     assert!(feels(&city, ALICE, ANGER, CAROL) > 500);
     assert!(feels(&city, ALICE, GRIEF, BOB) > 2_000);
 }
+
+#[test]
+fn one_does_not_say_yes_to_whom_one_would_leave_for_another() {
+    // Bob tells Alice, who is fond enough of him; and as fond of Carol as `dearer`.
+    let after = |dearer: i64| {
+        let minds = [(BOB, &[][..], 50), (ALICE, &[][..], 50)];
+        let mut city = together(&[ALICE, BOB, CAROL], &minds, quiet);
+        fond(&mut city, BOB, ALICE, 9_000);
+        fond(&mut city, ALICE, BOB, 7_100);
+        fond(&mut city, ALICE, CAROL, dearer);
+        city.release(ALICE);
+        city.say(BOB, CONFESS, ALICE, 0).run(20);
+        let turned_down = knows(&city, BOB, SPURNED, ALICE, BOB);
+        let left = knows(&city, BOB, LEFT, ALICE, BOB);
+        (bond(&city, BOB, ALICE), turned_down, left)
+    };
+    assert_eq!(after(5_000), (Some(LOVERS), false, false));
+    assert_eq!(after(9_000), (None, true, false), "not yes, and then no");
+}
+
+#[test]
+fn what_is_over_is_not_begun_again_the_next_day() {
+    let courts = |parted: bool| {
+        let minds = [(BOB, &[][..], 50), (ALICE, &[][..], 50)];
+        let mut city = together(&[ALICE, BOB], &minds, |p| {
+            quiet(p);
+            // And neither holds it against the other.
+            p.norms.as_mut().unwrap().left = 0;
+        });
+        if parted {
+            say_yes(&mut city, CONFESS, BOB, ALICE);
+            city.say(ALICE, PART, BOB, 0).run(4);
+            assert_eq!(bond(&city, BOB, ALICE), None);
+        }
+        fond(&mut city, BOB, ALICE, 9_500);
+        fond(&mut city, ALICE, BOB, 9_500);
+        city.release(BOB).release(ALICE).run(26 * HOUR);
+        bond(&city, BOB, ALICE)
+    };
+    assert_eq!(courts(false), Some(LOVERS));
+    assert_eq!(courts(true), None);
+}

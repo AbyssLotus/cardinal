@@ -45,6 +45,7 @@ impl System for Pledges {
             0 => None,
             b => view.changed_since(PLEDGED, b - 1),
         };
+        let mut made: Vec<(FactKey, i64, &'static str)> = Vec::new();
         // Two may say the same thing at once, and it happens the once.
         let mut settled: BTreeSet<(EntityId, EntityId)> = BTreeSet::new();
         let mut moved: BTreeSet<EntityId> = BTreeSet::new();
@@ -99,7 +100,8 @@ impl System for Pledges {
                 };
                 for (x, y) in [(a, b), (b, a)] {
                     let key = FactKey::pair(x, BOND, y);
-                    push(key, Change::Set(Value::Int(kind)), why, word);
+                    // It is what both of them said that makes it so.
+                    made.push((key, kind, why));
                 }
                 // The one who was asked moves in with the one who asked; or the one who has a home to
                 // offer takes in the one who has none.
@@ -120,6 +122,18 @@ impl System for Pledges {
                     push(home, Change::Set(to), "moved_in", word);
                 }
             }
+        }
+        for (key, kind, why) in made {
+            let Some(other) = key.about else {
+                continue;
+            };
+            let (mine, theirs) = (
+                FactKey::pair(key.entity, PLEDGED, other),
+                FactKey::pair(other, PLEDGED, key.entity),
+            );
+            let set = Change::Set(Value::Int(kind));
+            let bond = Proposal::new(self.id(), key, basis, set, Cause::new(why));
+            out.push(bond.because(mine).because(theirs));
         }
         out
     }

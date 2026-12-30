@@ -83,7 +83,31 @@ impl Speech {
         let held = held.map(|(who, _)| s.fond(who)).max();
         let loose = s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY;
         let free = held.map_or(true, |h| loose && fond >= h + r.stray_margin);
-        s.feels(FELT_ANGER, to) < fond / 2 && free
+        // Nor when it is over between them, for as long as one turned down does not ask again.
+        let over = |a, b| s.has_done(a, TALE_LEFT, b, r.again_days * DAY);
+        s.feels(FELT_ANGER, to) < fond / 2 && free && !over(s.me, to) && !over(to, s.me)
+    }
+
+    /// Whom `s` could yet have, and is so fond of that it would say so, if anyone: the one it is fondest
+    /// of, other than `than`.
+    fn another(&self, s: &Speaker, than: EntityId) -> Option<i64> {
+        let r = self.bearing.courting?;
+        let known = s.view.read_about(s.me, AFFECTION).into_iter();
+        let mut fond: Vec<(i64, EntityId)> = known
+            .filter_map(|(who, f)| Some((f.value.as_int()?, who)))
+            .filter(|(fond, who)| *fond >= r.confess_above && *who != than)
+            .collect();
+        fond.sort_unstable_by(|a, b| b.cmp(a));
+        let since = r.again_days * DAY;
+        let open = |who| {
+            s.bound_to(who).is_none()
+                && s.about(SEEMS_YOUNG, who).is_none()
+                && !s.has_done(who, TALE_SPURNED, s.me, since)
+                && !s.has_done(who, TALE_LEFT, s.me, since)
+                && !s.has_done(s.me, TALE_LEFT, who, since)
+                && !s.spoken_for(who)
+        };
+        fond.into_iter().find(|(_, who)| open(*who)).map(|f| f.0)
     }
 
     /// Whether what `s` would say to `to` it would say before whoever else is there.
@@ -104,6 +128,7 @@ impl Speech {
         if s.bound_to(to).is_some()
             || !Self::alone_enough(s, near)
             || !self.would_have(s, to, r.confess_above + timid - eager)
+            || self.another(s, to).is_some_and(|more| more > fond)
             || s.has_done(to, TALE_SPURNED, s.me, r.again_days * DAY)
             || s.has_done(s.me, TALE_COURTED, to, DAY)
             || (s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY && s.spoken_for(to))
@@ -156,7 +181,10 @@ impl Speech {
         let kin = s
             .bound_to(to)
             .is_some_and(|b| ![LOVERS, SPOUSES].contains(&b));
-        match !kin && self.would_have(s, to, least) {
+        // One does not take whom one would leave for someone else.
+        let another = self.another(s, to);
+        let dearer = another.is_some_and(|more| more >= s.fond(to) + r.stray_margin);
+        match !kin && self.would_have(s, to, least) && !dearer {
             true => s.fond(to),
             false => 0,
         }
@@ -194,18 +222,11 @@ impl Speech {
             _ => 1,
         };
         let (fond, angry) = (s.fond(to), s.feels(FELT_ANGER, to));
-        let someone = s.view.read_about(s.me, AFFECTION).into_iter();
-        let someone = someone
-            .filter(|(who, _)| s.bound_to(*who).is_none() && s.about(SEEMS_YOUNG, *who).is_none())
-            .filter_map(|(who, f)| Some((f.value.as_int()?, who)))
-            .max();
         let honest = s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY;
         let another = honest
-            && someone.is_some_and(|(more, who)| {
-                more >= r.confess_above
-                    && more >= fond + wed * r.stray_margin
-                    && !s.has_done(who, TALE_SPURNED, s.me, r.again_days * DAY)
-            });
+            && self
+                .another(s, to)
+                .is_some_and(|more| more >= fond + wed * r.stray_margin);
         if angry <= fond * wed && fond >= r.leave_below / wed && !another {
             return None;
         }

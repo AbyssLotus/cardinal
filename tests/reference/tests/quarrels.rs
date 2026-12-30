@@ -9,7 +9,9 @@ use information::tales::{
     FORSOOK, GAVE, INHERITED, INSULTED, LIED, OUTDONE, PLEADED, RICHER, STRUCK, THREATENED, TOOK,
     WON,
 };
-use information::talk::{AGREE, BRING, INSULT, PLEAD, REPROACH, SORRY, STOP, TELL, THREATEN};
+use information::talk::{
+    AGREE, BRING, CONFESS, INSULT, PLEAD, REPROACH, SORRY, STOP, TELL, THREATEN,
+};
 use kernel::fact::{FactKey, FactType};
 use kernel::level::Level;
 use kernel::system::CommittedView;
@@ -154,7 +156,10 @@ fn a_triangle(like: i64) -> City {
         let dave = p.temperament.iter_mut().find(|t| t.0 == DAVE).unwrap();
         dave.1 = gwen.map(|t| t - (10_000 - like) * (t - 5_000).signum());
     });
-    city.run(6 * HOUR);
+    city.run(3 * HOUR);
+    // They say so to each other, which is what makes it so (Amendment A-109).
+    city.say(FINN, CONFESS, GWEN, 0).run(3);
+    city.say(GWEN, AGREE, FINN, 0).run(3 * HOUR);
     assert!(city
         .store()
         .read(FactKey::pair(e(FINN), BOND, e(GWEN)))

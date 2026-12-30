@@ -934,6 +934,14 @@ impl PerEntity for Speech {
                 (SAY_TELL | SAY_REPROACH | SAY_SORRY | SAY_THANKS, Some(tale)) => {
                     FactKey::pair(me, TALE, tale)
                 }
+                // One says yes to someone's love for love of them.
+                (SAY_AGREE, _)
+                    if self
+                        .unanswered(&speaker, saying.to)
+                        .is_some_and(|[k, _]| [SAY_CONFESS, SAY_PROPOSE].contains(&k)) =>
+                {
+                    FactKey::pair(me, AFFECTION, saying.to)
+                }
                 (SAY_WHERE | SAY_AGREE | SAY_REFUSE | SAY_CANNOT, _) => {
                     FactKey::pair(me, HEARD, saying.to)
                 }

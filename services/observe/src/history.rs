@@ -110,6 +110,11 @@ impl<N: Notice> History<N> {
             // A value many systems add to is one event a tick for each fact, told by the first; a
             // set, one for each value.
             let one = !matches!(entry.change(), Change::Add(_) | Change::Remove(_));
+            // What was to be cleared, and was set anew in the same tick, was not cleared: it is the
+            // setting that happened.
+            if matches!(entry.change(), Change::Tombstone) && entry.value().is_some() {
+                continue;
+            }
             if one && !seen.insert(entry.key()) {
                 continue;
             }

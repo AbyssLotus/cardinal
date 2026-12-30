@@ -3703,6 +3703,8 @@ more anxious to make amends, and to say one is sorry takes most of it away. Or o
 love them (say 23), and the other agrees or refuses. What each last told the other of the bond between them is a fact of
 the information layer (`info.pledged`), and Society makes the bond when both have said the same (`society.pledges`). So a
 player's word does it as well as a mind's. To be turned down (tale 31) hurts, and one does not ask again for a while.
+One tells only whom one is fondest of, of those one could have; and does not say yes to whom one would leave at once for
+another. The bond is because of what both said, and each said it for being fond of the other.
 Lovers say something sweet to each other now and then (say 25, tale 32), and whoever is by hears it.
 
 **Tests:** `tests/reference/tests/courting.rs` (told, turned down, the timid, and with nobody's mind in it).
@@ -3738,7 +3740,8 @@ drift apart as lovers do: only someone's word, or a death, ends it. A marriage i
 
 **Change.**
 - **Another.** Fonder of someone else than of whom one is with, by enough, one tells them it is over (say 26, tale 34), if
-  honour matters to one; or else courts the other too, and says nothing of it.
+  honour matters to one; or else courts the other too, and says nothing of it. What is over is not begun again for as
+  long as one who was turned down does not ask again.
 - **Finding out.** Whoever learns that the one they are bound to courted another, by seeing it or being told, has been
   deceived (tale 35), as has whoever did it known all along: it is a wrong like others, to be guilty of, confided,
   confessed, reproached and avenged. The other person is a rival (Amendment A-79).

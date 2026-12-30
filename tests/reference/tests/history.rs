@@ -156,6 +156,7 @@ fn a_history_keeps_what_led_to_what_it_keeps_and_lets_the_rest_go() {
         .kept()
         .find(|k| k.cause == "fell_in_love")
         .expect("someone falls in love within the week");
+    // Each of them said so, and for being fond of the other (Amendment A-109).
     let why = narrator.why(&history, love, 4);
     let why: Vec<String> = why
         .into_iter()

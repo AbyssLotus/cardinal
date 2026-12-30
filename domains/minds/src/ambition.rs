@@ -23,7 +23,6 @@ pub const A_FAMILY: i64 = 4;
 pub const AWAY: i64 = 5;
 
 const READS: &[FactType] = &[
-    ACT_LEAVE_TOWN,
     AMBITION,
     BONDED,
     FELT_COIN,

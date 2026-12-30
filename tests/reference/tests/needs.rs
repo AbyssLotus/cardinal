@@ -495,6 +495,8 @@ fn the_dead_neither_see_nor_think() {
     let mut city = ashford(600, |p| {
         region_at(p, VALE, -2_500);
         p.clothes_rules = None; // bare (Amendment A-66)
+                                // Nor does he long to be elsewhere, and ask the way there (A-114).
+        p.ambition_rules = None;
     });
     let mut died = None;
     for _ in 0..24 * HOUR {
