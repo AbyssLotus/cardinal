@@ -163,9 +163,70 @@ struct Speaker<'a> {
     view: &'a dyn CommittedView,
     me: EntityId,
     clock: SimClock,
+    /// Its tales, once it has gone over them.
+    tales: std::cell::OnceCell<Vec<Known>>,
+    /// Whom it loves, and what it is like, once looked up.
+    loves: std::cell::OnceCell<Vec<(EntityId, i64)>>,
+    motives: std::cell::OnceCell<Vec<[i64; 3]>>,
+    styles: std::cell::OnceCell<Vec<[i64; 3]>>,
+}
+
+/// A tale someone has, and all they know of it.
+#[derive(Clone, Debug)]
+struct Known {
+    tale: EntityId,
+    /// What kind of deed it tells of, by whom, and to whom.
+    kind: Option<i64>,
+    by: Option<EntityId>,
+    to: Option<EntityId>,
+    /// How sure of it they are, and whom they have it from.
+    believed: Option<[i64; 3]>,
+    /// When they last heard or saw it.
+    tick: u64,
+    /// Whom they have told.
+    told: Vec<Value>,
+    /// Who told them in confidence, and whom they had pay to have it kept quiet, if anyone.
+    confided: Option<Fact>,
+    hushed: Option<Fact>,
 }
 
 impl Speaker<'_> {
+    /// Its tales, by their ids. Whoever speaks weighs each of them for each listener, and against the
+    /// others, so they are read once, not once each time.
+    fn tales(&self) -> &[Known] {
+        self.tales.get_or_init(|| {
+            let whom = |tale, fact| match self.view.read(FactKey::new(tale, fact))?.value {
+                Value::Entity(e) => Some(e),
+                _ => None,
+            };
+            let tales = self.view.read_about(self.me, TALE).into_iter();
+            let mut tales: Vec<Known> = tales
+                .map(|(tale, f)| {
+                    let kind = self.view.read(FactKey::new(tale, TALE_KIND));
+                    let told = self.view.read_all(FactKey::pair(self.me, TOLD, tale));
+                    Known {
+                        tale,
+                        kind: kind.and_then(|f| f.value.as_int()),
+                        by: whom(tale, TALE_BY),
+                        to: whom(tale, TALE_TO),
+                        believed: f.value.as_vec3(),
+                        tick: f.provenance.tick,
+                        told: told.into_iter().map(|f| f.value).collect(),
+                        confided: self.about(CONFIDED, tale),
+                        hushed: self.about(HUSHED, tale),
+                    }
+                })
+                .collect();
+            tales.sort_by_key(|k| k.tale);
+            tales
+        })
+    }
+    /// `tale`, if it is one of its own.
+    fn known(&self, tale: EntityId) -> Option<&Known> {
+        let tales = self.tales();
+        let at = tales.binary_search_by_key(&tale, |k| k.tale).ok()?;
+        tales.get(at)
+    }
     fn own(&self, fact: FactType) -> Option<Fact> {
         self.view.read(FactKey::new(self.me, fact))
     }
@@ -185,14 +246,29 @@ impl Speaker<'_> {
             .unwrap_or(0)
     }
     fn dial(&self, fact: FactType, which: i64) -> i64 {
-        self.view
-            .read_all(FactKey::new(self.me, fact))
-            .into_iter()
-            .filter_map(|f| f.value.as_vec3())
-            .find(|[w, _, _]| *w == which)
-            .map_or(ORDINARY, |[_, v, _]| v.clamp(0, 100))
+        let all = || {
+            let dials = self.view.read_all(FactKey::new(self.me, fact));
+            dials.into_iter().filter_map(|f| f.value.as_vec3())
+        };
+        let found = if fact == MOTIVE || fact == STYLE {
+            let held = if fact == MOTIVE {
+                &self.motives
+            } else {
+                &self.styles
+            };
+            let dials = held.get_or_init(|| all().collect());
+            dials.iter().copied().find(|[w, _, _]| *w == which)
+        } else {
+            all().find(|[w, _, _]| *w == which)
+        };
+        found.map_or(ORDINARY, |[_, v, _]| v.clamp(0, 100))
     }
     fn of_tale(&self, tale: EntityId, fact: FactType) -> Option<EntityId> {
+        match self.known(tale) {
+            Some(k) if fact == TALE_BY => return k.by,
+            Some(k) if fact == TALE_TO => return k.to,
+            _ => {}
+        }
         match self.view.read(FactKey::new(tale, fact))?.value {
             Value::Entity(e) => Some(e),
             _ => None,
@@ -217,15 +293,9 @@ impl Speaker<'_> {
     }
     /// Whether it knows that it was caught lying about `whom` (Amendment A-92).
     fn caught_lying_about(&self, whom: EntityId) -> bool {
-        self.view
-            .read_about(self.me, TALE)
-            .into_iter()
-            .any(|(t, _)| {
-                let kind = self.view.read(FactKey::new(t, TALE_KIND));
-                kind.map(|f| f.value) == Some(Value::Int(TALE_LIED))
-                    && self.of_tale(t, TALE_BY) == Some(self.me)
-                    && self.of_tale(t, TALE_TO) == Some(whom)
-            })
+        self.tales()
+            .iter()
+            .any(|t| t.kind == Some(TALE_LIED) && t.by == Some(self.me) && t.to == Some(whom))
     }
     fn seconds_since(&self, tick: u64) -> i64 {
         let now = self.clock.ms_at(self.view.tick());
@@ -342,10 +412,15 @@ impl Speech {
     }
 
     /// What `s` could tell of `tale` to `to`, if it is worth telling.
-    fn tell(&self, s: &Speaker, tale: EntityId, sure: i64, to: EntityId) -> Option<Saying> {
-        let (by, whom) = (s.of_tale(tale, TALE_BY), s.of_tale(tale, TALE_TO)?);
-        let from = s.about(TALE, tale)?.value.as_vec3()?[1] as u64;
-        if by == Some(to) || from == to.raw() {
+    fn tell(&self, s: &Speaker, known: &Known, to: EntityId) -> Option<Saying> {
+        let (tale, by, whom) = (known.tale, known.by, known.to?);
+        let [sure, from, _] = known.believed?;
+        if by == Some(to) || from as u64 == to.raw() {
+            return None;
+        }
+        // Not to one already told.
+        let times = known.told.len() as i64;
+        if times >= self.rules.tell_times || known.told.contains(&Value::Entity(to)) {
             return None;
         }
         // Of a plot, nobody tells who is in it; nor whoever is fonder of the one whose it is than of
@@ -361,14 +436,9 @@ impl Speech {
         if self.keeps_quiet(s, tale, by, whom) || self.hides_love(s, tale) {
             return None;
         }
-        // Not to one already told, nor to one who has just told it oneself.
-        let told = s.view.read_all(FactKey::pair(s.me, TOLD, tale));
-        let times = told.len() as i64;
+        // Nor to one who has just told it oneself.
         let from_them = s.about(HEARD, to).and_then(|f| f.value.as_vec3());
-        if times >= self.rules.tell_times
-            || told.iter().any(|f| f.value == Value::Entity(to))
-            || from_them == Some([SAY_TELL, tale.raw() as i64, 0])
-        {
+        if from_them == Some([SAY_TELL, tale.raw() as i64, 0]) {
             return None;
         }
         // One tells what moves one: whom one is angry with, thankful to, or mourns.
@@ -386,7 +456,7 @@ impl Speech {
             * self.scandal(s, tale)
             / 100;
         // What was only said is less of a tale than what was done.
-        let words = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+        let words = s.kind_of(tale)?;
         let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words)
             || [TALE_COMFORTED, TALE_COURTED, TALE_SPURNED].contains(&words);
         if words {
@@ -398,7 +468,7 @@ impl Speech {
         }
         // What one did oneself one keeps quiet about if it was wrong, and is glad to mention if not.
         if by == Some(s.me) {
-            let kind = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+            let kind = s.kind_of(tale)?;
             if WRONGS.contains(&kind) {
                 // But one with little honour may lay it on whoever one bears a grudge (Amendment
                 // A-62).
@@ -416,7 +486,7 @@ impl Speech {
             }
         }
         // And lays what others did on whom they are angrier with than that (Amendment A-92).
-        let deed = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
+        let deed = s.kind_of(tale)?;
         let done = [TALE_TOOK, TALE_STRUCK, TALE_BURNED, TALE_BROKE, TALE_KILLED].contains(&deed);
         if done && by != Some(s.me) && s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY / 2 {
             let anger = |who| s.feels(FELT_ANGER, who);
@@ -443,11 +513,15 @@ impl Speech {
 
     /// What `s` could say to `to` about what is owed between them (Amendment A-62): a reproach, that
     /// it is sorry, or its thanks. Each once a tale.
-    fn settle(&self, s: &Speaker, tale: EntityId, to: EntityId) -> Option<Saying> {
-        let kind = s.view.read(FactKey::new(tale, TALE_KIND))?.value.as_int()?;
-        let (by, whom) = (s.of_tale(tale, TALE_BY)?, s.of_tale(tale, TALE_TO)?);
-        let told = s.view.read_all(FactKey::pair(s.me, TOLD, tale));
-        if told.iter().any(|f| f.value == Value::Entity(to)) {
+    fn settle(&self, s: &Speaker, known: &Known, to: EntityId) -> Option<Saying> {
+        let (tale, kind) = (known.tale, known.kind?);
+        let (by, whom) = (known.by?, known.to?);
+        // Nothing is owed over it, between these two.
+        let owed = [by, whom].contains(&to) && (by == to || by == s.me);
+        if !owed {
+            return None;
+        }
+        if known.told.contains(&Value::Entity(to)) {
             return None;
         }
         let points = self.rules.tale_points;
@@ -557,11 +631,11 @@ impl Speech {
 
     /// Whether `s` has done `kind` to `to` within the day, by its own tales.
     fn lately(s: &Speaker, kind: i64, to: EntityId) -> bool {
-        s.view.read_about(s.me, TALE).into_iter().any(|(t, f)| {
-            s.view.read(FactKey::new(t, TALE_KIND)).map(|f| f.value) == Some(Value::Int(kind))
-                && s.of_tale(t, TALE_BY) == Some(s.me)
-                && s.of_tale(t, TALE_TO) == Some(to)
-                && s.seconds_since(f.provenance.tick) < SAY_AGAIN
+        s.tales().iter().any(|t| {
+            t.kind == Some(kind)
+                && t.by == Some(s.me)
+                && t.to == Some(to)
+                && s.seconds_since(t.tick) < SAY_AGAIN
         })
     }
 
@@ -711,10 +785,9 @@ impl Speech {
                     said.push(say(2 * self.rules.ask_points, to, SAY_WHERE, Some(food)));
                 }
             }
-            for (tale, f) in s.view.read_about(s.me, TALE) {
-                let sure = f.value.as_vec3().map_or(0, |[sure, _, _]| sure);
-                said.extend(self.tell(s, tale, sure, to));
-                said.extend(self.settle(s, tale, to));
+            for known in s.tales() {
+                said.extend(self.tell(s, known, to));
+                said.extend(self.settle(s, known, to));
             }
         }
         // Nothing to say but that one is glad of the company.
@@ -815,6 +888,10 @@ impl PerEntity for Speech {
                 view,
                 me,
                 clock: self.clock,
+                tales: std::cell::OnceCell::new(),
+                loves: std::cell::OnceCell::new(),
+                motives: std::cell::OnceCell::new(),
+                styles: std::cell::OnceCell::new(),
             };
             let over = self.let_go(&speaker).into_iter();
             for key in over.chain(self.no_longer_hushed(&speaker)) {

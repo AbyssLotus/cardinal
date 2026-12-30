@@ -1,6 +1,7 @@
 //! Illness and the care of it (Amendment A-115), and what grave wounds leave behind (A-116).
 
-use information::schema::{AFFECTION, SEEMS_ILL};
+use information::schema::{AFFECTION, SEEMS_ILL, TALE, TALE_KIND};
+use information::tales::TENDED as LOOKED_AFTER;
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::level::Level;
 use kernel::proposal::{Change, Proposal};
@@ -169,6 +170,31 @@ fn whoever_is_fond_of_the_ill_looks_after_them_and_they_are_the_better_for_it() 
     let (alone, cared_for) = (after(false), after(true));
     assert_eq!(alone, 8_000);
     assert!(cared_for < alone, "{cared_for}: it does not get as bad");
+}
+
+#[test]
+fn to_see_someone_through_an_illness_is_one_deed() {
+    let mut city = together(&[ALICE, BOB], &[(BOB, &[], 50)], |p| {
+        as_told(p);
+        p.tale_rules.as_mut().unwrap().same_hours = 1;
+        p.nursing_rules.as_mut().unwrap().again_hours = 2;
+    });
+    let fond = FactKey::pair(e(BOB), AFFECTION, e(ALICE));
+    give(&mut city, fond, Value::Int(9_000));
+    falls_ill(&mut city, ALICE, 5_000, 8_000);
+    city.release(BOB);
+    let tended = FactKey::pair(e(ALICE), TENDED, e(BOB));
+    let mut times = std::collections::BTreeSet::new();
+    for _ in 0..7 * 6 {
+        city.run(HOUR / 6);
+        times.extend(city.store().read(tended).map(|f| f.provenance.tick));
+    }
+    assert!(times.len() > 1, "again and again: {times:?}");
+    let s = city.store();
+    let kind = |t| s.read(FactKey::new(t, TALE_KIND)).map(|f| f.value);
+    let tales = s.read_about(e(ALICE), TALE).into_iter();
+    let nursed = tales.filter(|(t, _)| kind(*t) == Some(Value::Int(LOOKED_AFTER)));
+    assert_eq!(nursed.count(), 1);
 }
 
 #[test]

@@ -38,7 +38,8 @@ pub const HUNGER: FactType = FactType::new("living.vital.hunger");
 
 /// How ill an organism is (Amendment A-115), in hundredths of a percent; nothing, while it is well.
 pub const SICKNESS: FactType = FactType::new("living.vital.sickness");
-/// The course its illness takes: `[as bad as it will get, whether it is getting better, 0]`.
+/// The course its illness takes: `[as bad as it will get, whether it is getting better, when it began,
+/// in milliseconds]`.
 pub const COURSE: FactType = FactType::new("living.vital.sickness.course");
 /// Until when, in milliseconds, it cannot fall ill again.
 pub const IMMUNE: FactType = FactType::new("living.vital.immune");

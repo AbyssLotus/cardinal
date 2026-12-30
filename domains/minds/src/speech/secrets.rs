@@ -20,7 +20,8 @@ impl Speech {
         let Some(r) = self.bearing.secrets else {
             return false;
         };
-        if let Some(Value::Entity(friend)) = s.about(CONFIDED, tale).map(|f| f.value) {
+        if let Some(Value::Entity(friend)) = s.known(tale).and_then(|k| k.confided).map(|f| f.value)
+        {
             let sore = s.feels(FELT_ANGER, friend) > s.fond(friend);
             if !sore && s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY / 2 {
                 return true;
@@ -33,14 +34,14 @@ impl Speech {
         if wrong && whom != s.me && s.fond(by) >= r.keep_above && s.fond(by) > s.fond(whom) {
             return true;
         }
-        s.about(HUSHED, tale)
-            .is_some_and(|f| !s.refused_since(by, f.provenance.tick))
+        let hushed = s.known(tale).and_then(|k| k.hushed);
+        hushed.is_some_and(|f| !s.refused_since(by, f.provenance.tick))
     }
 
     /// How much more `tale` is worth telling, in percent, to one who would not be paid to keep it.
     pub(super) fn spite(&self, s: &Speaker, tale: EntityId) -> i64 {
         let spite = self.bearing.secrets.map_or(0, |r| r.spite_percent);
-        match s.about(HUSHED, tale) {
+        match s.known(tale).and_then(|k| k.hushed) {
             Some(_) => 100 + spite,
             None => 100,
         }
@@ -54,14 +55,12 @@ impl Speech {
         if near.len() != 1 || s.fond(to) < r.confide_above || trust.unwrap_or(0) < 0 {
             return None;
         }
-        let mine = s.view.read_about(s.me, TALE).into_iter();
+        let mine = s.tales().iter().filter(|t| t.by == Some(s.me));
         let heaviest = mine
-            .filter(|(t, _)| s.of_tale(*t, TALE_BY) == Some(s.me))
-            .filter(|(t, _)| s.kind_of(*t).is_some_and(|k| WRONGS.contains(&k)))
-            .filter(|(t, _)| s.view.read_all(FactKey::pair(s.me, TOLD, *t)).is_empty())
-            .filter_map(|(t, _)| {
-                let whom = s.of_tale(t, TALE_TO).filter(|w| *w != to)?;
-                Some((s.feels(FELT_GUILT, whom), std::cmp::Reverse(t)))
+            .filter(|t| t.told.is_empty() && t.kind.is_some_and(|k| WRONGS.contains(&k)))
+            .filter_map(|t| {
+                let whom = t.to.filter(|w| *w != to)?;
+                Some((s.feels(FELT_GUILT, whom), std::cmp::Reverse(t.tale)))
             })
             .max();
         let (guilt, tale) = heaviest.filter(|(guilt, _)| *guilt >= r.guilt_above)?;
@@ -78,18 +77,16 @@ impl Speech {
     /// the worst of it. What it was itself told in confidence will do.
     pub(super) fn hold_over(&self, s: &Speaker, to: EntityId) -> Option<EntityId> {
         self.bearing.secrets?;
-        let tales = s.view.read_about(s.me, TALE).into_iter();
-        tales
-            .filter(|(t, _)| s.of_tale(*t, TALE_BY) == Some(to))
-            .filter(|(t, _)| s.about(HUSHED, *t).is_none())
-            .filter(|(t, _)| s.view.read_all(FactKey::pair(s.me, TOLD, *t)).is_empty())
-            .filter(|(t, _)| {
-                s.kind_of(*t).is_some_and(|k| {
+        let of_them = s.tales().iter().filter(|t| t.by == Some(to));
+        of_them
+            .filter(|t| t.hushed.is_none() && t.told.is_empty())
+            .filter(|t| {
+                t.kind.is_some_and(|k| {
                     [TALE_TOOK, TALE_STRUCK, TALE_BURNED, TALE_BROKE, TALE_KILLED].contains(&k)
                 })
             })
-            .map(|(t, _)| t)
-            .max_by_key(|t| (s.kind_of(*t) == Some(TALE_KILLED), std::cmp::Reverse(*t)))
+            .max_by_key(|t| (t.kind == Some(TALE_KILLED), std::cmp::Reverse(t.tale)))
+            .map(|t| t.tale)
     }
 
     /// How much it is to `s` that `tale` should not come out: nothing, if it did no such thing.
@@ -123,6 +120,9 @@ impl Speech {
 impl Speaker<'_> {
     /// What kind of deed a tale tells of.
     pub(super) fn kind_of(&self, tale: EntityId) -> Option<i64> {
+        if let Some(known) = self.known(tale) {
+            return known.kind;
+        }
         self.view
             .read(FactKey::new(tale, TALE_KIND))?
             .value
@@ -131,12 +131,11 @@ impl Speaker<'_> {
 
     /// Whether `by` has refused it something since `tick`.
     fn refused_since(&self, by: EntityId, tick: u64) -> bool {
-        let tales = self.view.read_about(self.me, TALE).into_iter();
-        tales.into_iter().any(|(t, f)| {
-            f.provenance.tick >= tick
-                && self.kind_of(t) == Some(TALE_REFUSED)
-                && self.of_tale(t, TALE_BY) == Some(by)
-                && self.of_tale(t, TALE_TO) == Some(self.me)
+        self.tales().iter().any(|t| {
+            t.tick >= tick
+                && t.kind == Some(TALE_REFUSED)
+                && t.by == Some(by)
+                && t.to == Some(self.me)
         })
     }
 }

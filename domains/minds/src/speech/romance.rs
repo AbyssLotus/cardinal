@@ -7,7 +7,11 @@ const DAY: i64 = 86_400;
 
 impl Speaker<'_> {
     /// Whom it is bound to, of those it does not know to be dead, and how.
-    fn loves(&self) -> Vec<(EntityId, i64)> {
+    fn loves(&self) -> &[(EntityId, i64)] {
+        self.loves.get_or_init(|| self.whom_it_loves())
+    }
+
+    fn whom_it_loves(&self) -> Vec<(EntityId, i64)> {
         let bonds = self.view.read_about(self.me, BONDED).into_iter();
         bonds
             .filter_map(|(who, f)| Some((who, f.value.as_int()?)))
@@ -24,22 +28,20 @@ impl Speaker<'_> {
 
     /// Whether it has a tale of such a kind, by one, to another.
     fn has_tale(&self, is: impl Fn(i64, Option<EntityId>, EntityId) -> bool) -> bool {
-        let tales = self.view.read_about(self.me, TALE).into_iter();
-        tales.into_iter().any(|(t, _)| {
-            let (kind, to) = (self.kind_of(t), self.of_tale(t, TALE_TO));
-            kind.zip(to)
-                .is_some_and(|(kind, to)| is(kind, self.of_tale(t, TALE_BY), to))
+        self.tales().iter().any(|t| {
+            t.kind
+                .zip(t.to)
+                .is_some_and(|(kind, to)| is(kind, t.by, to))
         })
     }
 
     /// Whether, by its own tales, `by` has done `kind` to `to` within `seconds`.
     fn has_done(&self, by: EntityId, kind: i64, to: EntityId, seconds: i64) -> bool {
-        let tales = self.view.read_about(self.me, TALE).into_iter();
-        tales.into_iter().any(|(t, f)| {
-            self.kind_of(t) == Some(kind)
-                && self.of_tale(t, TALE_BY) == Some(by)
-                && self.of_tale(t, TALE_TO) == Some(to)
-                && self.seconds_since(f.provenance.tick) < seconds
+        self.tales().iter().any(|t| {
+            t.kind == Some(kind)
+                && t.by == Some(by)
+                && t.to == Some(to)
+                && self.seconds_since(t.tick) < seconds
         })
     }
 
@@ -51,13 +53,11 @@ impl Speaker<'_> {
                     k == TALE_LEFT && [(Some(a), b), (Some(b), a)].contains(&(by, to))
                 })
         };
-        let tales = self.view.read_about(self.me, TALE).into_iter();
-        tales.into_iter().any(|(t, _)| {
-            let (by, to) = (self.of_tale(t, TALE_BY), self.of_tale(t, TALE_TO));
-            let (Some(by), Some(to)) = (by, to) else {
+        self.tales().iter().any(|t| {
+            let (Some(by), Some(to)) = (t.by, t.to) else {
                 return false;
             };
-            self.kind_of(t) == Some(TALE_MARRIED)
+            t.kind == Some(TALE_MARRIED)
                 && (by == who || to == who)
                 && by != self.me
                 && to != self.me
@@ -79,7 +79,7 @@ impl Speech {
         if fond < least || s.own(FELT_YOUTH).is_some() || s.about(SEEMS_YOUNG, to).is_some() {
             return false;
         }
-        let held = s.loves().into_iter().filter(|(who, _)| *who != to);
+        let held = s.loves().iter().copied().filter(|(who, _)| *who != to);
         let held = held.map(|(who, _)| s.fond(who)).max();
         let loose = s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY;
         let free = held.map_or(true, |h| loose && fond >= h + r.stray_margin);
@@ -189,7 +189,7 @@ impl Speech {
     /// of. It takes more to leave whom one has married.
     pub(super) fn part(&self, s: &Speaker, to: EntityId) -> Option<Saying> {
         let r = self.bearing.courting?;
-        let wed = match s.loves().into_iter().find(|(who, _)| *who == to)? {
+        let wed = match s.loves().iter().copied().find(|(who, _)| *who == to)? {
             (_, SPOUSES) => 2,
             _ => 1,
         };

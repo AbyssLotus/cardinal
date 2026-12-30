@@ -3812,7 +3812,8 @@ enough, and with nobody they love to stay for, they leave their town, their hous
 **Change.** People fall ill, of themselves or from each other (`living.illness`). An illness runs a course
 (`living.vital.sickness`): worse, then better, doing harm at its worst, and then one is safe from it for a while. Resting
 and being looked after (`living.act.tend`, which a player may use too) shorten it. One sees that someone is ill
-(`info.belief.seems_ill`), and whoever is fond of them goes to look after them; which is remembered (tale 36), and thanked.
+(`info.belief.seems_ill`), and whoever is fond of them goes to look after them; which is remembered (tale 36: once for each illness, however
+long it takes), and thanked.
 
 **Tests:** `tests/reference/tests/ill.rs` (its course, catching it, being cared for, and dying of it).
 

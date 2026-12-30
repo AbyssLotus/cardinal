@@ -17,15 +17,9 @@ impl Speaker<'_> {
 
     /// Whether it did `kind` to anyone in so many `seconds`, by its own tales.
     fn did_within(&self, kind: i64, seconds: i64) -> bool {
-        self.view
-            .read_about(self.me, TALE)
-            .into_iter()
-            .any(|(t, f)| {
-                let is = self.view.read(FactKey::new(t, TALE_KIND));
-                is.map(|f| f.value) == Some(Value::Int(kind))
-                    && self.of_tale(t, TALE_BY) == Some(self.me)
-                    && self.seconds_since(f.provenance.tick) < seconds
-            })
+        self.tales().iter().any(|t| {
+            t.kind == Some(kind) && t.by == Some(self.me) && self.seconds_since(t.tick) < seconds
+        })
     }
 
     /// How far it is against `head`, all in all: angry with them, or wanting their place; less how

@@ -9,9 +9,10 @@
 //! concerns, and when no one is left who believes it, it is gone.
 
 use crate::schema::{
-    ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_HEALTH, LIVING_SICKNESS, LIVING_TENDED,
-    OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER,
-    SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
+    ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_COURSE, LIVING_HEALTH, LIVING_SICKNESS,
+    LIVING_TENDED, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD,
+    SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP,
+    TALE_OF, TALE_TO, TALE_WHEN,
 };
 use crate::schema::{LIVING_BIRTH, LIVING_PARENT};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
@@ -186,6 +187,7 @@ const WITNESS_READS: &[FactType] = &[
     SOC_SENTENCE,
     ECON_UNPAID,
     LIVING_SICKNESS,
+    LIVING_COURSE,
     LIVING_TENDED,
     LIVING_BIRTH,
     LIVING_PARENT,
@@ -394,6 +396,13 @@ impl System for Witness {
             if view.read(FactKey::new(who, LIVING_SICKNESS)).is_none() {
                 continue;
             }
+            // To see someone through an illness is one deed, however long it takes.
+            let course = view.read(FactKey::new(who, LIVING_COURSE));
+            let began = course.and_then(|f| f.value.as_vec3()).map_or(0, |c| c[2]);
+            let since = self
+                .clock
+                .ms_at(view.tick())
+                .saturating_sub(began.max(0) as u64);
             for (by, f) in view.read_about(who, LIVING_TENDED) {
                 if f.provenance.tick != basis {
                     continue;
@@ -409,7 +418,7 @@ impl System for Witness {
                 minds.sort_unstable();
                 minds.dedup();
                 let deed = FactKey::pair(who, LIVING_TENDED, by);
-                accounts.insert(account, (minds, deed, same));
+                accounts.insert(account, (minds, deed, same.max(since)));
             }
         }
         // A child is born, and its parents and whoever they live with know of it (Amendment A-118).

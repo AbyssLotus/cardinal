@@ -127,7 +127,7 @@ impl System for Illness {
             let mut rng = ctx.rng(who.raw());
             let course = view.read(FactKey::new(who, COURSE));
             let course = course.and_then(|f| f.value.as_vec3());
-            let (Some(sick), Some([peak, easing, _])) = (sick, course) else {
+            let (Some(sick), Some([peak, easing, began])) = (sick, course) else {
                 if int(IMMUNE).is_some_and(|until| now < until) {
                     continue;
                 }
@@ -150,7 +150,7 @@ impl System for Illness {
                 };
                 let begins = (r.worsen_per_day / 24).clamp(1, peak);
                 push(SICKNESS, set(begins), why, from);
-                push(COURSE, Change::Set(Value::Vec3([peak, 0, 0])), why, from);
+                push(COURSE, Change::Set(Value::Vec3([peak, 0, now])), why, from);
                 continue;
             };
             let cared = self.cared_for(view, who);
@@ -161,7 +161,7 @@ impl System for Illness {
                 let next = sick + (r.worsen_per_day / 24).max(1);
                 let turns = next >= peak;
                 if turns || spared > 0 {
-                    let course = Value::Vec3([peak, i64::from(turns), 0]);
+                    let course = Value::Vec3([peak, i64::from(turns), began]);
                     push(COURSE, Change::Set(course), "runs_its_course", None);
                 }
                 let next = if turns { peak.max(sick) } else { next };

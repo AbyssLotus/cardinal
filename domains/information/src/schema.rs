@@ -242,6 +242,9 @@ pub const FELT_MOOD: FactType = FactType::new("info.self.mood");
 pub const LIVING_MOOD: FactType = FactType::new("living.vital.mood");
 /// How ill one is — **Living Systems'** (Amendment A-115).
 pub const LIVING_SICKNESS: FactType = FactType::new("living.vital.sickness");
+/// The course of one's illness: `[as bad as it gets, whether it eases, when it began]` — **Living
+/// Systems'**.
+pub const LIVING_COURSE: FactType = FactType::new("living.vital.sickness.course");
 /// That someone was looked after, and by whom — **Living Systems'**.
 pub const LIVING_TENDED: FactType = FactType::new("living.vital.tended");
 /// How much of one's strength and pace one has — **Living Systems'** (Amendment A-116).
