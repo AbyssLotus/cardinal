@@ -8,7 +8,7 @@ use crate::schema::{MOTIVE_ACQUISITIVENESS, STYLE_BOLDNESS, TALE_EXTORTED};
 const DAY: i64 = 86_400;
 
 impl Speaker<'_> {
-    fn whom(&self, f: Option<Fact>) -> Option<EntityId> {
+    pub(super) fn whom(&self, f: Option<Fact>) -> Option<EntityId> {
         match f?.value {
             Value::Entity(e) => Some(e),
             _ => None,

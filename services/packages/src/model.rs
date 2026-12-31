@@ -66,6 +66,20 @@ pub struct WorldPackage {
     pub courting_rules: Option<minds::CourtingRules>,
     /// What it is to lose whom one loves (Amendment A-111).
     pub heartbreak_rules: Option<living::feelings::HeartbreakRules>,
+    /// What the cast out nurse (Amendment A-137).
+    pub nursed_rules: Option<living::feelings::NursedRules>,
+    /// Who goes back to a town that cast them out (Amendment A-139).
+    pub return_rules: Option<minds::ReturnRules>,
+    /// What it takes to have a name in a town (Amendment A-136).
+    pub name_rules: Option<culture::names::NameRules>,
+    /// What it is worth to those who know it.
+    pub renown_rules: Option<information::opinions::RenownRules>,
+    /// And to whoever has a bad one.
+    pub watched_rules: Option<minds::WatchedRules>,
+    /// How customs pass from one to another (Amendment A-135).
+    pub passing_rules: Option<culture::passing::PassingRules>,
+    /// What it is to see a custom broken, or kept (Amendment A-134).
+    pub shock_rules: Option<living::feelings::ShockRules>,
     /// How what people live through changes them (Amendment A-112), if it does.
     pub character_rules: Option<minds::CharacterRules>,
     /// What it comes to that some cannot say no, and some forget (Amendment A-123).
@@ -280,6 +294,9 @@ pub struct WorldPackage {
     /// Where each town comes together, and every how many days (Amendment A-133): `(town, thing or place,
     /// days)`; nought for only when there is something to come together for.
     pub gatherings: Vec<(u64, u64, i64)>,
+    /// What the people of each town hold to (Amendment A-134): `(town, [deed, occasion, how strongly])`, as
+    /// `culture.keeps` is.
+    pub customs: Vec<(u64, [i64; 3])>,
     /// How each town is governed; one that is not here has whoever its people think best of, for life.
     pub government: Vec<(u64, [i64; 3])>,
     /// The rhythm residents at the city tier live by, if the world has any (Amendment A-23).

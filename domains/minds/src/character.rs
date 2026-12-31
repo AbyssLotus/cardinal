@@ -1,6 +1,7 @@
 //! What happens to people changes them (Vol. V Ch. 9 §9.3; Amendment A-112): a wrong or a kindness that
 //! goes deep enough moves the dials of whoever it was done to, for good.
 
+use crate::road::takes_it;
 use crate::schema::*;
 use crate::traits::OF_STYLE;
 use crate::CharacterRules;
@@ -14,8 +15,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const READS: &[FactType] = &[
     AFFECTION,
+    CAST_OUT,
+    EXILED,
+    FELT_GUILT,
     FELT_HEALTH,
     FELT_MOOD,
+    FELT_TOWN,
     MOTIVE,
     NATURE,
     STYLE,
@@ -23,13 +28,17 @@ const READS: &[FactType] = &[
     TALE_BY,
     TALE_KIND,
     TALE_TO,
+    TALE_WHEN,
     TEMPERAMENT,
+    TOLD,
 ];
-const WRITES: &[FactType] = &[MOTIVE, NATURE, STYLE];
+const WRITES: &[FactType] = &[EXILED, MOTIVE, NATURE, STYLE];
 
 /// Moves people's dials by what they live through.
 pub struct Character {
+    clock: SimClock,
     daily: Step,
+    hourly: Step,
     rules: CharacterRules,
 }
 
@@ -37,7 +46,9 @@ impl Character {
     /// By `rules`, on `clock`.
     pub fn new(clock: SimClock, rules: CharacterRules) -> Self {
         Self {
+            clock,
             daily: clock.step(86_400_000),
+            hourly: clock.step(3_600_000),
             rules,
         }
     }
@@ -86,7 +97,9 @@ impl Character {
         let mut out = Vec::new();
         for mind in view.entities_with(NATURE) {
             let alive = view.read(FactKey::new(mind, FELT_HEALTH));
-            if moved.contains(&mind) || alive.map(|f| f.value) == Some(Value::Int(0)) {
+            // Nor whoever is still cast out: that goes on being so (Amendment A-137).
+            let out_there = !view.read_about(mind, CAST_OUT).is_empty();
+            if moved.contains(&mind) || out_there || alive.map(|f| f.value) == Some(Value::Int(0)) {
                 continue;
             }
             for f in view.read_all(FactKey::new(mind, NATURE)) {
@@ -151,7 +164,12 @@ impl Character {
                 TALE_LEFT => vec![(MOTIVE, MOTIVE_ROMANCE, -r.guarded)],
                 TALE_UNFAITHFUL => vec![(MOTIVE, MOTIVE_ROMANCE, -r.guarded), bitter],
                 TALE_BETRAYED => vec![(STYLE, STYLE_CANDOUR, -r.guarded), bitter],
-                TALE_BANISHED => vec![(MOTIVE, MOTIVE_HONOR, -r.embittered), bitter],
+                // According to how one takes it (Amendment A-137).
+                TALE_BANISHED => {
+                    let judge = by.unwrap_or(mind);
+                    let [how, _, _] = takes_it(view, self.clock, mind, judge);
+                    crate::road::leaves(how, r.embittered)
+                }
                 // Kindness is remembered when one was in need of it.
                 TALE_GAVE | TALE_COMFORTED if mood < 0 => {
                     vec![(MOTIVE, MOTIVE_KINDNESS, r.softened)]
@@ -192,6 +210,7 @@ impl System for Character {
         }
         let mut out = Vec::new();
         let mut moved = BTreeSet::new();
+        let mut exiled = BTreeSet::new();
         for mind in view.changed_since(TALE, basis - 1).unwrap_or_default() {
             let person = view.read(FactKey::new(mind, TEMPERAMENT)).is_some();
             let health = view.read(FactKey::new(mind, FELT_HEALTH));
@@ -215,6 +234,13 @@ impl System for Character {
                     continue;
                 };
                 let from = FactKey::pair(mind, TALE, tale);
+                if let (TALE_BANISHED, true, Some(judge)) = (kind, to == mind, who(TALE_BY)) {
+                    let taken = Value::Vec3(takes_it(view, self.clock, mind, judge));
+                    let (key, why) = (FactKey::new(mind, EXILED), Cause::new("cast_out"));
+                    let set = Change::Set(taken);
+                    out.push(Proposal::new(self.id(), key, basis, set, why).because(from));
+                    exiled.insert(mind);
+                }
                 for (fact, which, by) in self.leaves(view, mind, kind, who(TALE_BY), to) {
                     moves.entry((fact, which)).or_insert((0, from)).0 += by;
                 }
@@ -257,6 +283,15 @@ impl System for Character {
                     push(fact, Change::Remove(old));
                 }
                 push(fact, Change::Add(Value::Vec3([which, then, 0])));
+            }
+        }
+        // What is behind one is behind one (Amendment A-139).
+        if ctx.tick() % self.hourly.period_ticks.max(1) == 0 {
+            for mind in view.entities_with(EXILED) {
+                if !exiled.contains(&mind) && crate::road::is_behind(view, self.clock, mind) {
+                    let (key, why) = (FactKey::new(mind, EXILED), Cause::new("behind_them"));
+                    out.push(Proposal::new(self.id(), key, basis, Change::Tombstone, why));
+                }
             }
         }
         let every = self.daily.period_ticks.max(1) * self.rules.mellow_days.max(1) as u64;

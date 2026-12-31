@@ -16,8 +16,9 @@
 //! Each is a level (Amendment A-20) that fades by the world's rules, and is gone when it is spent.
 
 use crate::schema::{
-    AFFECTION, ANGER, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, IN_EARSHOT, MOTIVE, PRIDE, SHAME,
-    SOCIETY_BOND, STYLE, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TEMPERAMENT, TRUST,
+    AFFECTION, ANGER, CULTURE_KEEPS, EXILED, FEAR, GRATITUDE, GRIEF, GUILT, HEALTH, IN_EARSHOT,
+    MOTIVE, PRIDE, SHAME, SOCIETY_BOND, STYLE, TALE, TALE_AMID, TALE_BY, TALE_KIND, TALE_OF,
+    TALE_TO, TEMPERAMENT, TRUST,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -293,6 +294,33 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What is nursed by whoever is cast out (Amendment A-137): their guilt, with whom they wronged, if they
+    /// are humbled by it; their anger, with whoever cast them out, if they are bitter.
+    pub struct NursedRules in "rules.nursed" {
+        /// How much of it there is, at the least.
+        least,
+        /// How much of it is gone in a day.
+        fade_per_day,
+    }
+}
+
+kernel::world_rules! {
+    /// What it is to see what one holds to broken, or kept (Amendment A-134). Without these, a custom is
+    /// only a habit.
+    pub struct ShockRules in "rules.shock" {
+        /// How much of how strongly one holds that it is not done goes into one's anger with whoever does
+        /// it, in percent; and, if it was oneself, into one's shame.
+        shock_percent,
+        /// How angry one gets with anybody for that, at the most: indignant, and no more, however often it
+        /// is. Whoever it was done to minds it as it is.
+        indignant,
+        /// How much of how strongly one holds that it is a credit goes into one's thanks for it; and, if it
+        /// was oneself, into one's pride.
+        honour_percent,
+    }
+}
+
 /// What else moves feelings, where a world has it.
 #[derive(Clone, Copy, Debug)]
 pub struct Moves {
@@ -306,6 +334,10 @@ pub struct Moves {
     pub betrayal: Option<BetrayalRules>,
     /// What it is to lose whom one loves (Amendment A-111).
     pub heartbreak: Option<HeartbreakRules>,
+    /// What it is to see what one holds to broken, or kept (Amendment A-134).
+    pub shock: Option<ShockRules>,
+    /// What the cast out nurse (Amendment A-137).
+    pub nursed: Option<NursedRules>,
     /// What it is to be slighted when one is proud (Amendment A-104).
     pub slights: Option<SlightRules>,
 }
@@ -324,6 +356,9 @@ const LAWFULNESS: i64 = 9;
 const IDEALISM: i64 = 13;
 const APOLOGISED: i64 = 10;
 const STRUCK: i64 = 3;
+/// `mind.exiled`: how one takes having been cast out — Minds'.
+const HUMBLED: i64 = 1;
+const BITTER: i64 = 2;
 const KILLED: i64 = 7;
 const HONOR: i64 = 12;
 const COMPASSION: i64 = 15;
@@ -380,6 +415,7 @@ const BLAMED: i64 = 41;
 const KIN: i64 = 2;
 
 const READS: &[FactType] = &[
+    EXILED,
     TEMPERAMENT,
     AFFECTION,
     ANGER,
@@ -394,7 +430,9 @@ const READS: &[FactType] = &[
     SHAME,
     TRUST,
     IN_EARSHOT,
+    CULTURE_KEEPS,
     TALE,
+    TALE_AMID,
     TALE_BY,
     TALE_KIND,
     TALE_OF,
@@ -415,6 +453,8 @@ pub struct Feelings {
     shame: Option<ShameRules>,
     betrayal: Option<BetrayalRules>,
     heartbreak: Option<HeartbreakRules>,
+    shock: Option<ShockRules>,
+    nursed: Option<NursedRules>,
 }
 
 impl Feelings {
@@ -437,6 +477,8 @@ impl Feelings {
             shame: moves.shame,
             betrayal: moves.betrayal,
             heartbreak: moves.heartbreak,
+            shock: moves.shock,
+            nursed: moves.nursed,
         }
     }
 
@@ -528,6 +570,26 @@ impl Feelings {
         }
     }
 
+    /// What `mind` holds of a deed of `kind` done amid what `tale` says it was (Amendment A-134): below
+    /// nothing, that it is not done; above, that it does one credit.
+    fn holds(view: &dyn CommittedView, mind: EntityId, tale: EntityId, kind: i64) -> i64 {
+        let kept = view.read_all(FactKey::new(mind, CULTURE_KEEPS));
+        if kept.is_empty() {
+            return 0;
+        }
+        // To have killed someone is to have struck them, and worse.
+        let struck = if kind == KILLED { STRUCK } else { kind };
+        let amid = view.read(FactKey::new(tale, TALE_AMID));
+        let amid = amid.and_then(|f| f.value.as_int()).unwrap_or(0);
+        let sum: i64 = kept
+            .into_iter()
+            .filter_map(|f| f.value.as_vec3())
+            .filter(|[deed, when, _]| *deed == struck && (*when == 0 || amid & when != 0))
+            .map(|[_, _, much]| much)
+            .sum();
+        sum.clamp(-FULL, FULL)
+    }
+
     /// What `mind` comes to feel, on believing `tale` more surely by `more`: each feeling, about
     /// whom, and by how much.
     fn stirs(
@@ -587,6 +649,34 @@ impl Feelings {
                 out.push((key, -eased));
             }
             return out;
+        }
+        // What is not done shocks whoever holds to it, whomever it was done to; and nobody sees what is
+        // done as it should be without thinking the better of whoever did it (Amendment A-134).
+        if let Some(r) = self.shock {
+            let held = Self::holds(view, mind, tale, kind);
+            let (key, how) = match (held < 0, by == mind) {
+                (true, true) => (FactKey::new(mind, SHAME), -held * r.shock_percent),
+                (true, false) => (FactKey::pair(mind, ANGER, by), -held * r.shock_percent),
+                (false, true) => (FactKey::new(mind, PRIDE), held * r.honour_percent),
+                (false, false) => (FactKey::pair(mind, GRATITUDE, by), held * r.honour_percent),
+            };
+            if how > 0 {
+                let how = sure(how / 100);
+                // Whoever it was done to minds it already; and if anyone else were more than indignant, a blow
+                // would set a whole town at each other's throats.
+                let how = match key.fact_type == ANGER {
+                    true if to == mind => 0,
+                    true => {
+                        // As with any blame: less, if they had it coming, or began it.
+                        let deserved = self.held(view, FactKey::pair(mind, ANGER, to));
+                        let how = (how - deserved).max(0);
+                        let how = how * self.blames(view, mind, by, to) / 100;
+                        how.min((r.indignant - self.held(view, key)).max(0))
+                    }
+                    false => how,
+                };
+                out.push((key, how));
+            }
         }
         // It is one thing to have done it, and another that it is known (Amendment A-107): the more who
         // are by, and the more one's honour and one's name are to one. Whoever did nothing has nothing
@@ -885,6 +975,31 @@ impl System for Feelings {
                         rises.entry(key).or_insert((0, from)).0 += by;
                     }
                 }
+            }
+        }
+        // Some things people do not let go of (Amendment A-137).
+        let nurse = match (self.nursed, basis) {
+            (Some(r), b) if b > 0 => {
+                let lately = view.changed_since(EXILED, b - 1);
+                Some((r, lately.unwrap_or_else(|| view.entities_with(EXILED))))
+            }
+            _ => None,
+        };
+        if let Some((r, minds)) = nurse {
+            for mind in minds {
+                let of = FactKey::new(mind, EXILED);
+                let taken = view.read(of).filter(|f| f.provenance.tick == basis);
+                let (feeling, about) = match taken.and_then(|f| f.value.as_vec3()) {
+                    Some([HUMBLED, _, wronged]) => (GUILT, wronged),
+                    Some([BITTER, judge, _]) => (ANGER, judge),
+                    _ => continue,
+                };
+                let key = FactKey::pair(mind, feeling, EntityId::from_raw(about.max(0) as u64));
+                let more = rises.remove(&key).map_or(0, |(by, _)| by);
+                let now = (self.held(view, key) + more).clamp(r.least, FULL);
+                let level = Level::new(now, -(r.fade_per_day / 24).max(1), basis);
+                let (set, why) = (Change::Set(level.to_value()), Cause::new("nursed"));
+                out.push(Proposal::new(self.id(), key, basis, set, why).because(of));
             }
         }
         for (key, (by, from)) in &rises {

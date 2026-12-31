@@ -308,6 +308,13 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **In confidence** *(Amendment A-108)*. Whoever is told something in confidence knows that they were, and whoever told it knows whom they told. Hearing it again from someone who was not there, they know who must have talked.
 - **Being called together** *(Amendment A-133)*. That their town is gathered, what for and where, all its people know at once.
   Whoever does not know the way there is told it, as far as those of the town know it between them.
+- **What it was done amid** *(Amendment A-134)*. A tale carries what a deed was done amid: a gathering, mourning, to a guest,
+  among kin. That stays as it was, whoever is said to have done it.
+- **A name** *(Amendment A-136)*. Everyone of a town knows what is said of its people there, themselves too. With nothing better
+  to go by, one comes round to thinking of someone as everybody does, and believes them the more or the less for it.
+- **What one owns up to** *(Amendment A-138)*. Whoever tells of themself that they were cast out of a town is thought the better
+  of by whoever they tell. From anyone else, it is an ill name.
+- **Being let back** *(Amendment A-139)*. Whoever was cast out is told when they may go home.
 - **Taking sides** *(Amendments A-130, A-131)*. That someone has risen against the head of a town, all of its people know at once; who stood with whom is known to those it concerns, and told from there. A head may hear someone out, or tell them that it was all somebody else's doing: whoever believes it is less angry with the one, and more with the other.
 - **Finding out** *(Amendment A-111)*. Whoever learns that the one they are bound to has courted another knows what that is to them, whether they saw it or were told. Nobody need tell them more than what was seen.
 - **What is asked is heard, not obeyed** *(Amendment A-63)*. To ask is an intent anyone may use, a player too. Whoever is asked answers, and does it or not, as they decide.

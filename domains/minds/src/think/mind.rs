@@ -69,6 +69,11 @@ impl Mind<'_> {
         self.belief_entity(BELIEF_PLACE_OF, self.me)
     }
 
+    /// What it holds of doing `deed` to `who`, where it believes them to be (Amendment A-134).
+    pub(crate) fn holds(&self, deed: i64, who: EntityId) -> i64 {
+        crate::customs::holds(self.view, self.me, deed, who, self.place_of(who))
+    }
+
     /// The openings the mind believes in, by the place each is in: `place → [(opening, leads)]`.
     pub(crate) fn ways(&self) -> BTreeMap<EntityId, Vec<(EntityId, EntityId)>> {
         let mut ways: BTreeMap<EntityId, Vec<(EntityId, EntityId)>> = BTreeMap::new();

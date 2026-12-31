@@ -98,6 +98,7 @@ dependencies = [
 name = "packages"
 version = "0.0.0"
 dependencies = [
+ "culture",
  "economy",
  "information",
  "kernel",
@@ -126,6 +127,7 @@ dependencies = [
 name = "reference"
 version = "0.0.0"
 dependencies = [
+ "culture",
  "economy",
  "information",
  "kernel",

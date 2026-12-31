@@ -28,6 +28,12 @@ impl Speaker<'_> {
         let both = self.dial(MOTIVE, MOTIVE_HONOR) + self.dial(STYLE, STYLE_CANDOUR);
         (both - ORDINARY).clamp(0, 2 * ORDINARY)
     }
+    /// Whether it tells people that it was cast out of a town (Amendment A-138).
+    pub(super) fn owns_up(&self) -> bool {
+        let taken = self.own(EXILED).and_then(|f| f.value.as_vec3());
+        let humbled = matches!(taken, Some([crate::road::HUMBLED, _, _]));
+        humbled || self.honesty() >= ORDINARY
+    }
     fn pride(&self) -> i64 {
         self.level(self.own(FELT_PRIDE))
     }

@@ -11,9 +11,10 @@
 use crate::schema::{dial, LIVING_BIRTH, LIVING_PARENT, MEMORY, ORDINARY};
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_COURSE, LIVING_HEALTH, LIVING_SICKNESS,
-    LIVING_TENDED, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_ACT_SIDE,
-    SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND,
-    TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
+    LIVING_TENDED, OWNER, PHYS_CONTAINED_IN, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE,
+    SOC_ACT_SIDE, SOC_BOND, SOC_GATHERING, SOC_GATHERS_AT, SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER,
+    SOC_MOURNS, SOC_SENTENCE, TALE, TALE_AMID, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP,
+    TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -160,11 +161,12 @@ pub struct Account {
     pub of: Option<EntityId>,
 }
 
-/// The tale already told of `what`, within `ms` of now, if there is one.
+/// The tale already told of `what`, done `amid` the same (Amendment A-134), within `ms` of now, if there is one.
 pub fn known(
     view: &dyn CommittedView,
     clock: SimClock,
     what: &Account,
+    amid: i64,
     ms: u64,
 ) -> Option<EntityId> {
     let now = clock.ms_at(view.tick());
@@ -172,14 +174,15 @@ pub fn known(
         .into_iter()
         .filter(|t| int(view, FactKey::new(*t, TALE_KIND)) == Some(what.kind))
         .filter(|t| entity(view, FactKey::new(*t, TALE_BY)) == what.by)
+        .filter(|t| int(view, FactKey::new(*t, TALE_AMID)).unwrap_or(0) == amid)
         .rfind(|t| {
             let when = int(view, FactKey::new(*t, TALE_WHEN)).unwrap_or(0).max(0) as u64;
             now.saturating_sub(when) < ms
         })
 }
 
-/// The facts of a new tale of `what`, done at `ms`.
-pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
+/// The facts of a new tale of `what`, done `amid` what it was, at `ms`.
+pub fn facts_of(what: &Account, amid: i64, ms: u64) -> Vec<(FactType, Value)> {
     let mut facts = vec![
         (TALE_KIND, Value::Int(what.kind)),
         (TALE_TO, Value::Entity(what.to)),
@@ -187,10 +190,16 @@ pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
     ];
     facts.extend(what.by.map(|by| (TALE_BY, Value::Entity(by))));
     facts.extend(what.of.map(|of| (TALE_OF, Value::Entity(of))));
+    facts.extend((amid != 0).then_some((TALE_AMID, Value::Int(amid))));
     facts
 }
 
 const WITNESS_READS: &[FactType] = &[
+    SOC_BOND,
+    SOC_GATHERING,
+    SOC_GATHERS_AT,
+    SOC_MOURNS,
+    PHYS_CONTAINED_IN,
     SOC_MEMBER,
     SOC_SENTENCE,
     SOC_ACT_SIDE,
@@ -216,10 +225,12 @@ const WITNESS_READS: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    TALE_AMID,
     TALE_WHEN,
 ];
-pub(crate) const TALE_WRITES: &[FactType] =
-    &[TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN];
+pub(crate) const TALE_WRITES: &[FactType] = &[
+    TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_AMID, TALE_WHEN,
+];
 
 /// Everyone who sees a deed, and whoever did it, has a tale of it (Amendment A-59).
 pub struct Witness {
@@ -597,7 +608,8 @@ pub(crate) fn remember(
     let now = clock.ms_at(view.tick());
     let mut out = Vec::new();
     for (account, (minds, follows, within)) in accounts {
-        let known = known(view, clock, &account, within);
+        let amid = crate::amid::amid(view, &account);
+        let known = known(view, clock, &account, amid, within);
         let minds: Vec<EntityId> = minds
             .into_iter()
             .filter(|m| known.map_or(true, |t| !sure_of(view, *m, t)))
@@ -610,7 +622,7 @@ pub(crate) fn remember(
         };
         let tale = known.unwrap_or_else(|| {
             let tale = ctx.new_entity();
-            for (fact, value) in facts_of(&account, now) {
+            for (fact, value) in facts_of(&account, amid, now) {
                 push(
                     FactKey::new(tale, fact),
                     Change::Set(value),
@@ -652,6 +664,7 @@ const FADE_READS: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    TALE_AMID,
     TALE_WHEN,
     TALE_FROM,
     TALE_MADE_UP,
@@ -664,6 +677,7 @@ const FADE_WRITES: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    TALE_AMID,
     TALE_WHEN,
     TALE_FROM,
     TALE_MADE_UP,
@@ -760,6 +774,7 @@ impl System for Oblivion {
                 TALE_BY,
                 TALE_TO,
                 TALE_OF,
+                TALE_AMID,
                 TALE_WHEN,
                 TALE_FROM,
                 TALE_MADE_UP,

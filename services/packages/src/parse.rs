@@ -107,6 +107,13 @@ const RULE_TABLES: &[&str] = &[
     minds::CharacterRules::SECTION,
     minds::NatureRules::SECTION,
     living::feelings::HeartbreakRules::SECTION,
+    living::feelings::ShockRules::SECTION,
+    culture::passing::PassingRules::SECTION,
+    culture::names::NameRules::SECTION,
+    living::feelings::NursedRules::SECTION,
+    minds::ReturnRules::SECTION,
+    information::opinions::RenownRules::SECTION,
+    minds::WatchedRules::SECTION,
     minds::CourtingRules::SECTION,
     minds::SecretRules::SECTION,
     minds::DisgraceRules::SECTION,
@@ -377,6 +384,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut governments: Vec<(String, [i64; 3])> = Vec::new();
     let mut governed: Vec<(u64, String, usize)> = Vec::new();
     let mut gatherings: Vec<(u64, u64, i64)> = Vec::new();
+    let mut customs: Vec<(u64, [i64; 3])> = Vec::new();
     let mut regrow_step: Option<u64> = None;
     let mut dependence_fade: Option<i64> = None;
     let mut hunger_per_hour: Option<i64> = None;
@@ -1222,6 +1230,46 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 let town = parse_num(key, line_no)?;
                 gatherings.push((town, parse_num(at.trim(), line_no)?, days));
             }
+            // What a town's people hold to (Amendment A-134): `town = never|well deed occasion strength`.
+            "customs" => {
+                let words: Vec<&str> = value.split_whitespace().collect();
+                let [how, deed, when, much] = words[..] else {
+                    let why = format!(
+                        "expected never or well, a deed, when, and how much, got {value:?}"
+                    );
+                    return Err(ParseError::at(line_no, why));
+                };
+                let sign = match how {
+                    "never" => -1,
+                    "well" => 1,
+                    _ => {
+                        let why = format!("a deed is done never, or well, not {how:?}");
+                        return Err(ParseError::at(line_no, why));
+                    }
+                };
+                let named = |all: &[(&str, i64)], name: &str| {
+                    let found = all.iter().find(|(n, _)| *n == name).map(|(_, id)| *id);
+                    found.ok_or_else(|| {
+                        ParseError::at(line_no, format!("there is no custom about {name:?}"))
+                    })
+                };
+                let deed = named(culture::DEEDS, deed)?;
+                let when = named(culture::OCCASIONS, when)?;
+                let much: i64 = parse_num(much, line_no)?;
+                if !(1..=10_000).contains(&much) {
+                    let why = "a custom is held by more than nothing, and at most wholly (10000)";
+                    return Err(ParseError::at(line_no, why));
+                }
+                let town: u64 = parse_num(key, line_no)?;
+                let twice = |(t, [d, w, _]): &(u64, [i64; 3])| (*t, *d, *w) == (town, deed, when);
+                if customs.iter().any(twice) {
+                    return Err(ParseError::at(
+                        line_no,
+                        "the town holds something of that already",
+                    ));
+                }
+                customs.push((town, [deed, when, sign * much]));
+            }
             "government" => {
                 governed.push((parse_num(key, line_no)?, value.to_string(), line_no));
             }
@@ -1857,6 +1905,27 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let courting_rules = table(minds::CourtingRules::SECTION)
         .map(minds::CourtingRules::from_table)
         .transpose()?;
+    let nursed_rules = table(living::feelings::NursedRules::SECTION)
+        .map(living::feelings::NursedRules::from_table)
+        .transpose()?;
+    let return_rules = table(minds::ReturnRules::SECTION)
+        .map(minds::ReturnRules::from_table)
+        .transpose()?;
+    let name_rules = table(culture::names::NameRules::SECTION)
+        .map(culture::names::NameRules::from_table)
+        .transpose()?;
+    let renown_rules = table(information::opinions::RenownRules::SECTION)
+        .map(information::opinions::RenownRules::from_table)
+        .transpose()?;
+    let watched_rules = table(minds::WatchedRules::SECTION)
+        .map(minds::WatchedRules::from_table)
+        .transpose()?;
+    let passing_rules = table(culture::passing::PassingRules::SECTION)
+        .map(culture::passing::PassingRules::from_table)
+        .transpose()?;
+    let shock_rules = table(living::feelings::ShockRules::SECTION)
+        .map(living::feelings::ShockRules::from_table)
+        .transpose()?;
     let heartbreak_rules = table(living::feelings::HeartbreakRules::SECTION)
         .map(living::feelings::HeartbreakRules::from_table)
         .transpose()?;
@@ -2000,6 +2069,13 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         traits,
         characters,
         heartbreak_rules,
+        shock_rules,
+        passing_rules,
+        name_rules,
+        nursed_rules,
+        return_rules,
+        renown_rules,
+        watched_rules,
         courting_rules,
         secret_rules,
         disgrace_rules,
@@ -2113,6 +2189,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         governments,
         government,
         gatherings,
+        customs,
         hunger,
         dependence,
         fatigue,

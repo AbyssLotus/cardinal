@@ -11,10 +11,12 @@
 
 pub mod ambition;
 pub mod character;
+mod customs;
 pub mod gait;
 pub mod judge;
 pub mod nature;
 pub mod politics;
+pub mod road;
 pub mod schema;
 pub mod seam;
 pub mod speech;
@@ -180,6 +182,26 @@ kernel::world_rules! {
         near_points,
         /// What it must be worth to bother.
         care_above,
+    }
+}
+
+kernel::world_rules! {
+    /// Who goes back to a town that cast them out, once it would have them (Amendment A-139). Without these,
+    /// whoever belongs nowhere else is of it again, wherever they are.
+    pub struct ReturnRules in "rules.returning" {
+        /// What it is worth.
+        return_points,
+        /// How vengeful the bitter must be, to go back for that.
+        vengeful_above,
+    }
+}
+
+kernel::world_rules! {
+    /// What it is to know that one is known for no good (Amendment A-136).
+    pub struct WatchedRules in "rules.watched" {
+        /// How much more it costs a scruple to take what is another's, for one with the worst of names, in
+        /// percent: people keep an eye on them.
+        theft_percent,
     }
 }
 
@@ -610,6 +632,11 @@ mod tests {
                     plot_days: 30,
                 }),
                 exile: Some(ExileRules { leave_points: 900 }),
+                returning: Some(ReturnRules {
+                    return_points: 700,
+                    vengeful_above: 60,
+                }),
+                watched: Some(WatchedRules { theft_percent: 200 }),
                 guests: Some(GuestRules {
                     go_points: 350,
                     near_points: 500,

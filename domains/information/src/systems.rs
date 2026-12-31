@@ -44,6 +44,9 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::SOC_RISING,
     crate::schema::SOC_GATHERING,
     crate::schema::SOC_GATHERS_AT,
+    crate::schema::SOC_MOURNS,
+    crate::schema::CULTURE_KEEPS,
+    crate::schema::CULTURE_NAME,
     crate::schema::SOC_SIDES,
     crate::schema::SOC_SEAT,
     crate::schema::FELT_HEADS,
@@ -54,6 +57,9 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::TOWN_RISING,
     crate::schema::TOWN_GATHERING,
     crate::schema::TOWN_GATHERS_AT,
+    crate::schema::TOWN_MOURNS,
+    crate::schema::KEEPS,
+    crate::schema::NAME,
     crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_COIN,
@@ -193,6 +199,9 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::TOWN_RISING,
     crate::schema::TOWN_GATHERING,
     crate::schema::TOWN_GATHERS_AT,
+    crate::schema::TOWN_MOURNS,
+    crate::schema::KEEPS,
+    crate::schema::NAME,
     crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_ANGER,
@@ -670,6 +679,7 @@ impl Perception {
         let government = of_town(crate::schema::SOC_GOVERNMENT).map(|f| f.value);
         // Whether it is gathered, and where (Amendment A-133).
         let gathering = of_town(crate::schema::SOC_GATHERING).map(|f| f.value);
+        let mourns = of_town(crate::schema::SOC_MOURNS).map(|f| f.value);
         let gathers_at = of_town(crate::schema::SOC_GATHERS_AT).and_then(|f| f.value.as_vec3());
         let gathers_at = gathers_at.map(|[at, _, _]| Value::Entity(EntityId::from_raw(at as u64)));
         let people = of_town(crate::schema::SOC_PEOPLE).map(|f| f.value);
@@ -694,11 +704,42 @@ impl Perception {
             (crate::schema::TOWN_RISING, rising),
             (crate::schema::TOWN_GATHERING, gathering),
             (crate::schema::TOWN_GATHERS_AT, gathers_at),
+            (crate::schema::TOWN_MOURNS, mourns),
             (crate::schema::FELT_SEAT, seat),
             (crate::schema::FELT_COIN, coin),
             (crate::schema::FELT_PURSE, purse(mind).map(Value::Int)),
         ] {
             self.mirror(view, ctx, out, FactKey::new(mind, fact), now, "felt");
+        }
+        // Whom its town has a name for, and what name (Amendment A-136): to the nearest hundredth.
+        let mut named: BTreeMap<EntityId, i64> = match town {
+            Some(Value::Entity(town)) => view
+                .read_about(town, crate::schema::CULTURE_NAME)
+                .into_iter()
+                .filter_map(|(who, f)| Some((who, f.value.as_vec3()?[0] / 100 * 100)))
+                .collect(),
+            _ => BTreeMap::new(),
+        };
+        for (who, _) in view.read_about(mind, crate::schema::NAME) {
+            named.entry(who).or_insert(0);
+        }
+        for (who, name) in named {
+            let key = FactKey::pair(mind, crate::schema::NAME, who);
+            let name = Some(Value::Int(name)).filter(|_| name != 0);
+            self.mirror(view, ctx, out, key, name, "common_knowledge");
+        }
+        // What one holds to, one knows (Amendment A-134).
+        let set = |fact| -> BTreeSet<Value> {
+            let all = view.read_all(FactKey::new(mind, fact)).into_iter();
+            all.map(|f| f.value).collect()
+        };
+        let (held, knew) = (set(crate::schema::CULTURE_KEEPS), set(crate::schema::KEEPS));
+        let key = FactKey::new(mind, crate::schema::KEEPS);
+        for v in knew.difference(&held) {
+            out.push(self.propose(ctx, key, Change::Remove(*v), "felt"));
+        }
+        for v in held.difference(&knew) {
+            out.push(self.propose(ctx, key, Change::Add(*v), "felt"));
         }
         // What it feels about people (Amendment A-60): each a level, copied when it changes.
         let bonds = [(crate::schema::SOC_BOND, crate::schema::BONDED)];

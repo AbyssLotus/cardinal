@@ -28,7 +28,7 @@
 id = world.ashford
 version = 0.1.0
 engine = >=0.0, <1.0
-domains = physical, living, information, minds, society, resources, economy
+domains = physical, living, information, minds, society, resources, economy, culture
 
 [clock]
 # A text world: one tick is one simulated second.
@@ -646,15 +646,52 @@ leave_points = 900                  # more than work or company; less than hunge
 [rules.strangers]
 stay_days = 7
 anger_below = 1500
+name_above = -3000                  # whoever is known for worse has to live it down first (A-138)
+
+# What the cast out nurse (Amendment A-137), and who goes back once they may (A-139).
+[rules.nursed]
+least = 6000
+fade_per_day = 48                   # most of it is still there after a season
+[rules.returning]
+return_points = 900
+vengeful_above = 60
 
 # When towns come together, and who goes (Amendment A-133): in the evening, once the day's work is done.
 [rules.gatherings]
 from_seconds = 64800
 to_seconds = 75600
+mourn_days = 3
 [rules.guests]
 go_points = 350                     # a day's work, and a little more, to whoever likes people as most do
 near_points = 500                   # a friend's wedding, or their wake, is worth a good deal more
 care_above = 200
+
+# What it is to see a custom broken, or kept (Amendment A-134).
+[rules.shock]
+shock_percent = 40
+indignant = 1400                    # short of what it takes to insult anyone (A-134)
+honour_percent = 20
+
+# What a town knows people for (Amendment A-136): what it takes, what it is worth to those who know it, and
+# what it is to be known for no good.
+[rules.names]
+known_percent = 30
+fade_per_day = 30                   # a theft is held against a name for the better part of a season
+least = 300
+[rules.renown]
+respect_percent = 50
+trust_percent = 30
+[rules.watched]
+theft_percent = 200
+
+# How customs pass from one to another, begin, and die out (Amendment A-135).
+[rules.passing]
+learn_percent = 10                  # a killing goes a tenth of the way to being unthinkable
+settle_per_thousand = 10            # one is half of a town in ten weeks
+upbringing_per_thousand = 40        # and a child, of its parents in two and a half
+fade_per_day = 10                   # what nobody ever sees kept, or broken, is gone in a year or two
+counts_above = 1000
+common_percent = 60
 
 # What a post nobody holds is worth (Amendment A-65).
 [rules.posts]
@@ -2071,6 +2108,18 @@ turns = turns, 30 days
 [gatherings]
 10 = 604, 7 days        # Ashford: the mill, where the bread is
 20 = 4001, 5 days       # Fenwick: the reed hall
+
+# What each town's people hold to (Amendment A-134): `town = never|well deed occasion how strongly`. The
+# occasions are always, gathered, guest, mourning and kin.
+[customs]
+10 = never struck gathered 8000
+10 = never insulted gathered 5000
+10 = well gave guest 5000
+10 = never feasted mourning 6000
+20 = never struck gathered 6000
+20 = never took kin 6000
+20 = never courted mourning 6000
+20 = never feasted mourning 9000
 
 # What each purse holds at the start. Coin is never made or lost: it only changes hands.
 [purses]

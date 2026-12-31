@@ -111,6 +111,8 @@ fn a_hard_head_takes_more_than_a_kind_one() {
 fn whoever_kills_is_cast_out_and_after_a_season_let_back() {
     let mut city = before_osric(&[], |p| {
         p.judgement_rules.as_mut().unwrap().banish_days = 2;
+        // Where nobody has to come back for it (Amendment A-139).
+        p.return_rules = None;
     });
     for _ in 0..50 {
         city.strike(BOB, FINN).run(1);

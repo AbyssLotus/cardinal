@@ -35,6 +35,7 @@ fn town(minds: &[u64], days: i64, change: impl FnOnce(&mut WorldPackage)) -> Cit
     pkg.post_rules = None;
     pkg.routines.clear();
     pkg.towns.retain(|(t, _)| *t == ASHFORD);
+    pkg.customs.clear();
     let lamp = pkg.positions.iter().find(|p| p.entity_id == LAMP).unwrap();
     let (x, y) = (lamp.x, lamp.y);
     let four = vec![STEWARD, ALICE, BOB, FINN];

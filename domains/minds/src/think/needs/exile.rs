@@ -9,7 +9,7 @@ const DEEP: usize = 6;
 
 impl Mind<'_> {
     /// Whether the mind believes `place` is `whole`, or somewhere in it.
-    fn within(&self, place: EntityId, whole: EntityId) -> bool {
+    pub(crate) fn within(&self, place: EntityId, whole: EntityId) -> bool {
         let up = |at: &EntityId| self.belief_entity(BELIEF_PLACE_OF, *at);
         std::iter::successors(Some(place), up)
             .take(DEEP)

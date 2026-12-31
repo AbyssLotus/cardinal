@@ -8,8 +8,8 @@
 
 use crate::schema::*;
 use crate::tales::{
-    entity, int, BETRAYED, BROKE, BURNED, CLEARED, COMFORTED, EXTORTED, FORSOOK, GAVE, KEPT,
-    KILLED, LIED, MENDED, STRUCK, TENDED, TOOK, UNFAITHFUL,
+    entity, int, BANISHED, BETRAYED, BROKE, BURNED, CLEARED, COMFORTED, EXTORTED, FORSOOK, GAVE,
+    KEPT, KILLED, LIED, MENDED, STRUCK, TENDED, TOOK, UNFAITHFUL,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -18,7 +18,7 @@ use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::time::{SimClock, Step};
 use kernel::value::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 kernel::world_rules! {
     /// What a deed makes one think of whoever did it (Amendments A-105, A-106), to one who minds such
@@ -45,6 +45,16 @@ kernel::world_rules! {
     }
 }
 
+kernel::world_rules! {
+    /// What someone's name is worth to those who know it (Amendment A-136). Without these, nothing.
+    pub struct RenownRules in "rules.renown" {
+        /// How much of it goes into what one comes to make of them, with nothing better to go by, in percent.
+        respect_percent,
+        /// And into how far one believes them.
+        trust_percent,
+    }
+}
+
 const FULL: i64 = 10_000;
 const ORDINARY: i64 = 50;
 // The motives by which one minds what others do — Minds'.
@@ -57,6 +67,7 @@ const READS: &[FactType] = &[
     LIVING_HEALTH,
     MIND_MOTIVE,
     MIND_TEMPERAMENT,
+    NAME,
     RESPECT,
     TALE,
     TALE_BY,
@@ -71,16 +82,18 @@ pub struct Opinions {
     clock: SimClock,
     daily: Step,
     rules: OpinionRules,
+    renown: Option<RenownRules>,
 }
 
 impl Opinions {
     /// By `rules`, on `clock`.
-    pub fn new(clock: SimClock, rules: OpinionRules) -> Self {
+    pub fn new(clock: SimClock, rules: OpinionRules, renown: Option<RenownRules>) -> Self {
         let daily = clock.step(86_400_000);
         Self {
             clock,
             daily,
             rules,
+            renown,
         }
     }
 
@@ -169,6 +182,18 @@ impl System for Opinions {
                 ) else {
                     continue;
                 };
+                // Whoever says of themself that they were cast out is the better thought of for it (Amendment
+                // A-138).
+                if let (BANISHED, Some([_, from, _])) = (kind, f.value.as_vec3()) {
+                    if from == to.raw() as i64 && to != mind {
+                        let from = FactKey::pair(mind, TALE, tale);
+                        for fact in WRITES {
+                            let key = FactKey::pair(mind, *fact, to);
+                            moved.entry(key).or_insert((0, from)).0 += self.rules.kept;
+                        }
+                    }
+                    continue;
+                }
                 let made = self.makes_of(view, mind, kind, by, to);
                 for (fact, more) in WRITES.iter().zip(made) {
                     let more = more * (sure - was) / FULL;
@@ -203,16 +228,37 @@ impl System for Opinions {
             }
         }
         if ctx.tick() % self.daily.period_ticks.max(1) == 0 {
-            for fact in WRITES {
-                for mind in view.entities_with(*fact) {
-                    for (whom, f) in view.read_about(mind, *fact) {
-                        let key = FactKey::pair(mind, *fact, whom);
-                        let was = f.value.as_int().unwrap_or(0);
-                        if !moved.contains_key(&key) {
-                            let less = was.abs().min(self.rules.fade_per_day.max(1));
-                            set(key, was - less * was.signum(), "time", None);
-                        }
-                    }
+            // With nothing new to go by, one comes round to what everybody thinks of them (Amendment A-136), or
+            // to thinking nothing much.
+            let heed = self.renown.map_or(0, |r| r.respect_percent);
+            let mut keys: BTreeSet<FactKey> = BTreeSet::new();
+            for (fact, of) in [(RESPECT, RESPECT), (TRUST, TRUST), (NAME, RESPECT)] {
+                if fact == NAME && heed == 0 {
+                    continue;
+                }
+                for mind in view.entities_with(fact) {
+                    let whom = view.read_about(mind, fact).into_iter().map(|(who, _)| who);
+                    // One's own name is no opinion of oneself.
+                    let whom = whom.filter(|who| *who != mind);
+                    keys.extend(whom.map(|who| FactKey::pair(mind, of, who)));
+                }
+            }
+            for key in keys.into_iter().filter(|key| !moved.contains_key(key)) {
+                let was = int(view, key).unwrap_or(0);
+                let name = key.about.filter(|_| key.fact_type == RESPECT);
+                let name = name.and_then(|who| int(view, FactKey::pair(key.entity, NAME, who)));
+                let to = name.unwrap_or(0) * heed / 100;
+                let step = self.rules.fade_per_day.max(1);
+                let now = was + (to - was).clamp(-step, step);
+                if now != was {
+                    let why = if to == 0 { "time" } else { "by_their_name" };
+                    set(
+                        key,
+                        now,
+                        why,
+                        name.and(key.about)
+                            .map(|who| FactKey::pair(key.entity, NAME, who)),
+                    );
                 }
             }
         }

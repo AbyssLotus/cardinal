@@ -246,6 +246,14 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
             "the town that comes together",
         );
     }
+    for &(town, _) in &package.customs {
+        let known = package.towns.iter().any(|(t, _)| *t == town);
+        must_exist(
+            town,
+            if known { town } else { 0 },
+            "the town with the custom",
+        );
+    }
     for &(town, _) in &package.government {
         let known = package.towns.iter().any(|(t, _)| *t == town);
         let missing = match known {

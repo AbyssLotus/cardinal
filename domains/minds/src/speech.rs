@@ -46,6 +46,12 @@ const READS: &[FactType] = &[
     SEEMS_YOUNG,
     FELT_YOUTH,
     BONDED,
+    KEEPS,
+    EXILED,
+    SEEMS_GUEST,
+    TOWN_GATHERING,
+    TOWN_GATHERS_AT,
+    TOWN_MOURNS,
     AMBITION,
     YEARNING,
     IN_EARSHOT,
@@ -446,6 +452,12 @@ impl Speech {
         {
             return None;
         }
+        // That one was cast out one tells, if one is honest or has thought better of it; or else it is what
+        // one came here to get away from (Amendment A-138).
+        let cast_out = kind.map(|f| f.value) == Some(Value::Int(TALE_BANISHED)) && whom == s.me;
+        if cast_out && !s.owns_up() {
+            return None;
+        }
         // Some things one keeps to oneself (Amendment A-108).
         if self.keeps_quiet(s, tale, by, whom) || self.hides_love(s, tale) {
             return None;
@@ -473,7 +485,7 @@ impl Speech {
         let words = s.kind_of(tale)?;
         let words = (TALE_REPROACHED..=TALE_BANISHED).contains(&words)
             || [TALE_COMFORTED, TALE_COURTED, TALE_SPURNED].contains(&words);
-        if words {
+        if words && !cast_out {
             worth /= 3;
         }
         // Some cannot keep anything to themselves; and to some, a wrong is a thing to be told of
@@ -756,6 +768,22 @@ impl Speech {
         })
     }
 
+    /// `said`, for what `s` holds of saying such things to them, here and now (Amendment A-134).
+    fn as_is_done(&self, s: &Speaker, said: Saying) -> Saying {
+        let deed = match said.kind {
+            SAY_INSULT => TALE_INSULTED,
+            SAY_THREATEN => TALE_THREATENED,
+            SAY_DEMAND => TALE_EXTORTED,
+            SAY_REPROACH => TALE_REPROACHED,
+            SAY_CONFESS | SAY_PROPOSE | SAY_ENDEAR => TALE_COURTED,
+            _ => return said,
+        };
+        let here = s.whom(s.about(BELIEF_PLACE_OF, s.me));
+        let held = crate::customs::holds(s.view, s.me, deed, said.to, here);
+        let worth = crate::customs::tempered(said.worth, held);
+        Saying { worth, ..said }
+    }
+
     /// What `s` would best say now, if anything.
     fn choose(&self, s: &Speaker, near: &[EntityId]) -> Option<Saying> {
         let mut said: Vec<Saying> = Vec::new();
@@ -849,6 +877,7 @@ impl Speech {
             said.push(say(worth, to, SAY_GREET, None));
         }
         said.into_iter()
+            .map(|said| self.as_is_done(s, said))
             .filter(|s| s.worth >= self.rules.speak_above)
             .max()
     }

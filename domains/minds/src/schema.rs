@@ -193,6 +193,7 @@ pub const STYLES: &[(&str, i64)] = &[
 
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
+    EXILED,
     TOLD,
     STANDING,
     SIDED,
@@ -298,6 +299,8 @@ pub const REASON_NURSE: i64 = 25;
 pub const REASON_REAR: i64 = 26;
 /// [`REASON`]: one's town is gathered (Amendment A-133).
 pub const REASON_GATHER: i64 = 27;
+/// [`REASON`]: home, to a town that cast one out and would have one back (Amendment A-139).
+pub const REASON_RETURN: i64 = 28;
 /// When one last sat with someone dead (Amendment A-102), a tick: of the pair (mind, them).
 pub const MOURNED: FactType = FactType::new("mind.mourned");
 /// Information: how proud one is.
@@ -606,6 +609,14 @@ pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
 pub const TOWN_GATHERING: FactType = FactType::new("info.self.town_gathering");
 /// Where one's town comes together (Amendment A-133).
 pub const TOWN_GATHERS_AT: FactType = FactType::new("info.self.town_gathers_at");
+/// Whom one's town mourns (Amendment A-134).
+pub const TOWN_MOURNS: FactType = FactType::new("info.self.town_mourns");
+/// What one's town knows someone for, for them or against (Amendment A-136): of oneself too.
+pub const NAME: FactType = FactType::new("info.belief.name");
+/// What one holds is done, and is not (Amendment A-134): a set of `[deed, occasion, how strongly]`.
+pub const KEEPS: FactType = FactType::new("info.self.keeps");
+/// That someone is not of the town they are in (Amendment A-134).
+pub const SEEMS_GUEST: FactType = FactType::new("info.belief.seems_guest");
 /// Information: the town on whose council one sits (Amendment A-129).
 pub const FELT_SEAT: FactType = FactType::new("info.self.seat");
 /// Society: call on one's town to be rid of its head, who is named (Amendment A-130).
@@ -738,6 +749,12 @@ pub const JUDGED: FactType = FactType::new("mind.judged");
 pub const OPEN_POST: FactType = FactType::new("info.belief.open_post");
 /// Information: that one has been cast out of a town (Amendment A-95), of the pair (mind, town).
 pub const CAST_OUT: FactType = FactType::new("info.self.cast_out");
+/// Information: that a town that cast one out would have one back (Amendment A-139), of the pair (mind,
+/// town).
+pub const LET_BACK: FactType = FactType::new("info.self.let_back");
+/// What one makes of having been cast out, till one has it behind one (Amendment A-137): `[how one takes
+/// it, by whom, whom one wronged, if one did]`; as [`crate::road`] has it.
+pub const EXILED: FactType = FactType::new("mind.exiled");
 /// Information: another town one could go to, of the pair (mind, town).
 pub const REFUGE: FactType = FactType::new("info.belief.refuge");
 /// Information: the town one belongs to (Amendment A-64).

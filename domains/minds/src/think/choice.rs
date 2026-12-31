@@ -233,5 +233,6 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_COMFORT
             | crate::schema::REASON_NURSE
             | crate::schema::REASON_GATHER
+            | crate::schema::REASON_RETURN
     )
 }

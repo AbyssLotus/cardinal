@@ -1,5 +1,6 @@
 //! Menace (Amendment A-96): paying whoever one is afraid of, and making good a threat.
 
+use crate::customs::tempered;
 use crate::schema::{
     ACT_PAY_MUCH, FELT_PURSE, MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_POWER, SAY_DEMAND,
     SAY_FAVOUR, TALE_EXTORTED, TALE_REFUSED, TALE_STRUCK, TALE_WHEN,
@@ -80,7 +81,8 @@ impl Think {
             let demanded = asked.get(&who).is_some_and(|when| *when <= no);
             let settled = struck.get(&who).is_some_and(|when| *when >= no);
             if demanded && !settled && now - no < DAY_MS && !mind.gave_up_on(who) {
-                self.offer(w, who, REASON_MENACE, r.make_good_points, None);
+                let points = tempered(r.make_good_points, mind.holds(TALE_STRUCK, who));
+                self.offer(w, who, REASON_MENACE, points, None);
             }
         }
     }

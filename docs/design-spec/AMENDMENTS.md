@@ -4187,3 +4187,110 @@ happens there: people within hearing of each other talk, tell, court and quarrel
 
 **Rationale.** People who only met by chance were a town in name. What a town knows of itself, and holds against its own, it
 learns when it is all in one place.
+
+---
+
+## A-134 — Customs (2026-12)
+
+**Edits:**
+- Vol. III Ch. 6 (*Custom*); Vol. III Ch. 9 (mourning); Vol. II Ch. 4 (what a deed was done amid); Vol. V Ch. 9 §9.3 (*What is not
+  done*)
+- `worlds/ashford.world`: `[customs]`, `[rules.shock]`, `mourn_days` in `[rules.gatherings]`
+
+**Change.** Culture has facts of its own. What each person holds of a deed on an occasion (`culture.keeps`), a world gives to begin
+with. Tales carry what a deed was done amid (`info.tale.amid`). Whoever holds that it is not done is angry with whoever does it
+(`shock_percent`), as far as being
+indignant and no further (`indignant`), and less if whoever it was done to began it, or one is angry with them oneself; and ashamed if it was themself; whoever holds that it does one credit is grateful for it, or proud
+(`honour_percent`). It weighs on striking, taking, insulting, threatening, demanding, reproaching, courting, feeding others, and
+going to a feast. A town mourns its dead for `mourn_days`.
+
+**Tests:** `tests/reference/tests/customs.rs`.
+
+**Rationale.** A town is more than its laws. What is done and not done there is what makes one town unlike the next, and gives
+people something to be shocked at that no head would judge. But whoever sees a wrong done to someone else does not take up
+the quarrel: when they did, one blow at a gathering had half a town at each other's throats within days.
+
+---
+
+## A-135 — Customs that change (2026-12)
+
+**Edits:**
+- Vol. III Ch. 6 (*Transmission*)
+- `worlds/ashford.world`: `[rules.passing]`
+
+**Change.** What one learns was done changes what one holds of it (`learn_percent`), by how bad or good it was, and how fond one is
+of whoever did it. Daily, the grown come nearer to what their town holds (`settle_per_thousand`), children to what their parents
+do (`upbringing_per_thousand`), and all of it fades (`fade_per_day`). What `common_percent` of the grown hold to is a custom of the
+town (`culture.custom`): it takes hold, and dies out.
+
+**Tests:** `tests/reference/tests/passing.rs`.
+
+**Rationale.** Customs nobody could change would be the world's and not its people's. What happened in a town should be what makes
+it what it is.
+
+---
+
+## A-136 — A name in the town (2026-12)
+
+**Edits:**
+- Vol. III Ch. 6 (*Custom*); Vol. II Ch. 4 (a name); Vol. V Ch. 9 §9.3 (*What is not done*)
+- `worlds/ashford.world`: `[rules.names]`, `[rules.renown]`, `[rules.watched]`
+
+**Change.** Once a day a town makes up its mind about people (`culture.name`), by the deeds that at least `known_percent` of its grown
+people have tales of, leaving out what anyone says of themself. More of the same counts at once. Otherwise it fades
+(`fade_per_day`), and sooner with something to be said the other way, till it is lived down. People come round to thinking of
+someone as their name says (`respect_percent`), believe them by it (`trust_percent`), and watch the ill-famed (`theft_percent`).
+
+**Tests:** `tests/reference/tests/names.rs`.
+
+**Rationale.** Everybody had an opinion, and a town had none. A name is what one meets in people one has never met.
+
+---
+
+## A-137 — What exile makes of people (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What exile makes of one*)
+- `worlds/ashford.world`: `[rules.nursed]`
+
+**Change.** Being cast out no longer embitters everyone. Each takes it by whether they know that they wronged someone, and by their
+honour and compassion (`mind.exiled`): humbled, bitter, or hardened; and is changed by it accordingly. The humbled nurse their
+guilt, and the bitter their anger with whoever cast them out (`[rules.nursed]`). Nobody mellows while they are cast out.
+
+**Tests:** `tests/reference/tests/road.rs` (how each takes it; what is nursed; nobody is themself again).
+
+**Rationale.** Exile is the making of some people and the ruin of others. Which it is should depend on who they are, and on whether
+they had it coming.
+
+---
+
+## A-138 — A new start (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9; Vol. II Ch. 4 (what one owns up to); Vol. V Ch. 9 §9.3 (*What exile makes of one*)
+- `worlds/ashford.world`: `name_above` in `[rules.strangers]`
+
+**Change.** To have been cast out of a town is an ill name in the next, if enough people there hear of it from someone else.
+A town does not take in a stranger whose name there is worse than `name_above`, till they have lived it down. The honest and the
+humbled say so themselves, and are thought the better of for it; the rest say nothing.
+
+**Tests:** `tests/reference/tests/road.rs` (owning up; beginning again; one's name following one).
+
+**Rationale.** Beginning again should be possible, and should be something that can be found out.
+
+---
+
+## A-139 — Coming back (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9; Vol. II Ch. 4 (being let back); Vol. V Ch. 9 §9.3 (*What exile makes of one*)
+- `worlds/ashford.world`: `[rules.returning]`
+
+**Change.** Whoever is let back is told so (`info.self.let_back`), and is of the town again only when they have come, and been taken
+in as any stranger is. Before, whoever had no other town was of it again at once, wherever they were. The humbled go back to say
+that they are sorry, the bitter for revenge if they are at least `vengeful_above`, and the rest if they belong nowhere else. When
+that is done, it is behind them.
+
+**Tests:** `tests/reference/tests/road.rs` (who goes back, and for what; being taken in).
+
+**Rationale.** A sentence that merely ran out left nothing of it. Who comes back, and what for, is where the story is.

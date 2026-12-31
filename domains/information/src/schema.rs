@@ -203,6 +203,24 @@ pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
 pub const TOWN_GATHERING: FactType = FactType::new("info.self.town_gathering");
 /// Where one's town comes together: a thing, or a place (Amendment A-133).
 pub const TOWN_GATHERS_AT: FactType = FactType::new("info.self.town_gathers_at");
+/// Whom one's town mourns (Amendment A-134).
+pub const TOWN_MOURNS: FactType = FactType::new("info.self.town_mourns");
+/// What one holds to (Amendment A-134), as `culture.keeps` is.
+pub const KEEPS: FactType = FactType::new("info.self.keeps");
+/// That someone near one is not of the town they are in (Amendment A-134).
+pub const SEEMS_GUEST: FactType = FactType::new("info.belief.seems_guest");
+/// What a deed was done amid (Amendment A-134), if anything there are customs about: occasions, added
+/// together.
+pub const TALE_AMID: FactType = FactType::new("info.tale.amid");
+/// What one's town knows someone for (Amendment A-136; a fact about a pair), for them or against, as
+/// `culture.name` has it: known to everyone there, of oneself too.
+pub const NAME: FactType = FactType::new("info.belief.name");
+/// What a town knows someone for — **Culture's** (Amendment A-136).
+pub const CULTURE_NAME: FactType = FactType::new("culture.name");
+/// Whom a town mourns — **Society's** (Amendment A-134).
+pub const SOC_MOURNS: FactType = FactType::new("society.mourns");
+/// What someone holds to — **Culture's** (Amendment A-134).
+pub const CULTURE_KEEPS: FactType = FactType::new("culture.keeps");
 /// That a town is gathered — **Society's** (Amendment A-133).
 pub const SOC_GATHERING: FactType = FactType::new("society.gathering");
 /// Where a town comes together — **Society's**.
@@ -371,6 +389,8 @@ pub const ECON_RECIPE_MAKES: FactType = FactType::new("economy.recipe.makes");
 pub const ECON_RECIPE_AT: FactType = FactType::new("economy.recipe.at");
 /// That one has been cast out of a town (Amendment A-95): a fact about the pair (mind, town).
 pub const CAST_OUT: FactType = FactType::new("info.self.cast_out");
+/// That it would have one back (Amendment A-139), till one is of it again.
+pub const LET_BACK: FactType = FactType::new("info.self.let_back");
 /// Another town one could go to, being cast out: a fact about the pair (mind, town), whoever told one
 /// the way.
 pub const REFUGE: FactType = FactType::new("info.belief.refuge");
@@ -400,6 +420,7 @@ pub const MIND_AMBITION: FactType = FactType::new("mind.ambition");
 /// Every fact type this layer owns.
 pub const OWNED: &[FactType] = &[
     CAST_OUT,
+    LET_BACK,
     REFUGE,
     TALE_MADE_UP,
     TOWN_HEAD,
@@ -409,6 +430,11 @@ pub const OWNED: &[FactType] = &[
     TOWN_RISING,
     TOWN_GATHERING,
     TOWN_GATHERS_AT,
+    TOWN_MOURNS,
+    NAME,
+    KEEPS,
+    SEEMS_GUEST,
+    TALE_AMID,
     FELT_SEAT,
     FELT_PURSE,
     PROMISED,

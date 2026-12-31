@@ -60,10 +60,18 @@ const PROMISE_READS: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    crate::schema::TALE_AMID,
     TALE_WHEN,
 ];
 const PROMISE_WRITES: &[FactType] = &[
-    PROMISED, TALE, TALE_KIND, TALE_BY, TALE_TO, TALE_OF, TALE_WHEN,
+    PROMISED,
+    TALE,
+    TALE_KIND,
+    TALE_BY,
+    TALE_TO,
+    TALE_OF,
+    crate::schema::TALE_AMID,
+    TALE_WHEN,
 ];
 
 /// Whoever was given someone's word waits for it to be kept, and thinks it broken if it is not in time
@@ -189,6 +197,7 @@ const RIVALRY_READS: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    crate::schema::TALE_AMID,
     TALE_WHEN,
 ];
 

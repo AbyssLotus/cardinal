@@ -45,6 +45,7 @@ fn town(who: &[u64], change: impl FnOnce(&mut WorldPackage)) -> City {
     pkg.government.clear();
     pkg.gatherings.clear();
     pkg.towns.retain(|(town, _)| *town == TOWN);
+    pkg.customs.clear();
     pkg.towns[0].1 = who.to_vec();
     // Nobody grows fonder of anyone for having stood by them.
     pkg.information_rules.as_mut().unwrap().affection_per_hour = 0;

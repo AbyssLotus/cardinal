@@ -1,6 +1,7 @@
 //! Regard: what is owed between people — amends to whom one has wronged, and a word, or a blow, for
 //! whoever wronged one (Amendment A-62).
 
+use crate::customs::tempered;
 use crate::schema::*;
 use crate::think::*;
 use crate::RegardRules;
@@ -139,7 +140,14 @@ impl Think {
             .count() as i64;
         // To a stickler what is another's is another's, and to some a rule is only a rule (A-123).
         let lawful = mind.dial(STYLE, crate::schema::STYLE_LAWFULNESS);
-        Some(self.scruple(mind)? * (1 + before) * lawful / ORDINARY)
+        // And from some it is not done to take (Amendment A-134).
+        let held = owner.map_or(0, |o| mind.holds(TALE_TOOK, o)).min(0);
+        let cost = self.scruple(mind)? * (1 + before) * lawful / ORDINARY * (FULL - held) / FULL;
+        // And people keep an eye on whoever is known for no good (Amendment A-136).
+        let name = mind.view.read(FactKey::pair(mind.me, NAME, mind.me));
+        let name = name.and_then(|f| f.value.as_int()).unwrap_or(0).min(0);
+        let watched = self.rules.watched.map_or(0, |r| r.theft_percent);
+        Some(cost * (100 - watched * name / FULL) / 100)
     }
 
     /// Offer what this need asks for.
@@ -226,7 +234,9 @@ impl Think {
             && mind.has_to_avenge(who, r.avenge_above)
         {
             let held_back = 2 * self.scruple(mind).unwrap_or(0);
-            self.offer(w, who, REASON_REVENGE, points(roused) - held_back, None);
+            // And there are times and places for it (Amendment A-134).
+            let points = tempered(points(roused) - held_back, mind.holds(TALE_STRUCK, who));
+            self.offer(w, who, REASON_REVENGE, points, None);
         }
         let unsaid = wrongs
             .iter()

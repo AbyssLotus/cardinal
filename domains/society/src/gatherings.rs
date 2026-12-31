@@ -5,7 +5,7 @@
 //! comes of it is whatever people do when they are all in one place.
 
 use crate::schema::{
-    BIRTH, BOND, CALLED, GATHERING, GATHERS_AT, HEAD, HEALTH, MEMBER, SPOUSES, TEMPERAMENT,
+    BIRTH, BOND, CALLED, GATHERING, GATHERS_AT, HEAD, HEALTH, MEMBER, MOURNS, SPOUSES, TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -35,6 +35,8 @@ kernel::world_rules! {
         from_seconds,
         /// Until when.
         to_seconds,
+        /// How many days a town mourns whoever of it has died (Amendment A-134).
+        mourn_days,
     }
 }
 
@@ -47,9 +49,10 @@ const READS: &[FactType] = &[
     HEAD,
     HEALTH,
     MEMBER,
+    MOURNS,
     TEMPERAMENT,
 ];
-const WRITES: &[FactType] = &[CALLED, GATHERING];
+const WRITES: &[FactType] = &[CALLED, GATHERING, MOURNS];
 
 /// Calls towns together.
 pub struct Gatherings {
@@ -149,8 +152,16 @@ impl System for Gatherings {
             out.push(Proposal::new(self.id(), key, basis, change, cause).because_of(from));
         };
         let mut called = BTreeSet::new();
+        let mut mourned = BTreeSet::new();
         if basis > 0 {
             for (town, what, from) in Self::occasions(view, basis - 1) {
+                if what[0] == WAKE && self.rules.mourn_days > 0 {
+                    let mourns = FactKey::new(town, MOURNS);
+                    if mourned.insert(town) {
+                        let dead = Value::Entity(EntityId::from_raw(what[1] as u64));
+                        push(mourns, Change::Set(dead), "a_death", Some(from));
+                    }
+                }
                 let gathers = view.read(FactKey::new(town, GATHERS_AT)).is_some();
                 let key = FactKey::pair(town, CALLED, EntityId::from_raw(what[1] as u64));
                 // Once over any one person: whatever else there is to say of them is said there too. But a
@@ -167,6 +178,14 @@ impl System for Gatherings {
             }
         }
         let now = self.clock.ms_at(ctx.tick());
+        for town in view.entities_with(MOURNS) {
+            let key = FactKey::new(town, MOURNS);
+            let since = view.read(key).map_or(0, |f| f.provenance.tick);
+            let over = self.rules.mourn_days.max(0) as u64 * DAY_MS;
+            if now.saturating_sub(self.clock.ms_at(since)) >= over && !mourned.contains(&town) {
+                push(key, Change::Tombstone, "over", None);
+            }
+        }
         let (today, time) = (now / DAY_MS, (now % DAY_MS / 1000) as i64);
         let on = (self.rules.from_seconds..self.rules.to_seconds).contains(&time);
         let opens = today * DAY_MS + self.rules.from_seconds.max(0) as u64 * 1000;

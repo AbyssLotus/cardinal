@@ -1,5 +1,6 @@
 //! Gatherings (Amendment A-133): whether to go, when one's town comes together.
 
+use crate::customs::{tempered, FEASTED};
 use crate::schema::{FELT_GRIEF, FELT_SHAME, REASON_GATHER, TOWN_GATHERING, TOWN_GATHERS_AT};
 use crate::think::*;
 
@@ -43,6 +44,11 @@ impl Think {
         let points = (company + r.near_points * near / FULL) * (FULL - cross) / FULL
             * (100 - shy * shame / FULL).max(0)
             / 100;
+        // Nobody who holds to its mourning makes merry in it (Amendment A-134).
+        let points = match kind {
+            WAKE => points,
+            _ => tempered(points, mind.holds(FEASTED, mind.me)),
+        };
         if points < r.care_above {
             return;
         }

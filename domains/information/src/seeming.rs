@@ -2,9 +2,10 @@
 //! how someone is bearing up, and remembers it for a while. It is how they seemed then: what has
 //! become of them since, one does not know.
 
+use crate::amid::{is_guest, town_around};
 use crate::schema::{
-    IN_EARSHOT, LIVING_INFANT, LIVING_MOOD, LIVING_SICKNESS, LIVING_YOUTH, SEEMS, SEEMS_ILL,
-    SEEMS_YOUNG,
+    IN_EARSHOT, LIVING_INFANT, LIVING_MOOD, LIVING_SICKNESS, LIVING_YOUTH, PHYS_CONTAINED_IN,
+    SEEMS, SEEMS_GUEST, SEEMS_ILL, SEEMS_YOUNG, SOC_HEAD, SOC_MEMBER,
 };
 use crate::systems::young;
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
@@ -20,13 +21,17 @@ const READS: &[FactType] = &[
     IN_EARSHOT,
     LIVING_MOOD,
     LIVING_SICKNESS,
+    PHYS_CONTAINED_IN,
     SEEMS,
+    SEEMS_GUEST,
     SEEMS_ILL,
+    SOC_HEAD,
+    SOC_MEMBER,
 ];
 /// What shows of others, and what one makes of it: how they bear up, and how ill they are (Amendment
 /// A-115).
 const SHOWS: [(FactType, FactType); 2] = [(LIVING_MOOD, SEEMS), (LIVING_SICKNESS, SEEMS_ILL)];
-const WRITES: &[FactType] = &[SEEMS, SEEMS_ILL, SEEMS_YOUNG];
+const WRITES: &[FactType] = &[SEEMS, SEEMS_GUEST, SEEMS_ILL, SEEMS_YOUNG];
 const HOUR_MS: u64 = 3_600_000;
 
 kernel::world_rules! {
@@ -103,6 +108,15 @@ impl System for Seeming {
                     (was, Some(now)) if was != Some(now) => {
                         push(key, Change::Set(Value::Int(now)), "seems", from);
                     }
+                    _ => {}
+                }
+                // And whether they are from here (Amendment A-134).
+                let key = FactKey::pair(mind, SEEMS_GUEST, other);
+                let guest = town_around(view, other).is_some_and(|t| is_guest(view, other, t));
+                let from = Some(FactKey::new(other, SOC_MEMBER));
+                match (view.read(key).is_some(), guest) {
+                    (false, true) => push(key, Change::Set(Value::Bool(true)), "seems", from),
+                    (true, false) => push(key, Change::Tombstone, "is_from_here", from),
                     _ => {}
                 }
                 for (of, seems) in SHOWS {

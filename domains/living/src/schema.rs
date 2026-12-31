@@ -252,6 +252,13 @@ pub const TALE_BY: FactType = FactType::new("info.tale.by");
 pub const TALE_TO: FactType = FactType::new("info.tale.to");
 /// The thing, or whom, it was about, in the tale — **Information's**.
 pub const TALE_OF: FactType = FactType::new("info.tale.of");
+/// What it was done amid (Amendment A-134) — **Information's**.
+pub const TALE_AMID: FactType = FactType::new("info.tale.amid");
+/// What someone makes of having been cast out (Amendment A-137): `[how, by whom, whom they wronged]` —
+/// **Minds'**.
+pub const EXILED: FactType = FactType::new("mind.exiled");
+/// What someone holds to (Amendment A-134) — **Culture's**.
+pub const CULTURE_KEEPS: FactType = FactType::new("culture.keeps");
 /// How fond a mind is of another — **the information layer's**.
 pub const AFFECTION: FactType = FactType::new("info.affection");
 /// How much each motive matters to a mind — **its own**.

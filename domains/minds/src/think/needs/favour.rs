@@ -1,5 +1,6 @@
 //! Favours: what others ask of one, and food for whoever is hungry (Amendment A-63).
 
+use crate::customs::tempered;
 use crate::schema::*;
 use crate::think::*;
 use crate::BiddingRules;
@@ -40,6 +41,7 @@ impl Think {
                 (SAY_STRIKE, Some(whom))
                     if !mind.knows_dead(whom) && !mind.shut.contains(&whom) =>
                 {
+                    let points = tempered(points, mind.holds(TALE_STRUCK, whom));
                     self.offer(w, whom, REASON_BIDDING, points, Some(asker));
                 }
                 (SAY_FOLLOW, _) if mind.belief_entity(BELIEF_PLACE_OF, asker) == Some(w.here) => {
@@ -106,7 +108,8 @@ impl Think {
         for who in hungry {
             let near = 5_000 + mind.fondness(who) - 2 * mind.feels(FELT_ANGER, who, self.clock);
             let points = r.kind_points * kind / (2 * ORDINARY) * near / 10_000;
-            let points = points - effort;
+            // Whom it is a credit to feed, one goes further to feed (Amendment A-134).
+            let points = points * (10_000 + mind.holds(TALE_GAVE, who)) / 10_000 - effort;
             self.offer(w, who, REASON_KINDNESS, points, Some(food));
         }
     }

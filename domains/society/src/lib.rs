@@ -187,6 +187,10 @@ pub mod schema {
     /// That a town is gathered (Amendment A-133): `[what for, whom it is about, whom else]`, of the kinds in
     /// [`crate::gatherings`].
     pub const GATHERING: FactType = FactType::new("society.gathering");
+    /// What a town knows someone for — **Culture's** (Amendment A-136).
+    pub const NAME: FactType = FactType::new("culture.name");
+    /// Whom a town mourns (Amendment A-134): whoever of it died last, not long ago.
+    pub const MOURNS: FactType = FactType::new("society.mourns");
     /// That a town is to come together over someone, of the pair (town, them): as [`GATHERING`] is.
     pub const CALLED: FactType = FactType::new("society.called");
     /// To call on one's town to be rid of its head, who is named: a request (Amendment A-130).
@@ -223,6 +227,7 @@ pub mod schema {
         GATHERS_AT,
         GATHERING,
         CALLED,
+        MOURNS,
         RESIDENT_HOME,
         RESIDENT_WORK,
         RESIDENT_DOING,
@@ -466,6 +471,8 @@ pub struct SocietyConfig {
     pub strangers: Option<strangers::StrangerRules>,
     /// When towns come together (Amendment A-133), if ever.
     pub gatherings: Option<gatherings::GatheringRules>,
+    /// Whether whoever is let back has yet to come home (Amendment A-139).
+    pub returning: bool,
 }
 
 /// The Society domain, plugged into the kernel as the owner of bonds between persons.
@@ -512,7 +519,11 @@ impl Domain for SocietyDomain {
             systems.push(Box::new(gatherings::Gatherings::new(c.clock, rules)));
         }
         if let Some(rules) = c.judgement {
-            systems.push(Box::new(judgement::Judgement::new(c.clock, rules)));
+            systems.push(Box::new(judgement::Judgement::new(
+                c.clock,
+                rules,
+                c.returning,
+            )));
         }
         if let Some(rules) = c.rhythm {
             systems.push(Box::new(residents::Rhythm::new(c.clock, rules)));

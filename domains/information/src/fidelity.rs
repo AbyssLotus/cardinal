@@ -16,7 +16,14 @@ const LOVERS: i64 = 1;
 const SPOUSES: i64 = 3;
 
 const READS: &[FactType] = &[
-    SOC_BOND, TALE, TALE_BY, TALE_KIND, TALE_OF, TALE_TO, TALE_WHEN,
+    SOC_BOND,
+    TALE,
+    TALE_BY,
+    TALE_KIND,
+    TALE_OF,
+    TALE_TO,
+    crate::schema::TALE_AMID,
+    TALE_WHEN,
 ];
 
 /// Draws from a tale of courting what it is to whoever is bound to the one who did it.

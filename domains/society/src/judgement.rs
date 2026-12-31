@@ -33,12 +33,18 @@ const WRITES: &[FactType] = &[ACT_JUDGE, HOUSEHOLD, MEMBER, ROLE, SENTENCE];
 pub struct Judgement {
     clock: SimClock,
     rules: JudgementRules,
+    returning: bool,
 }
 
 impl Judgement {
-    /// By `rules`, on `clock`.
-    pub const fn new(clock: SimClock, rules: JudgementRules) -> Self {
-        Self { clock, rules }
+    /// By `rules`, on `clock`; where whoever is let back has yet to come home, if they are `returning`
+    /// (Amendment A-139), or is of the town again as they are.
+    pub const fn new(clock: SimClock, rules: JudgementRules, returning: bool) -> Self {
+        Self {
+            clock,
+            rules,
+            returning,
+        }
     }
 }
 
@@ -112,7 +118,7 @@ impl System for Judgement {
                 }
                 let back = Change::Set(Value::Vec3([LET_BACK, coin, to]));
                 push(key, back, "let_back", Some(key));
-                if view.read(FactKey::new(who, MEMBER)).is_none() {
+                if !self.returning && view.read(FactKey::new(who, MEMBER)).is_none() {
                     let home = Change::Set(Value::Entity(town));
                     push(FactKey::new(who, MEMBER), home, "let_back", Some(key));
                 }

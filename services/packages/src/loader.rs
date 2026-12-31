@@ -230,6 +230,8 @@ pub fn living_config(package: &WorldPackage) -> Option<LivingConfig> {
         shame: package.shame_rules,
         betrayal: package.betrayal_rules,
         heartbreak: package.heartbreak_rules,
+        shock: package.shock_rules,
+        nursed: package.nursed_rules,
         blows: package.blow_rules,
         sickness: package.sickness_rules,
         ages: package.age_rules,
@@ -290,6 +292,14 @@ fn usual_stocks(package: &WorldPackage) -> BTreeMap<(u64, u64), i64> {
     usual
 }
 
+/// What each of `kinds` of deed is worth to whoever it is done to, where the world says.
+fn worth_of(package: &WorldPackage, kinds: &[i64]) -> Vec<(i64, i64)> {
+    let norms = package.norms.iter();
+    norms
+        .flat_map(|norms| kinds.iter().map(|kind| (*kind, norms.worth(*kind))))
+        .collect()
+}
+
 /// Society's configuration a package declares, exactly as [`load`] configures it — or `None` if
 /// the package has no `[rules.society]`.
 pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
@@ -304,6 +314,7 @@ pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
         heads: package.head_rules,
         strangers: package.stranger_rules,
         gatherings: package.gathering_rules,
+        returning: package.return_rules.is_some(),
         // The city tier's rhythm (Amendment A-23), at Living's rates: the same person hungers and
         // tires at the same pace at every tier.
         rhythm: package.residents_rules.map(|rr| {
@@ -350,6 +361,8 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             posts: package.post_rules,
             exile: package.exile_rules,
             guests: package.guest_rules,
+            watched: package.watched_rules,
+            returning: package.return_rules,
             schemes: package.scheme_rules,
             power: package.power_rules,
             spirits: package.spirit_rules,
@@ -419,6 +432,7 @@ pub fn information_config(package: &WorldPackage) -> Option<InformationConfig> {
         seeming: package.seeming_rules,
         kinship: package.kinship_rules,
         opinions: package.opinion_rules,
+        renown: package.renown_rules,
         impressions: package.impression_rules,
         affinity: package.affinity_rules,
         talk: package.talk_rules,
@@ -601,6 +615,7 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
     let mut has_society = false;
     let mut has_resources = false;
     let mut has_economy = false;
+    let mut has_culture = false;
     for d in &package.manifest.domains {
         match d.as_str() {
             "physical" => has_physical = true,
@@ -610,6 +625,7 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
             "society" => has_society = true,
             "resources" => has_resources = true,
             "economy" => has_economy = true,
+            "culture" => has_culture = true,
             other => return Err(LoadError::UnsupportedDomain(other.to_string())),
         }
     }
@@ -1501,6 +1517,34 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 FactKey::new(EntityId::from_raw(who), society::schema::ROLE),
                 seeded(Value::Entity(EntityId::from_raw(job))),
             );
+        }
+    }
+
+    // 3h. Culture (optional; Amendment A-134): what each town's people hold to.
+    if has_culture {
+        let culture = culture::CultureDomain::new(culture::CultureConfig {
+            clock: SimClock::new(package.clock.tick_ms),
+            passing: package.passing_rules,
+            worth: {
+                let deeds = culture::DEEDS.iter().map(|(_, deed)| *deed);
+                let kinds: Vec<i64> = deeds.chain([culture::KILLED]).collect();
+                worth_of(package, &kinds)
+            },
+            names: package.name_rules,
+            renown: worth_of(package, culture::RENOWNED),
+        });
+        systems.extend(culture.systems());
+        domains.push(Box::new(culture));
+        for (town, custom) in &package.customs {
+            let of = package.towns.iter().filter(|(t, _)| t == town);
+            for &who in of.flat_map(|(_, members)| members) {
+                // Houses and households are members too; it is people who hold to things.
+                if !package.organisms.iter().any(|o| o.id == who) {
+                    continue;
+                }
+                let key = FactKey::new(EntityId::from_raw(who), culture::schema::KEEPS);
+                store.seed(key, seeded(Value::Vec3(*custom)));
+            }
         }
     }
 

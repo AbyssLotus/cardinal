@@ -113,6 +113,10 @@ pub struct LivingConfig {
     pub shame: Option<feelings::ShameRules>,
     /// What it is to lose whom one loves (Amendment A-111), if anything.
     pub heartbreak: Option<feelings::HeartbreakRules>,
+    /// What it is to see what one holds to broken, or kept (Amendment A-134), if anything.
+    pub shock: Option<feelings::ShockRules>,
+    /// What the cast out nurse (Amendment A-137), if anything.
+    pub nursed: Option<feelings::NursedRules>,
     /// How much more it hurts from someone one trusted (Amendment A-106), in percent.
     pub betrayal: Option<feelings::BetrayalRules>,
     /// What it is to be slighted when one is proud (Amendment A-104).
@@ -265,6 +269,8 @@ impl Domain for LivingDomain {
                     shame: c.shame,
                     betrayal: c.betrayal,
                     heartbreak: c.heartbreak,
+                    shock: c.shock,
+                    nursed: c.nursed,
                 },
             )));
         }

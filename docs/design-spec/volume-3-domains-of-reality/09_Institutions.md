@@ -157,6 +157,14 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 after someone of it marries, dies, is born, or comes to head it. One thing is come together for at a time, the first first, and
 nobody makes merry over the dead. That it is gathered, and what for, is Society's to say; who goes is each one's own affair.
 
+*Amendment A-134.* A town mourns whoever of it has died for as many days as its world says (`society.mourns`). What people do
+about that is for Culture to say, and them.
+
+*Amendment A-139.* That a town would have someone back does not bring them back. It is told them; they come, or not; and if they
+do, they are a stranger there like any other, and are taken in when they have been about for long enough, if the head is not too
+angry with them, nor the town knows too much ill of them (Amendment A-138). Where the world has no rule for coming back,
+whoever is let back is of the town again at once.
+
 *Amendment A-120.* A town does not choose whom it is angry with, if there is someone else.
 
 *Amendment A-125.* And a town goes by what its people take someone for: honest, kind, firm, a keeper of the rules.

@@ -19,6 +19,7 @@ mod nursing;
 mod post;
 mod rearing;
 mod regard;
+mod returning;
 mod routine;
 mod safety;
 mod solace;
@@ -109,6 +110,7 @@ impl Think {
         self.weigh_regard(w);
         self.weigh_favours(w);
         self.weigh_menace(w);
+        self.weigh_return(w);
         self.weigh_exile(w);
         self.weigh_mourning(w);
         self.weigh_comfort(w);

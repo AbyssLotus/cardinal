@@ -117,6 +117,16 @@ A practiced form bound to occasions: weddings, harvests, deaths, meetings.
 
 Customs are behavioral templates that agents of a culture perform at the appropriate trigger. They are the *visible surface* of culture — what a traveler actually witnesses.
 
+*Amendment A-134.* As built, what is done and what is not is held by people, one by one (`culture.keeps`): a deed, an occasion
+(always, at a gathering, to a guest, in mourning, among kin), and how strongly it is held that it is not done, or that it does
+one credit. A world gives what its people begin by holding (`[customs]`). No rule forbids anything: whoever holds to a custom
+is slower to break it, is ashamed if they do, and is shocked to see it broken, whomever it was done to. There need be no law
+about it, and what the law allows may shock.
+
+*Amendment A-136.* A town knows its people by what it has heard of them (`culture.name`): a name, good or bad, what it is for,
+and how many know of that. It takes more than a few to know of a thing for it to count, and what one says of oneself does not.
+It fades slowly once people stop speaking of it, and sooner if there is something to be said the other way.
+
 ## Language
 
 A medium of transmission with speakers and intelligibility relationships:
@@ -133,6 +143,13 @@ Language gates information flow. A rumor cannot cross a language boundary withou
 Culture propagates through declared, deterministic channels: upbringing (children absorb their household's culture), immersion (long residence shifts carried culture), prestige (communities drift toward cultures they admire), and contact (trade and conquest mix cultural content).
 
 Transmission is slow, generational, and lossy — which is exactly what makes cultural change historical rather than instantaneous.
+
+*Amendment A-135.* As built, what someone holds changes in three ways. Learning of a deed, they make of it that it is not to be
+done, the more so the worse it was; or, if those they are fond of do it, that there is not so much in it. Each day the grown
+come a little nearer to what those around them hold, those who go their own way less; and children, much faster, to what their
+parents do. And everything is held a little less strongly every day that nothing bears it out. When enough of a town's grown
+people hold to something, it is a custom of the town (`culture.custom`), and when too few do, it is none. So one terrible
+evening may begin a custom, and one that nobody has had a use for dies out.
 
 ---
 

@@ -129,7 +129,22 @@ whom it is about, as far as one is fond of them, or grieves. One's own is not to
 seen, and nobody goes to see someone they are angry with made much of. What it is not worth enough to bother for, one stays in
 from. One stays as long as it lasts, unless something matters more.
 
+**What is not done** *(Amendment A-134)*. What a mind holds of a deed, there and then, weighs on it before it strikes, takes,
+insults, threatens, courts or makes merry: held strongly enough, it is not done at all. And whoever holds that it does one
+credit to feed a guest goes further to feed one. Whoever knows that the town thinks them a thief finds it the harder to steal,
+since people watch them *(Amendment A-136)*.
+
 **Exile** *(Amendment A-95)*. Whoever is cast out of a town knows it, is told of another, and goes there. The old town has no more hold on it but by hunger, danger or revenge.
+
+**What exile makes of one** *(Amendments A-137 to A-139)*. Whoever is cast out makes something of it (`mind.exiled`). Whoever
+knows that they wronged someone, and has a conscience, is humbled: more honourable and kinder for it, and sorry for a long
+time. Whoever knows it, and has little conscience, is bitter if they are vengeful, and otherwise hardened: colder, bolder, and
+less honest. And whoever did nothing that they know of is bitter, however good they are. The bitter hold it against whoever cast
+them out for a long time. None of them is themself again while they are still cast out.
+In a new town, the honest and the humbled say that they were cast out of the last, and the rest keep it to themselves. When they
+may go home, the humbled go, though they live elsewhere by then, till they have said that they are sorry; the bitter go for
+revenge, if they are the sort, and never otherwise; and the rest go only if they have come to belong nowhere else. Then it is
+behind them.
 
 **Schemes** *(Amendments A-96 to A-98)*. Some things are said to get something by them. Whoever wants things and power, and cares little for others or for honour, demands money of someone it is alone with; and whoever is afraid enough pays. Whoever has little honour makes up a wrong by someone it hates, which holds until it is told to those it is about. And whoever is against the head of its town, out of anger or ambition, asks its friends to help be rid of them; those it asks join, or do not, or give it away.
 

@@ -3,7 +3,8 @@
 
 use crate::judgement::BANISHED;
 use crate::schema::{
-    ANGER, CONTAINED_IN, HEAD, HEALTH, MEMBER, RESIDENT_IN_SCENE, SENTENCE, STAYING, TEMPERAMENT,
+    ANGER, CONTAINED_IN, HEAD, HEALTH, MEMBER, NAME, RESIDENT_IN_SCENE, SENTENCE, STAYING,
+    TEMPERAMENT,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::hierarchy::ancestry;
@@ -22,6 +23,8 @@ kernel::world_rules! {
         stay_days,
         /// How angry its head may be with one, in hundredths of a percent, and still have one.
         anger_below,
+        /// How ill a name one may have there, and still come to belong (Amendment A-138): below nothing.
+        name_above,
     }
 }
 
@@ -31,6 +34,7 @@ const READS: &[FactType] = &[
     HEAD,
     HEALTH,
     MEMBER,
+    NAME,
     RESIDENT_IN_SCENE,
     SENTENCE,
     STAYING,
@@ -115,7 +119,11 @@ impl System for Strangers {
                     .map_or(0, |l| l.at(self.clock, view.tick(), 0, 10_000)),
                 _ => 0,
             };
-            if angry < self.rules.anger_below {
+            let name = view.read(FactKey::pair(town, NAME, who));
+            let name = name
+                .and_then(|f| f.value.as_vec3())
+                .map_or(0, |[n, _, _]| n);
+            if angry < self.rules.anger_below && name >= self.rules.name_above {
                 let one_of_them = Change::Set(Value::Entity(town));
                 push(FactKey::new(who, MEMBER), one_of_them, "settled", Some(key));
                 push(key, Change::Tombstone, "settled", None);

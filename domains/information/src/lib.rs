@@ -11,6 +11,7 @@
 //! alone. Its first system, [`systems::Perception`], reads what Physical Reality says is in view
 //! and what a body feels of itself, and writes beliefs as facts about a pair (Amendment A-7).
 
+mod amid;
 pub mod exile;
 pub mod fidelity;
 pub mod forget;
@@ -67,6 +68,8 @@ pub struct InformationConfig {
     pub talk: Option<talk::TalkRules>,
     /// What a deed makes one think of whoever did it (Amendments A-105, A-106), if anything.
     pub opinions: Option<opinions::OpinionRules>,
+    /// What someone's name is worth to those who know it (Amendment A-136), if anything.
+    pub renown: Option<opinions::RenownRules>,
     /// How people come to be thought of (Amendment A-125), if they do.
     pub impressions: Option<impressions::ImpressionRules>,
     /// How what people are like bears on how they get on (Amendment A-124), if it does.
@@ -118,6 +121,7 @@ impl Domain for InformationDomain {
             || fact_type == schema::RECIPE_NEEDS
             || fact_type == schema::HELD
             || fact_type == schema::IMPRESSION
+            || fact_type == schema::KEEPS
         {
             Cardinality::Many
         } else {
@@ -160,7 +164,7 @@ impl Domain for InformationDomain {
             let hourly = c.clock.step(3_600_000);
             systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
             if let Some(rules) = c.opinions {
-                systems.push(Box::new(opinions::Opinions::new(c.clock, rules)));
+                systems.push(Box::new(opinions::Opinions::new(c.clock, rules, c.renown)));
             }
             if let Some(rules) = c.impressions {
                 systems.push(Box::new(impressions::Impressions::new(c.clock, rules)));
@@ -177,7 +181,11 @@ impl Domain for InformationDomain {
         if let Some(rules) = c.talk {
             let near = c.clock.step(c.perception_step_seconds.saturating_mul(1000));
             systems.push(Box::new(talk::Earshot::new(near, rules)));
-            systems.push(Box::new(talk::Hearing::new(c.clock, rules)));
+            systems.push(Box::new(talk::Hearing::new(
+                c.clock,
+                rules,
+                c.renown.map_or(0, |r| r.trust_percent),
+            )));
             if let Some(rules) = c.seeming {
                 systems.push(Box::new(seeming::Seeming::new(c.clock, rules)));
             }

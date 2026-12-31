@@ -40,6 +40,7 @@ const READS: &[FactType] = &[
     PHYS_MOBILE,
     PHYS_CONTAINED_IN,
     CAST_OUT,
+    LET_BACK,
     REFUGE,
     PLACE_OF,
     LEADS_TO,
@@ -55,8 +56,8 @@ const READS: &[FactType] = &[
     NUTRITION,
 ];
 const WRITES: &[FactType] = &[
-    CAST_OUT, REFUGE, PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED, OWNER, FIXTURE, YIELDS, STOCK,
-    HELD, WARMTH_OF, NUTRITION,
+    CAST_OUT, LET_BACK, REFUGE, PLACE_OF, LEADS_TO, LIES_AT, OPEN, WALLED, OWNER, FIXTURE, YIELDS,
+    STOCK, HELD, WARMTH_OF, NUTRITION,
 ];
 
 /// Whoever is cast out knows it, and where else to go.
@@ -253,6 +254,8 @@ impl System for Exile {
                     (true, false) => {}
                     (false, true) => {
                         push(knows, Change::Tombstone, "let_back", sentence);
+                        let back = FactKey::pair(who, LET_BACK, town);
+                        push(back, Change::Set(Value::Bool(true)), "let_back", sentence);
                         for (other, _) in view.read_about(who, REFUGE) {
                             let there = FactKey::pair(who, REFUGE, other);
                             push(there, Change::Tombstone, "let_back", sentence);
@@ -263,6 +266,16 @@ impl System for Exile {
                 }
                 push(knows, Change::Set(Value::Bool(true)), "cast_out", sentence);
                 Self::tell_the_way(view, who, town, sentence, &mut push);
+            }
+        }
+        // Whoever is of the town again need not be told that they may be.
+        for who in view.entities_with(LET_BACK) {
+            for (town, _) in view.read_about(who, LET_BACK) {
+                let of = FactKey::new(who, SOC_MEMBER);
+                if entity(view, of) == Some(town) {
+                    let back = FactKey::pair(who, LET_BACK, town);
+                    push(back, Change::Tombstone, "belongs", of);
+                }
             }
         }
         // And whoever wants to be gone asks after the same (Amendment A-114).

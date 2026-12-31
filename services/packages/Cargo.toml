@@ -17,5 +17,6 @@ living.workspace = true
 information.workspace = true
 minds.workspace = true
 society.workspace = true
+culture.workspace = true
 resources.workspace = true
 economy.workspace = true

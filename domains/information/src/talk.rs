@@ -245,6 +245,13 @@ impl System for Earshot {
 }
 
 const HEARING_READS: &[FactType] = &[
+    crate::schema::SOC_BOND,
+    crate::schema::SOC_GATHERING,
+    crate::schema::SOC_GATHERS_AT,
+    crate::schema::SOC_HEAD,
+    crate::schema::SOC_MEMBER,
+    crate::schema::SOC_MOURNS,
+    crate::schema::PHYS_CONTAINED_IN,
     IMPRESSION,
     MIND_STYLE,
     crate::schema::LIVING_YOUTH,
@@ -252,6 +259,7 @@ const HEARING_READS: &[FactType] = &[
     PROMISED,
     PLEDGED,
     TRUST,
+    crate::schema::NAME,
     CONFIDED,
     CONFIDED_TO,
     ACT_SAY,
@@ -270,6 +278,7 @@ const HEARING_READS: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    TALE_AMID,
     TALE_WHEN,
     PLACE_OF,
     MADE_OF,
@@ -303,6 +312,7 @@ const HEARING_WRITES: &[FactType] = &[
     TALE_BY,
     TALE_TO,
     TALE_OF,
+    TALE_AMID,
     TALE_WHEN,
     TALE_FROM,
     TALE_MADE_UP,
@@ -332,6 +342,7 @@ pub fn told_of(fact: FactType) -> bool {
 pub struct Hearing {
     clock: SimClock,
     rules: TalkRules,
+    name_percent: i64,
 }
 
 /// What one hears told: by what, how sure one now is of it, how sure one was, and from whom.
@@ -343,9 +354,13 @@ struct Told {
 }
 
 impl Hearing {
-    /// By `rules`.
-    pub const fn new(clock: SimClock, rules: TalkRules) -> Self {
-        Self { clock, rules }
+    /// By `rules`; where someone's name counts for `name_percent` in how far they are believed.
+    pub const fn new(clock: SimClock, rules: TalkRules, name_percent: i64) -> Self {
+        Self {
+            clock,
+            rules,
+            name_percent,
+        }
     }
 
     /// How far `listener` trusts what `speaker` says, in hundredths of a percent.
@@ -361,6 +376,9 @@ impl Hearing {
             .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL));
         // And how far their word has been good (Amendment A-106).
         let record = int(view, FactKey::pair(listener, TRUST, speaker)).unwrap_or(0) / 2;
+        // And what they are known for (Amendment A-136).
+        let name = int(view, FactKey::pair(listener, crate::schema::NAME, speaker)).unwrap_or(0);
+        let record = record + name * self.name_percent / 100;
         let trusted = (base + (FULL - base) * fond / FULL - angry + record).clamp(0, FULL);
         // Whoever one takes for a liar one believes the less, and the plain-spoken the more (Amendment
         // A-125).
@@ -678,10 +696,11 @@ impl System for Hearing {
                     ENDEAR => 24,
                     _ => 12,
                 };
-                let old = known(view, self.clock, &account, hours * 3_600_000);
+                let amid = crate::amid::amid(view, &account);
+                let old = known(view, self.clock, &account, amid, hours * 3_600_000);
                 let tale = old.unwrap_or_else(|| {
                     let new = ctx.new_entity();
-                    for (fact, value) in facts_of(&account, self.clock.ms_at(view.tick())) {
+                    for (fact, value) in facts_of(&account, amid, self.clock.ms_at(view.tick())) {
                         push(
                             FactKey::new(new, fact),
                             Change::Set(value),
@@ -712,10 +731,11 @@ impl System for Hearing {
                     to: whom,
                     of: None,
                 };
-                let old = known(view, self.clock, &account, 24 * 3_600_000);
+                let amid = crate::amid::amid(view, &account);
+                let old = known(view, self.clock, &account, amid, 24 * 3_600_000);
                 let tale = old.unwrap_or_else(|| {
                     let new = ctx.new_entity();
-                    let mut facts = facts_of(&account, self.clock.ms_at(view.tick()));
+                    let mut facts = facts_of(&account, amid, self.clock.ms_at(view.tick()));
                     facts.push((TALE_MADE_UP, Value::Entity(speaker)));
                     for (fact, value) in facts {
                         push(
@@ -824,11 +844,12 @@ impl System for Hearing {
                             to: blamed,
                             of: None,
                         };
-                        let old = known(view, self.clock, &account, 12 * 3_600_000);
+                        let amid = crate::amid::amid(view, &account);
+                        let old = known(view, self.clock, &account, amid, 12 * 3_600_000);
                         let lie = old.unwrap_or_else(|| {
                             let new = ctx.new_entity();
                             let now = self.clock.ms_at(view.tick());
-                            for (fact, value) in facts_of(&account, now) {
+                            for (fact, value) in facts_of(&account, amid, now) {
                                 let key = FactKey::new(new, fact);
                                 push(key, Change::Set(value), "lied", Some(act));
                             }
@@ -901,10 +922,12 @@ impl System for Hearing {
                         let other = Account { by, ..as_is };
                         let now = self.clock.ms_at(view.tick());
                         let since = now.saturating_sub(when).saturating_add(86_400_000);
+                        // What it was done amid is as it was, whoever is said to have done it.
+                        let amid = int(view, FactKey::new(tale, TALE_AMID)).unwrap_or(0);
                         *variants.entry(other).or_insert_with(|| {
-                            known(view, self.clock, &other, since).unwrap_or_else(|| {
+                            known(view, self.clock, &other, amid, since).unwrap_or_else(|| {
                                 let new = ctx.new_entity();
-                                let mut facts = facts_of(&other, when);
+                                let mut facts = facts_of(&other, amid, when);
                                 facts.push((TALE_FROM, Value::Entity(tale)));
                                 for (fact, value) in facts {
                                     let key = FactKey::new(new, fact);
