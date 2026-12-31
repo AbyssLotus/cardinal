@@ -148,8 +148,9 @@ fn what_is_ones_own_is_remembered() {
 
 #[test]
 fn a_city_left_to_itself_does_not_grow_without_end() {
-    // There is more to tell of in an eventful week than in a quiet one, so a month is compared with the
-    // month after: day five with day ten could not tell a busy week from a leak.
+    // There is more to tell of in an eventful week than in a quiet one, so the fortieth day is
+    // compared with the sixtieth: day five with day ten could not tell a busy week from a leak. It takes
+    // people a month and more to make up their minds about each other (Amendment A-125).
     let mut city = City::from(with_tick_seconds(600));
     let day = 144;
     // What people come to know of a world that lasts, and have told each other of it, is not counted:
@@ -173,9 +174,9 @@ fn a_city_left_to_itself_does_not_grow_without_end() {
         });
         store.len() - known.sum::<usize>()
     };
-    city.run(30 * day);
+    city.run(40 * day);
     let (facts, sizes) = (counted(&city), city.store().entities_with(BODY_SIZE).len());
-    city.run(30 * day);
+    city.run(20 * day);
     let (later, later_sizes) = (counted(&city), city.store().entities_with(BODY_SIZE).len());
     assert!(later < facts * 11 / 10, "{facts} facts, then {later}");
     // And what they know is of things that are there.

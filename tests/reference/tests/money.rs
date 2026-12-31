@@ -226,6 +226,7 @@ fn a_hungry_dave(coin: i64, honor: i64, hunger: i64, sheaves: i64) -> (i64, bool
     let mut pkg = with_tick_seconds(60);
     pkg.minds.retain(|m| m.0 == DAVE);
     pkg.motives = vec![(DAVE, vec![(MOTIVE_HONOR, honor)])];
+    pkg.style.clear();
     pkg.likes.clear();
     pkg.knows.retain(|(who, _)| *who != DAVE);
     pkg.roles.clear();

@@ -15,6 +15,7 @@ pub mod exile;
 pub mod fidelity;
 pub mod forget;
 pub mod grounds;
+pub mod impressions;
 pub mod opinions;
 pub mod schema;
 pub mod seam;
@@ -66,6 +67,10 @@ pub struct InformationConfig {
     pub talk: Option<talk::TalkRules>,
     /// What a deed makes one think of whoever did it (Amendments A-105, A-106), if anything.
     pub opinions: Option<opinions::OpinionRules>,
+    /// How people come to be thought of (Amendment A-125), if they do.
+    pub impressions: Option<impressions::ImpressionRules>,
+    /// How what people are like bears on how they get on (Amendment A-124), if it does.
+    pub affinity: Option<systems::AffinityRules>,
     /// How well one can tell how others are (Amendment A-101), if at all.
     pub seeming: Option<seeming::SeemingRules>,
     /// What parents and children are to each other (Amendment A-118), if more than others.
@@ -112,6 +117,7 @@ impl Domain for InformationDomain {
             || fact_type == schema::MADE_OF
             || fact_type == schema::RECIPE_NEEDS
             || fact_type == schema::HELD
+            || fact_type == schema::IMPRESSION
         {
             Cardinality::Many
         } else {
@@ -135,6 +141,7 @@ impl Domain for InformationDomain {
                 c.affection_per_hour,
                 c.affection_fade_per_day,
                 c.kinship,
+                c.affinity,
             )),
         ];
         // What is long unseen is forgotten (Amendment A-54).
@@ -154,6 +161,9 @@ impl Domain for InformationDomain {
             systems.push(Box::new(tales::Oblivion::new(c.clock, hourly, rules)));
             if let Some(rules) = c.opinions {
                 systems.push(Box::new(opinions::Opinions::new(c.clock, rules)));
+            }
+            if let Some(rules) = c.impressions {
+                systems.push(Box::new(impressions::Impressions::new(c.clock, rules)));
             }
             systems.push(Box::new(fidelity::Fidelity::new(c.clock)));
             if let Some(rules) = c.promises {

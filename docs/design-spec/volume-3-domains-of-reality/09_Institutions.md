@@ -153,6 +153,8 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 
 *Amendment A-120.* A town does not choose whom it is angry with, if there is someone else; and it gives a new head time to show what they are like before it turns against them.
 
+*Amendment A-125.* And a town goes by what its people take someone for: honest, kind, firm, a keeper of the rules.
+
 ## The Law Is Not the World
 
 It is tempting to implement law as constraint: forbid the action at the interface.

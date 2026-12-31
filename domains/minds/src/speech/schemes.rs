@@ -59,12 +59,15 @@ impl Speech {
             || near.len() != 1
             || s.fond(to) > FULL / 2
             || s.feels(FELT_FEAR, to) > 0
+            // Nor of anyone they take to be the sort to stand up to them (Amendment A-125).
+            || s.thinks(to, OF_STYLE + STYLE_FIRMNESS) >= 3 * ORDINARY / 2
             || s.did_within(TALE_EXTORTED, r.demand_days * DAY)
         {
             return None;
         }
         Some(Saying {
-            worth: self.rules.ask_points + ruthless,
+            worth: self.rules.ask_points + ruthless + ORDINARY
+                - s.thinks(to, OF_STYLE + STYLE_FIRMNESS),
             to,
             kind: SAY_DEMAND,
             // With something to hold over them, so much the better (Amendment A-108).
@@ -80,8 +83,8 @@ impl Speech {
             return 0;
         };
         let timid = (2 * ORDINARY - s.dial(STYLE, STYLE_BOLDNESS)) * 20;
-        let dread = timid + s.feels(FELT_FEAR, to) + self.exposed(s, over);
-        let dread = dread.min(FULL);
+        let dread = timid + s.feels(FELT_FEAR, to) + self.exposed(s, over) + self.soft(s);
+        let dread = dread.clamp(0, FULL);
         match dread >= r.yield_above {
             true => dread,
             false => 0,
@@ -92,7 +95,7 @@ impl Speech {
     /// have it in for, behind their back, and behind the back of whoever is said to have been struck.
     pub(super) fn slander(&self, s: &Speaker, near: &[EntityId], to: EntityId) -> Option<Saying> {
         let r = self.schemes?;
-        let shameless = (ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR)).max(0);
+        let shameless = (ORDINARY - s.honesty()).max(0);
         if shameless == 0 {
             return None;
         }
@@ -161,7 +164,7 @@ impl Speech {
             return if leader == to { FULL } else { 0 };
         }
         let against = s.against(head) - self.stands_by(s, head);
-        let much = against + s.fond(to) / 2 + s.feels(FELT_FEAR, to);
+        let much = against + s.fond(to) / 2 + s.feels(FELT_FEAR, to) + self.soft(s) / 2;
         match much >= r.join_above {
             true => much.min(FULL),
             false => 0,

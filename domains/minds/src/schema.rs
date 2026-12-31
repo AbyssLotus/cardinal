@@ -156,12 +156,39 @@ pub const STYLE_CANDOUR: i64 = 3;
 /// Tunes how much danger a mind bears (Amendment A-57).
 pub const STYLE_BOLDNESS: i64 = 4;
 
+/// How hot one's anger flares, and how soon it burns out (Amendment A-123).
+pub const STYLE_TEMPER: i64 = 5;
+/// How readily one lets go of what was done to one.
+pub const STYLE_FORGIVENESS: i64 = 6;
+/// How long one remembers what people did, how rightly one takes in what one is told, and whether one
+/// thinks of what one said one would do.
+pub const STYLE_MEMORY: i64 = 7;
+/// Whether one can say no: low, one is easily talked into things, and swallows what one has against
+/// people; high, one is not, and does not.
+pub const STYLE_FIRMNESS: i64 = 8;
+/// How much it matters to one that the rules are kept, by oneself and by everyone.
+pub const STYLE_LAWFULNESS: i64 = 9;
+/// Whether one can keep a thing to oneself.
+pub const STYLE_DISCRETION: i64 = 10;
+/// How readily one believes what one is told.
+pub const STYLE_TRUSTFULNESS: i64 = 11;
+/// How bright a view one takes of things, all in all.
+pub const STYLE_CHEER: i64 = 12;
+
 /// Every style by the name a world package gives it.
 pub const STYLES: &[(&str, i64)] = &[
     ("persistence", STYLE_PERSISTENCE),
     ("foresight", STYLE_FORESIGHT),
     ("candour", STYLE_CANDOUR),
     ("boldness", STYLE_BOLDNESS),
+    ("temper", STYLE_TEMPER),
+    ("forgiveness", STYLE_FORGIVENESS),
+    ("memory", STYLE_MEMORY),
+    ("firmness", STYLE_FIRMNESS),
+    ("lawfulness", STYLE_LAWFULNESS),
+    ("discretion", STYLE_DISCRETION),
+    ("trustfulness", STYLE_TRUSTFULNESS),
+    ("cheer", STYLE_CHEER),
 ];
 
 /// Every fact type decision systems own.
@@ -294,6 +321,9 @@ pub const NURSED: FactType = FactType::new("mind.nursed");
 pub const PACE: FactType = FactType::new("mind.pace");
 /// Information: what one makes of the kind of person someone is (Amendment A-105).
 pub const RESPECT: FactType = FactType::new("info.respect");
+/// Information: what one takes someone to be like (Amendment A-125): `[dial, where one thinks it stands,
+/// 0]`, each.
+pub const IMPRESSION: FactType = FactType::new("info.belief.character");
 /// Information: what one makes of someone's word (Amendment A-106).
 pub const TRUST: FactType = FactType::new("info.trust");
 /// Information: how ashamed one is (Amendment A-107).
@@ -447,6 +477,10 @@ pub const TALE_GAVE: i64 = 2;
 pub const TALE_MENDED: i64 = 4;
 /// The kinds of tale that are of a wrong: taking, striking, burning, breaking, killing.
 pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26, 29, 35];
+/// The kinds of tale that are of no wrong, but may be held against whoever did it by whom it was done to
+/// (Amendment A-127): sentencing them, having what they wanted, insulting, threatening, turning down or
+/// leaving them.
+pub const SLIGHTS: &[i64] = &[13, 14, 17, 18, 20, 21, 22, 31, 34];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
@@ -457,6 +491,10 @@ pub const TALE_LIED: i64 = 23;
 pub const TALE_EXTORTED: i64 = 25;
 /// [`TALE_KIND`]: plotted against them, who head the town (Amendment A-98).
 pub const TALE_PLOTTED: i64 = 26;
+/// A tale of a word kept — Information's.
+pub const TALE_KEPT: i64 = 28;
+/// A tale of someone looked after when they were ill — Information's.
+pub const TALE_TENDED: i64 = 36;
 /// [`TALE_KIND`]: said a word of comfort to them (Amendment A-103).
 pub const TALE_COMFORTED: i64 = 27;
 /// [`TALE_KIND`]: refused what was asked (Amendment A-63).

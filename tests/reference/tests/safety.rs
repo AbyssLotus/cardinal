@@ -95,6 +95,7 @@ fn the_bold_bear_more() {
     let backs_away = |bold: i64| {
         let mut pkg = with_tick_seconds(10);
         beside_the_oven(&mut pkg, 120);
+        pkg.style.retain(|s| s.0 != BAKER);
         pkg.style
             .push((BAKER, vec![(minds::schema::STYLE_BOLDNESS, bold)]));
         let mut city = City::from(pkg);

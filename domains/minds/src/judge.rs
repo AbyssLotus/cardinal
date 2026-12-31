@@ -7,6 +7,7 @@
 //! intent (`society.act.judge`), the same one a player who headed a town would use.
 
 use crate::schema::*;
+use crate::traits::OF_STYLE;
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -59,6 +60,7 @@ const READS: &[FactType] = &[
     FELT_HEALTH,
     JUDGED,
     MOTIVE,
+    STYLE,
     TALE,
     TALE_BY,
     TALE_KIND,
@@ -119,7 +121,10 @@ impl Judging {
             .unwrap_or(0);
         // The honourable let their liking count for less.
         let swayed = fond.clamp(0, FULL) * (100 - dial(MOTIVE_HONOR)) / FULL;
-        (100 + hard - mild).clamp(0, 200) * (100 - swayed) / 100
+        // And to a stickler the rule is the rule, whoever broke it (Amendment A-123).
+        let lawful = crate::traits::dial_of(view, head, OF_STYLE + STYLE_LAWFULNESS);
+        let swayed = (swayed * (2 * ORDINARY - lawful) / ORDINARY).min(100);
+        (100 + hard - mild + lawful - ORDINARY).clamp(0, 200) * (100 - swayed) / 100
     }
 }
 

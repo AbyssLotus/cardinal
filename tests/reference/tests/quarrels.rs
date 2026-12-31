@@ -36,6 +36,7 @@ fn together(who: &[u64], change: impl FnOnce(&mut WorldPackage)) -> City {
     pkg.minds.clear();
     pkg.speech_rules = None;
     pkg.motives.clear();
+    pkg.style.clear();
     pkg.kin.clear();
     let lamp = pkg.positions.iter().find(|p| p.entity_id == LAMP).unwrap();
     let (x, y) = (lamp.x, lamp.y);
@@ -142,6 +143,46 @@ fn a_second_wrong_weighs_more_and_is_longer_let_go_of() {
     let ([alone, faded], [more, less]) = (struck(0), struck(50));
     assert!(more > alone * 14 / 10, "{more} against {alone}");
     assert!(less < faded * 8 / 10, "{less} against {faded}");
+}
+
+#[test]
+fn whoever_only_hits_back_is_blamed_less_and_it_does_not_mount_up() {
+    // Alice and Bob come to blows as `first` says, with Erin looking on: how much the last blow, Alice's,
+    // has angered Bob, who has no conscience to be uneasy about his own, and Erin.
+    let last = |first: &[u64], answered: i64| {
+        let mut city = together(&[ALICE, BOB, ERIN], |p| {
+            p.norms.as_mut().unwrap().struck = -500;
+            p.feeling_rules.as_mut().unwrap().answered_percent = answered;
+            // Each blow a deed of its own.
+            p.tale_rules.as_mut().unwrap().same_hours = 0;
+            p.motives = vec![(BOB, vec![(MOTIVE_COMPASSION, 0), (MOTIVE_HONOR, 0)])];
+        });
+        for who in first {
+            let whom = if *who == ALICE { BOB } else { ALICE };
+            city.strike(*who, whom).run(6);
+        }
+        let before = [BOB, ERIN].map(|who| feels(&city, who, ANGER, ALICE));
+        city.strike(ALICE, BOB).run(6);
+        let after = [BOB, ERIN].map(|who| feels(&city, who, ANGER, ALICE));
+        [after[0] - before[0], after[1] - before[1]]
+    };
+    let [begun, _] = last(&[], 100);
+    assert_eq!(
+        last(&[], 40),
+        last(&[], 100),
+        "whoever began it is blamed in full"
+    );
+    let ([full, seen_full], [less, seen]) = (last(&[BOB], 100), last(&[BOB], 40));
+    assert!(less > 0 && less * 2 < full, "{less} against {full}");
+    assert!(
+        seen > 0 && seen * 2 < seen_full,
+        "{seen} against {seen_full}"
+    );
+    // Blow for blow is no worse than the first; blow upon blow is.
+    let [even, _] = last(&[ALICE, BOB], 100);
+    let [upon, _] = last(&[ALICE], 100);
+    assert!(even <= begun * 11 / 10, "{even} against {begun}");
+    assert!(upon > begun * 13 / 10, "{upon} against {begun}");
 }
 
 /// Finn, Gwen and Dave together, where fondness is quick to grow; Finn and Gwen are made for each
@@ -417,6 +458,62 @@ fn whoever_has_struck_back_leaves_it_at_that_for_a_while() {
     assert_eq!(blows, 1);
 }
 
+/// How many blows `who`, who is as vengeful as can be, strikes in the `hours` after Alice has struck Bob
+/// before their eyes, as fond of Bob as `fond`; and whether she insults them every hour after.
+fn blows(who: u64, fond: i64, hours: u64, insults: bool) -> u32 {
+    let rules = with_tick_seconds(60);
+    let mut city = together(&[ALICE, BOB, ERIN], |p| {
+        p.minds = rules.minds.iter().filter(|m| m.0 == who).copied().collect();
+        p.motives = vec![(who, vec![(MOTIVE_VENGEANCE, 100), (MOTIVE_HONOR, 0)])];
+        p.roles.clear();
+        p.post_rules = None;
+        p.routines.clear();
+        p.kin = vec![(ERIN, BOB, fond)];
+        // Anger that a blow does not spend, nor fear hold back.
+        p.norms.as_mut().unwrap().struck = -5_000;
+        p.feeling_rules.as_mut().unwrap().stranger_percent = 100;
+        p.feeling_rules.as_mut().unwrap().again_percent = 100;
+        p.fear_rules = None;
+    });
+    city.strike(ALICE, BOB).run(6);
+    city.release(who);
+    let mut blows = 0;
+    let did = FactKey::new(e(who), physical::schema::DID);
+    for minute in 0..hours * HOUR {
+        if insults && minute % HOUR == HOUR - 1 {
+            city.say(ALICE, INSULT, who, 0);
+        }
+        city.run(1);
+        let last = city.store().read(did);
+        blows += u32::from(last.is_some_and(|f| {
+            f.provenance.tick == city.tick && f.value == Value::Int(physical::schema::DID_STRIKE)
+        }));
+    }
+    blows
+}
+
+#[test]
+fn nobody_comes_to_blows_over_what_was_done_to_just_anyone() {
+    assert_eq!(
+        blows(ERIN, 2_000, 3, false),
+        0,
+        "it is not hers to pay back"
+    );
+    assert_eq!(
+        blows(ERIN, 9_500, 3, false),
+        1,
+        "but for someone dear to her"
+    );
+}
+
+#[test]
+fn a_blow_paid_back_is_done_with() {
+    // However angry he still is, and however long he has got over having seen to it.
+    assert_eq!(blows(BOB, 0, 30, false), 1);
+    // Nor is what Alice says to him about it a new one.
+    assert_eq!(blows(BOB, 0, 30, true), 1);
+}
+
 #[test]
 fn whoever_is_struck_is_afraid_and_less_so_once_it_is_made_up() {
     let afraid = |bold: i64| {
@@ -661,6 +758,8 @@ fn whoever_is_caught_lying_about_someone_does_not_try_it_again() {
             p.speech_rules = rules.speech_rules;
             p.talk_rules.as_mut().unwrap().garble_percent = 0;
             p.motives = vec![(ERIN, vec![(MOTIVE_HONOR, 5)])];
+            // Who likes a liar the less is another matter (Amendment A-124).
+            p.affinity_rules = None;
             p.safety_rules = None;
             p.roles.clear();
             p.post_rules = None;

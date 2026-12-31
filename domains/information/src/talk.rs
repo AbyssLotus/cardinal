@@ -235,6 +235,8 @@ impl System for Earshot {
 }
 
 const HEARING_READS: &[FactType] = &[
+    IMPRESSION,
+    MIND_STYLE,
     crate::schema::LIVING_YOUTH,
     HEARD,
     PROMISED,
@@ -338,7 +340,10 @@ impl Hearing {
 
     /// How far `listener` trusts what `speaker` says, in hundredths of a percent.
     fn trust(&self, view: &dyn CommittedView, listener: EntityId, speaker: EntityId) -> i64 {
-        let base = self.rules.trust_percent.clamp(0, 100) * 100;
+        // Some believe anyone, and some nobody (Amendment A-123).
+        let ready = dial(view, listener, MIND_STYLE, TRUSTFULNESS);
+        let base = self.rules.trust_percent.clamp(0, 100) * 100 * ready / ORDINARY;
+        let base = base.min(FULL);
         let fond = int(view, FactKey::pair(listener, AFFECTION, speaker)).unwrap_or(0);
         let angry = view
             .read(FactKey::pair(listener, FELT_ANGER, speaker))
@@ -347,6 +352,11 @@ impl Hearing {
         // And how far their word has been good (Amendment A-106).
         let record = int(view, FactKey::pair(listener, TRUST, speaker)).unwrap_or(0) / 2;
         let trusted = (base + (FULL - base) * fond / FULL - angry + record).clamp(0, FULL);
+        // Whoever one takes for a liar one believes the less, and the plain-spoken the more (Amendment
+        // A-125).
+        let plain =
+            crate::impressions::thinks(view, listener, speaker, crate::impressions::CANDOUR);
+        let trusted = (trusted * (ORDINARY + plain) / (2 * ORDINARY)).min(FULL);
         // Once caught in a lie, one is not believed as one was, for as long as it is remembered
         // (Amendment A-92).
         let lied = view
@@ -826,6 +836,7 @@ impl System for Hearing {
                         doubted.insert((mind, tale), (left, from, act));
                     }
                 }
+                let heard_wrong = read(TALE_FROM).is_some();
                 for &listener in &near {
                     if as_is.by == Some(listener) || laid_on == Some(listener) {
                         continue; // one knows what one did, and did not
@@ -844,7 +855,13 @@ impl System for Hearing {
                     // one already has a grievance against.
                     let mut rng = ctx.rng(listener.raw() ^ tale.raw().rotate_left(17));
                     let wrong = [TOOK, STRUCK, BURNED, BROKE, KILLED].contains(&done);
-                    if wrong && rng.below(100) < self.rules.garble_percent.max(0) as u64 {
+                    // The worse one's memory, the likelier.
+                    let muddles = 2 * ORDINARY - dial(view, listener, MIND_STYLE, MEMORY);
+                    let garbles = self.rules.garble_percent.max(0) * muddles / ORDINARY;
+                    // But one mishears only what is news, and what has been got wrong once is passed on as
+                    // it is: or every tale would breed others without end (Amendment A-127).
+                    let news = saw.is_none() && !heard_wrong;
+                    if wrong && news && rng.below(100) < garbles as u64 {
                         by = self
                             .grievance(view, listener)
                             .filter(|g| *g != whom && *g != speaker)

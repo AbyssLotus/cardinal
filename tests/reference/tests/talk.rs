@@ -134,6 +134,39 @@ fn a_tale_misheard_falls_on_whom_one_was_ready_to_blame() {
     assert!(store.read(FactKey::new(other, TALE_FROM)).is_none());
 }
 
+#[test]
+fn a_tale_is_misheard_once_and_not_by_whoever_saw_it() {
+    // Dave is angry with Bob, and Finn with Alice, who takes what is Erin's; and nobody listens well.
+    let told = |saw: bool| {
+        let mut city = by_the_lamp(&[ALICE, FINN, BOB, DAVE, ERIN], |p| {
+            p.talk_rules.as_mut().unwrap().garble_percent = 100;
+            p.owners.iter_mut().find(|o| o.0 == LAMP).unwrap().1 = ERIN;
+        });
+        city.strike(BOB, DAVE).run(3);
+        city.strike(ALICE, FINN).run(6);
+        for (who, by) in [(DAVE, BOB), (FINN, ALICE)] {
+            let angry = FactKey::pair(e(who), ANGER, e(by));
+            assert!(city.store().read(angry).is_some(), "{who} with {by}");
+        }
+        city.rest(DAVE, !saw).rest(FINN, true).run(3);
+        city.take(ALICE, LAMP).run(5);
+        // Neither Alice nor Bob is awake to deny it.
+        city.rest(DAVE, false).rest(FINN, true);
+        city.rest(ALICE, true).rest(BOB, true).run(3);
+        let (tale, _) = theft(&city, ERIN, ALICE).expect("she saw it");
+        city.say(ERIN, TELL, DAVE, tale.raw()).run(3);
+        city
+    };
+    assert_eq!(theft(&told(true), DAVE, BOB), None, "he saw who it was");
+    let mut city = told(false);
+    let (heard, _) = theft(&city, DAVE, BOB).expect("he heard that it was Bob");
+    // As Dave has it, so has Finn, whomever he would sooner it had been.
+    city.rest(FINN, false).run(3);
+    city.say(DAVE, TELL, FINN, heard.raw()).run(3);
+    assert_eq!(theft(&city, FINN, BOB).map(|t| t.0), Some(heard));
+    assert_eq!(theft(&city, FINN, ALICE), None);
+}
+
 /// `of` told by Erin to `to`, and laid on Dave.
 fn lie(city: &mut City, to: u64, of: EntityId) {
     city.say(ERIN, TELL, to, of.raw());

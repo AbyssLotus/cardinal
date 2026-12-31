@@ -252,6 +252,7 @@ grief_fade_per_day = 150            # grief for one's nearest lasts two months
 grief_above = 1500
 again_percent = 50                  # each other wrong by the same person makes one weigh half as much more
 again_most = 4
+answered_percent = 40               # who only hits back is blamed less than who began it (A-127)
 kin_percent = 20                    # a fifth of a grave wrong is held against the family
 kin_above = 2500
 
@@ -270,6 +271,7 @@ fade_per_day = 500                  # of a blow, three days
 step_seconds = 21600                # four times a day, and in two days most of the way
 pace_percent = 15
 content = 2000
+cheerful = 1500                     # the brightest, and as far the other way the gloomiest (A-123)
 loved = 2000
 proud = 3000
 grateful = 1500
@@ -301,6 +303,7 @@ fade_per_day = 50                   # a theft is held against one for a month
 [rules.esteem]
 willing_percent = 30
 plot_percent = 50
+no_good = 2000                      # (A-125)
 
 # From someone near, it is the worse (Amendment A-106).
 [rules.betrayal]
@@ -416,6 +419,22 @@ go_points = 500
 fond_above = 7000
 
 # How what people live through changes them, for good (Amendment A-112), in points of a dial.
+# How what people are like bears on how they get on (Amendment A-124).
+[rules.affinity]
+differ = 50                         # as far apart as people often are, a tenth less fond
+likeable = 60
+rivals = 60
+
+# How people come to be thought of (Amendment A-125).
+[rules.impressions]
+step_percent = 20
+fade_days = 5
+
+[rules.nature]
+yielding = 3000                     # the softest do for anyone what others do for a friend (A-123)
+cannot_say_no = 25
+forget_percent = 80
+
 [rules.character]
 cowed = 3
 embittered = 6
@@ -425,6 +444,9 @@ bereaved = 5
 softened = 1
 near_above = 6000
 most = 25
+habit = 1                           # what one does often enough one becomes (A-126)
+habit_times = 5
+mellow_days = 10
 
 # What people want of their lives (Amendments A-113, A-114).
 [rules.ambitions]
@@ -484,6 +506,7 @@ plead_above = 7000                  # a close friend of both
 [rules.heads]
 against_percent = 50
 anger_above = 1500
+fit_points = 20                     # (A-125)
 settle_days = 30                    # a new head has a month to show what they are like (A-120)
 sworn_weight = 2                    # and each of those in a plot together counts for two (A-98)
 
@@ -539,6 +562,7 @@ scruple_points = 250                # an ordinary conscience would rather go wit
 amends_above = 1000
 confront_above = 1000
 revenge_above = 8000                # and with ordinary honour and vengefulness, to strike them
+avenge_above = 7000                 # for a close friend one comes to blows, and not for just anyone (A-127)
 
 # Asking things of each other (Amendment A-63).
 [rules.bidding]
@@ -1571,6 +1595,75 @@ part_below = 3000                   # both this cool: they part
 2081 = candour:20, boldness:25                                  # Kit
 2082 = candour:85                                               # Lena
 2084 = persistence:70                                           # Nell
+
+[traits]
+# What people here call each other (Amendment A-122): what a trait is chiefly about first, in points of
+# a dial above or below most people's. The dials are those of [motives] and [style].
+kind = kindness:+20, compassion:+15
+cold_hearted = compassion:-25, kindness:-20
+generous = acquisitiveness:-20, kindness:+20
+greedy = acquisitiveness:+30, honor:-10
+upright = honor:+25, candour:+10
+unscrupulous = honor:-30, lawfulness:-15
+a_liar = candour:-30, honor:-15
+plain_spoken = candour:+30
+a_stickler = lawfulness:+30, order:+20
+lawless = lawfulness:-30, independence:+15
+a_pushover = firmness:-30, boldness:-10
+stubborn = firmness:+30
+hot_tempered = temper:+30, vengeance:+10
+even_tempered = temper:-25
+forgiving = forgiveness:+30, vengeance:-15
+unforgiving = forgiveness:-30, vengeance:+15
+forgetful = memory:-30
+sharp_witted = memory:+30, foresight:+15
+a_gossip = discretion:-30, sociability:+10
+discreet = discretion:+30
+trusting = trustfulness:+30
+suspicious = trustfulness:-30, caution:+10
+cheerful = cheer:+30
+gloomy = cheer:-30
+brave = boldness:+30, caution:-10
+timid = boldness:-25, caution:+15
+hard_working = industry:+30, persistence:+10
+lazy = industry:-30, comfort:+15
+high_minded = idealism:+30, honor:+10
+ambitious = power:+20, status:+25
+
+[character]
+# mind = what they are; with "very" for half as much again, "mildly" for half
+2001 = trusting, mildly cheerful                                # Alice
+2002 = even_tempered                                            # Bob
+2003 = hard_working, stubborn                                   # Carol
+2004 = discreet, very lawless                                   # Dave
+2005 = high_minded, forgetful                                   # Erin
+2013 = trusting                                                 # Finn
+2014 = forgiving                                                # Gwen
+2015 = very a_stickler, sharp_witted                            # Osric: exact
+2016 = cheerful, a_gossip, forgetful                            # Ned: loud and easy
+2030 = lawless                                                  # Perrin: restless
+2040 = forgiving, even_tempered                                 # Hal: placid
+2041 = very a_gossip                                            # Ida: takes an interest in everyone
+2050 = very stubborn, a_stickler                                # Captain Quill: used to being obeyed
+2051 = cheerful, hot_tempered                                   # Tobb: rough and good-humoured
+2052 = a_stickler, gloomy                                       # Hugh: dutiful
+2060 = even_tempered, a_pushover                                # Wilf: slow to anger
+2062 = suspicious                                               # Amos: careful of what is his
+2063 = a_pushover, trusting                                     # Tilly: kind
+2070 = very hot_tempered, unforgiving                           # Bram: hot at the forge and off it
+2080 = a_gossip, cheerful                                       # Jory: a tease
+2081 = very a_pushover, discreet                                # Kit: shy
+2082 = sharp_witted, stubborn                                   # Lena: sharp
+2083 = discreet, gloomy                                         # Rowan: fond of quiet
+2084 = unforgiving, ambitious                                   # Nell: proud
+# Fenwick
+4101 = high_minded, stubborn                                    # Maud
+4102 = forgetful, forgiving                                     # Osk
+4103 = a_gossip                                                 # Wren
+4104 = discreet, suspicious                                     # Edda
+4105 = lazy, cheerful                                           # Tam
+4106 = greedy                                                   # Corin
+4107 = trusting, a_pushover                                     # Jess
 
 [kin]
 # who is kin to whom, and how fond of each other they begin (Amendment A-61)

@@ -17,6 +17,7 @@ pub mod loader;
 pub mod model;
 pub mod names;
 pub mod parse;
+pub mod people;
 pub mod validate;
 pub mod version;
 

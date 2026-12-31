@@ -68,6 +68,8 @@ pub struct WorldPackage {
     pub heartbreak_rules: Option<living::feelings::HeartbreakRules>,
     /// How what people live through changes them (Amendment A-112), if it does.
     pub character_rules: Option<minds::CharacterRules>,
+    /// What it comes to that some cannot say no, and some forget (Amendment A-123).
+    pub nature_rules: Option<minds::NatureRules>,
     /// What people want of their lives (Amendments A-113, A-114), if anything.
     pub ambition_rules: Option<minds::AmbitionRules>,
     /// The illness that goes about (Amendment A-115), if one does.
@@ -84,6 +86,10 @@ pub struct WorldPackage {
     pub kinship_rules: Option<information::systems::KinshipRules>,
     /// How little ones are looked after (Amendment A-119), if they are.
     pub rearing_rules: Option<minds::RearingRules>,
+    /// How people come to be thought of (Amendment A-125).
+    pub impression_rules: Option<information::impressions::ImpressionRules>,
+    /// How what people are like bears on how they get on (Amendment A-124).
+    pub affinity_rules: Option<information::systems::AffinityRules>,
     /// How talk carries, and how far it is believed (Amendment A-61).
     pub talk_rules: Option<information::talk::TalkRules>,
     /// How lonely one grows with no one to talk to (Amendment A-61).
@@ -230,6 +236,11 @@ pub struct WorldPackage {
     pub motives: Vec<(u64, Vec<(i64, i64)>)>,
     /// Each mind's style (Amendment A-51): `(mind, [(style code, dial)])`, dials 0 to 100.
     pub style: Vec<(u64, Vec<(i64, i64)>)>,
+    /// What this world calls people by (Amendment A-122): names for ways their dials may lie.
+    pub traits: Vec<minds::traits::Trait>,
+    /// Whom it calls what: `(mind, [(trait, how much of it in percent)])`. What that makes of their
+    /// dials is in [`motives`](Self::motives) and [`style`](Self::style) already.
+    pub characters: Vec<(u64, Vec<(String, i64)>)>,
     /// The kinds of need that can arise (Amendment A-11), each an entity with its rules.
     pub need_kinds: Vec<NeedKindSpec>,
     /// Deposits that regrow and yield items when picked (Amendment A-15): every one a node,

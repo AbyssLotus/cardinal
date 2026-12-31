@@ -16,9 +16,10 @@ use std::process::ExitCode;
 
 const USAGE: &str = "\
 cardinal tell WORLD [options]        let the world run, and tell what happens
+cardinal people WORLD [options]      what everyone is like; and what they are taken for, after --days
 cardinal why WORLD NUMBER [options]  let it run until that event, and tell what led to it
 
-  --days N      how long to let it run (tell: 7; why: 400 at most)
+  --days N      how long to let it run (tell: 7; people: 0; why: 400 at most)
   --tick N      seconds of the world's time to a tick (the world's own, if not given)
   --seed N      the run's seed (1)
   --who NAME    only what concerns this person, place, or thing
@@ -76,6 +77,7 @@ struct Run {
     narrator: Narrator,
     history: History<Notable>,
     names: packages::Names,
+    package: packages::WorldPackage,
     seed: u64,
     ticks_a_day: u64,
     tick: u64,
@@ -96,7 +98,8 @@ impl Run {
             history: narrator.history(),
             world,
             narrator,
-            names: package.names,
+            names: package.names.clone(),
+            package,
             seed: o.seed,
             ticks_a_day: 86_400_000 / tick_ms.max(1),
             tick: 0,
@@ -166,6 +169,31 @@ fn tell(o: &Options) -> Result<(), String> {
     Ok(())
 }
 
+fn people(o: &Options) -> Result<(), String> {
+    let mut run = Run::new(o)?;
+    let before = packages::people::people(&run.package, run.world.store());
+    for _ in 0..o.days.unwrap_or(0) * run.ticks_a_day {
+        run.step()?;
+    }
+    let mut out = std::io::stdout().lock();
+    let list = |words: &[String]| match words.is_empty() {
+        true => "like anyone".to_string(),
+        false => words.join(", "),
+    };
+    for now in packages::people::people(&run.package, run.world.store()) {
+        let name = run.narrator.name(now.who);
+        let mut line = format!("{name}: {}", list(&now.is));
+        if let Some(was) = before.iter().find(|p| p.who == now.who && p.is != now.is) {
+            line += &format!(" (was: {})", list(&was.is));
+        }
+        if !now.seems.is_empty() {
+            line += &format!("; taken to be: {}", list(&now.seems));
+        }
+        writeln!(out, "{line}").map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn why(o: &Options) -> Result<(), String> {
     let wanted: u64 = o
         .plain
@@ -188,6 +216,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let done = match args.first().map(String::as_str) {
         Some("tell") => Options::parse(&args[1..]).and_then(|o| tell(&o)),
+        Some("people") => Options::parse(&args[1..]).and_then(|o| people(&o)),
         Some("why") => Options::parse(&args[1..]).and_then(|o| why(&o)),
         _ => {
             print!("{USAGE}");

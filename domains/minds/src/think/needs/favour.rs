@@ -20,6 +20,12 @@ impl Think {
             };
             let age = self.clock.ms_at(w.tick) - self.clock.ms_at(duty.provenance.tick.min(w.tick));
             let lapsed = age > r.lasts_seconds.max(0) as u64 * 1000;
+            // And some things go out of one's head, once one has been about something else for a while
+            // (Amendment A-123).
+            let soon = r.lasts_seconds.max(0) as u64 * 1000 / 4;
+            if age >= soon && self.forgets(mind, asker, duty.provenance.tick) {
+                continue;
+            }
             if agreed <= 0 || lapsed || mind.shut.contains(&asker) || mind.knows_dead(asker) {
                 continue;
             }
@@ -44,6 +50,16 @@ impl Think {
                 _ => {}
             }
         }
+    }
+
+    /// Whether `mind` forgets what it said it would do for `asker` at `tick`: the worse its memory, the
+    /// likelier; and nobody of ordinary memory does.
+    fn forgets(&self, mind: &Mind, asker: EntityId, tick: u64) -> bool {
+        let short = ORDINARY - mind.dial(STYLE, crate::schema::STYLE_MEMORY);
+        let r = self.rules.nature.map_or(0, |r| r.forget_percent);
+        // The same for the same promise, however often it is looked at.
+        let this = mind.me.raw() ^ asker.raw().rotate_left(20) ^ tick.rotate_left(40);
+        EntityId::from_raw(this).jitter(50) + 50 < r * short.max(0) / ORDINARY
     }
 
     /// To whoever said they were hungry, something to eat, if one has it or knows where it is and is

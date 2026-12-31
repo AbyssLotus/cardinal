@@ -8,8 +8,8 @@ use kernel::system::{Cadence, CommittedView, System, TickContext};
 use kernel::value::Value;
 
 /// How many motives and matters of style there are.
-const MOTIVES: i64 = 17;
-const STYLES: i64 = 4;
+const MOTIVES: i64 = crate::schema::MOTIVES.len() as i64;
+const STYLES: i64 = crate::schema::STYLES.len() as i64;
 /// How far from what its parents are, between them, a child's dials may lie.
 const OWN: i64 = 15;
 

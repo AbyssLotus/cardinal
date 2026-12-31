@@ -18,6 +18,7 @@ pub mod schema;
 pub mod seam;
 pub mod speech;
 pub mod think;
+pub mod traits;
 
 use kernel::domain::{Domain, ResolveError, Resolved};
 use kernel::fact::{Cardinality, FactType};
@@ -105,6 +106,9 @@ kernel::world_rules! {
         confront_above,
         /// How angry, for the ordinarily vengeful to think of striking them.
         revenge_above,
+        /// How fond one must be of someone to come to blows over what was done to them, and not only to
+        /// oneself (Amendment A-127).
+        avenge_above,
     }
 }
 
@@ -235,6 +239,9 @@ kernel::world_rules! {
         willing_percent,
         /// How much of it counts against a plot to be rid of them.
         plot_percent,
+        /// How much fonder one must be, to have for one's own someone one takes to have no honour nor
+        /// kindness in them at all (Amendment A-125); and less, someone one takes to be all of both.
+        no_good,
     }
 }
 
@@ -282,6 +289,21 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// What it comes to that some can say no and some cannot, and that some forget (Amendment A-123).
+    /// Without these, nobody is a pushover, nor forgetful of what they said they would do.
+    pub struct NatureRules in "rules.nature" {
+        /// How much readier the softest is than most to do as they are asked, and to give in to
+        /// threats, in hundredths of a percent; and how much slower the most stubborn.
+        yielding,
+        /// How soft one is, in points of the dial below the ordinary, who says yes to what they do not
+        /// know how to do, sooner than say so.
+        cannot_say_no,
+        /// How often the most forgetful forget what they said they would do, in percent.
+        forget_percent,
+    }
+}
+
+kernel::world_rules! {
     /// How what people live through changes them (Amendment A-112), in points of a dial. Without these,
     /// they are always as they were.
     pub struct CharacterRules in "rules.character" {
@@ -301,6 +323,12 @@ kernel::world_rules! {
         near_above,
         /// How far from what one was one can come to be.
         most,
+        /// How much one becomes what one does (Amendment A-126), when one has done it often enough.
+        habit,
+        /// How many times that is, of those one remembers.
+        habit_times,
+        /// How many days until one is a point nearer again to what one was, if nothing keeps one from it.
+        mellow_days,
     }
 }
 
@@ -455,6 +483,7 @@ impl Domain for MindsDomain {
                     ambitions: c.rules.ambitions,
                     disgrace: c.rules.disgrace,
                     secrets: c.rules.secrets,
+                    nature: c.rules.nature,
                 },
                 hungry,
             )));
@@ -466,7 +495,7 @@ impl Domain for MindsDomain {
         // What becomes of people by what they live through, and what they want (Amendments A-112,
         // A-113).
         if let Some(rules) = c.rules.character {
-            systems.push(Box::new(character::Character::new(rules)));
+            systems.push(Box::new(character::Character::new(c.clock, rules)));
         }
         if let Some(rules) = c.rules.ambitions {
             systems.push(Box::new(ambition::Ambitions::new(c.clock, rules)));
@@ -585,6 +614,11 @@ mod tests {
                     bed_percent: 150,
                     bed_most: 8_000,
                 }),
+                nature: Some(NatureRules {
+                    yielding: 3_000,
+                    cannot_say_no: 25,
+                    forget_percent: 80,
+                }),
                 character: Some(CharacterRules {
                     cowed: 3,
                     embittered: 6,
@@ -594,6 +628,9 @@ mod tests {
                     softened: 1,
                     near_above: 6_000,
                     most: 25,
+                    habit: 1,
+                    habit_times: 5,
+                    mellow_days: 10,
                 }),
                 ambitions: Some(AmbitionRules {
                     driven_above: 60,
@@ -623,6 +660,7 @@ mod tests {
                 esteem: Some(EsteemRules {
                     willing_percent: 30,
                     plot_percent: 50,
+                    no_good: 2_000,
                 }),
                 disgrace: Some(DisgraceRules {
                     shy_percent: 80,
@@ -661,6 +699,7 @@ mod tests {
                     amends_above: 1_500,
                     confront_above: 1_500,
                     revenge_above: 6_000,
+                    avenge_above: 7_000,
                 }),
                 quarrels: Some(QuarrelRules {
                     insult_above: 1_500,

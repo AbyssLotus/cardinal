@@ -3925,3 +3925,139 @@ that gets up and eats.
 
 **Rationale.** The gravely ill lay down as tired as anyone can be, which nothing outweighs. Those with someone to feed them
 got well; Ida, alone on her fen, starved in her bed with food beside her.
+
+---
+
+## A-122 — Traits (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Traits*)
+- `worlds/ashford.world`: `[traits]`, `[character]`
+- `cardinal people`
+
+**Change.** There are eight more dials of style: temper, forgiveness, memory, firmness, lawfulness, discretion,
+trustfulness and cheer. A world names traits in `[traits]`, each a name for moving some dials so far, what it is chiefly
+about first; and says in `[character]` who is what, `very` or `mildly`. Those come on top of what `[motives]` and `[style]`
+say. A world in which someone is two things nobody can be both of does not load. Nothing more is kept of a trait than
+the dials: whether someone is hot-tempered is read from their temper, so what changes a dial (Amendment A-112) can make
+them so, or no longer so. `cardinal people WORLD --days N` says what everyone is like, what they were, and what they are
+taken for (Amendment A-125).
+
+**Tests:** `tests/reference/tests/personality.rs` (what a trait moves, and what cannot be loaded); `minds::traits`.
+
+**Rationale.** Nobody thinks of people in dials, whoever writes them. And a trait kept beside the dials could come to say
+something else than what the person does.
+
+---
+
+## A-123 — What people are like in what they do (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*What traits do*)
+- `worlds/ashford.world`: `[rules.nature]`; `cheerful` in `[rules.mood]`
+
+**Change.** Someone all of whose dials are ordinary does just as before. Otherwise:
+- **Temper**: anger rises the higher, by half as much again at the most, and is over the sooner. (By twice as much, one
+  smith with a very hot temper was behind most of the blows struck in town.)
+- **Forgiveness**: anger fades the faster, and amends make up for more.
+- **Memory**: what others did is remembered for longer; what one is told is taken in rightly. The forgetful, once something
+  has come between, may not think again of what they said they would do.
+- **Firmness**: those who have little do what they are asked, by people they would refuse if they could; say yes to what they
+  do not know how to do; give in to threats; and swallow what they have against others. The stubborn do the opposite, and are
+  slow to say they are sorry.
+- **Lawfulness**: to take what is another's weighs the more, and so does having broken a rule. Wrongs done to strangers matter;
+  a stickler has a word for whoever does them, tells of them, and shields no friend. As a head, one judges the harder, and by
+  liking the less.
+- **Discretion**: what one is told in confidence stays so, and one tells fewer people less of what others did.
+- **Honesty** is honour and candour together: who lies is not only whoever has no honour, but whoever does not mind saying
+  what is not so.
+- **Trustfulness**: how far one believes what one is told.
+- **Cheer**: where one's mood comes to rest.
+- **Ideals** (which did nothing before): wrongs done to strangers matter.
+
+Nothing of this has a say in whom one loves: nobody comes to love someone for not being able to say no.
+
+**Tests:** `tests/reference/tests/personality.rs` (one for each). Two worlds of ordinary people ran for twenty days to the same
+bit before and after.
+
+**Rationale.** Two people with different dials went for different things, and dealt with each other much alike.
+
+---
+
+## A-124 — Getting on (2026-12)
+
+**Edits:**
+- Vol. III Ch. 5 (*Getting on*)
+- `worlds/ashford.world`: `[rules.affinity]`
+
+**Change.** How fond two people can come to be of each other goes by their temperaments, as before; less, by how far they
+differ in what matters to them (honour, kindness, compassion, ideals, work, their own way, the rules); more for one who is
+easy to like (kind, cheerful, forgiving, not hot-tempered); and less for two who would both have their own way.
+
+**Tests:** `tests/reference/tests/personality.rs` (those who mind about the same things).
+
+**Rationale.** Who got on with whom went by three numbers that stood for nothing anyone does.
+
+---
+
+## A-125 — What people take each other for (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*Impressions*); Vol. III Ch. 9 (*Heads*)
+- `worlds/ashford.world`: `[rules.impressions]`; `no_good` in `[rules.esteem]`; `fit_points` in `[rules.heads]`
+
+**Change.** Nobody can tell what anyone is like but by what they do. Each tale a mind comes to believe moves its idea of whoever
+did it: that they are kind, for a gift; hot-tempered, for a blow; no keeper of secrets, for a betrayal; and the more, the
+surer it is. So a false tale makes for a false idea. An idea nothing bears out fades. One confides in nobody one takes for a
+gossip, demands nothing with threats of anyone one takes to be firm, asks no help of the unkind and forgetful, believes a
+liar less, must be the fonder of whoever one takes to be no good to have them for one's own; and a town has for its head
+whom it takes to be honest, kind, firm and law-abiding, before others it likes as well.
+
+**Tests:** `tests/reference/tests/personality.rs` (known by a deed, wrongly by a tale, and a town's choice).
+
+**Rationale.** A reputation is a story of its own, above all a wrong one.
+
+---
+
+## A-126 — Becoming what one does (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Marked by it*)
+- `worlds/ashford.world`: `habit`, `habit_times`, `mellow_days` in `[rules.character]`
+
+**Change.** Every `habit_times` of a deed of one kind that one remembers having done moves one's dials toward whoever does such
+things: the thief comes to mind less about what is whose, whoever gives grows kinder, whoever says no finds it easier. And a
+dial that has been moved, by this or by what one lived through (Amendment A-112), comes back a point every `mellow_days`,
+unless something has just moved one again.
+
+**Tests:** `tests/reference/tests/personality.rs` (a habit, and out of it).
+
+**Rationale.** People were changed only by what was done to them, and for good.
+
+---
+
+## A-127 — An end to a quarrel (2026-12)
+
+**Edits:**
+- Vol. II Ch. 4 (*What is said is believed as far as the speaker is*)
+- Vol. V Ch. 9 §9.3 (*Grounds for quarrel*, *Amends and grievances*)
+- `worlds/ashford.world`: `answered_percent` in `[rules.feelings]`, `avenge_above` in `[rules.regard]`
+
+**Change.**
+- **One mishears only what is news**, and a tale that has been got wrong once is passed on as it is.
+- **Wrongs that were paid back do not add up.** What makes a wrong weigh the more (Amendment A-78) is how many the same person
+  has done one *over* those one has done them. And whoever does wrong to someone who did them as much is blamed for it
+  `answered_percent` as much as if they had begun it, by whoever it was done to and whoever hears of it.
+- **One comes to blows over what was done to oneself**, or to someone one is as fond of as `avenge_above`; not over what
+  was done to anyone else. Each blow pays back a wrong, and there is no more to strike for once all are paid; but for a
+  killing, which never is. Words may earn a first blow, and what is said to one for having struck it earns no other. Whoever has
+  done nobody any harm one knows of, and one is angry with for their family's sake (Amendment A-84), one may strike once.
+
+**Tests:** `talk.rs` (a tale misheard once), `quarrels.rs` (whoever only hits back; what was done to just anyone; a blow
+paid back).
+
+**Rationale.** Over a year, a town of marked people (Amendments A-122 to A-126) came to brawl without end, which fifteen
+days had not shown. Every misheard tale was a new tale, to be told and misheard again: with some who tell everything and some
+who remember badly, each bred more than one other, and in a fortnight with eight blows struck there were fifty-four tales
+of blows that never were, each of them believed and resented. And whoever struck someone was insulted for it, and had a
+new reason to strike.

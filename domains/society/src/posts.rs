@@ -5,8 +5,8 @@
 
 use crate::judgement::BANISHED;
 use crate::schema::{
-    ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER, MOTIVE,
-    OWNER, RESPECT, ROLE, SENTENCE, SWORN, TEMPERAMENT, YOUTH,
+    ACT_TAKE_POST, AFFECTION, ANGER, HEAD, HEALTH, IMPRESSION, JOB_LAST, JOB_OPEN, JOB_TO, MEMBER,
+    MOTIVE, OWNER, RESPECT, ROLE, SENTENCE, SWORN, TEMPERAMENT, YOUTH,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -25,7 +25,12 @@ const ORDINARY: i64 = 50;
 /// one person's fondness.
 const AMBITION: i64 = 40;
 
+/// The dials that make people think someone fit to lead them: honour, kindness, firmness, and minding
+/// the rules — Minds'.
+const FIT_TO_LEAD: [i64; 4] = [12, 14, 108, 109];
+
 const POSTS_READS: &[FactType] = &[
+    IMPRESSION,
     ACT_TAKE_POST,
     AFFECTION,
     ANGER,
@@ -56,6 +61,10 @@ kernel::world_rules! {
         /// How many days a town gives whoever it has put in its head's place, before it turns against them
         /// in turn (Amendment A-120).
         settle_days,
+        /// How much each point counts for, by which someone takes another to be honest, kind, firm or a
+        /// keeper of the rules more than most, when a town chooses its head (Amendment A-125); in
+        /// hundredths of a percent of one person's fondness.
+        fit_points,
         /// How many each of those counts for who are in a plot against them together (Amendment A-98).
         sworn_weight,
     }
@@ -173,7 +182,17 @@ impl Posts {
                 .filter(|[which, _, _]| [STATUS, POWER].contains(which))
                 .map(|[_, dial, _]| dial - ORDINARY)
                 .sum();
-            fond - angry + ambition * AMBITION
+            // And what they take them to be like: a town wants someone honest, kind and firm, who keeps
+            // to the rules (Amendment A-125).
+            let fit: i64 = people
+                .iter()
+                .filter(|p| **p != who)
+                .flat_map(|p| view.read_all(FactKey::pair(*p, IMPRESSION, who)))
+                .filter_map(|f| f.value.as_vec3())
+                .filter(|[which, _, _]| FIT_TO_LEAD.contains(which))
+                .map(|[_, dial, _]| dial - ORDINARY)
+                .sum();
+            fond - angry + ambition * AMBITION + fit * self.heads.map_or(0, |r| r.fit_points)
         };
         people
             .iter()

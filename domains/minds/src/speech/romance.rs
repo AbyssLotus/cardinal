@@ -75,6 +75,10 @@ impl Speech {
             return false;
         };
         let fond = s.fond(to);
+        // Whoever it takes to be no good it must be the fonder of (Amendment A-125).
+        let good = (s.thinks(to, MOTIVE_HONOR) + s.thinks(to, MOTIVE_KINDNESS)) / 2;
+        let least =
+            least + self.bearing.esteem.map_or(0, |r| r.no_good) * (ORDINARY - good) / ORDINARY;
         // Never a child, nor whom one knew as one (Amendment A-117).
         if fond < least || s.own(FELT_YOUTH).is_some() || s.about(SEEMS_YOUNG, to).is_some() {
             return false;

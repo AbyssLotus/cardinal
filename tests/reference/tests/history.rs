@@ -162,7 +162,11 @@ fn a_history_keeps_what_led_to_what_it_keeps_and_lets_the_rest_go() {
         .into_iter()
         .map(|(_, id)| narrator.say(history.event(id).unwrap()).unwrap())
         .collect();
-    let fond = |s: &&String| s.contains(" had grown fond of ");
+    // Whichever way that last went: by being together, or by having been apart.
+    let fond = |s: &&String| {
+        s.contains(" had grown fond of ")
+            || s.contains(" for a while") && s.contains(" had not been with ")
+    };
     assert_eq!(why.iter().filter(fond).count(), 2, "both ways: {why:?}");
 }
 

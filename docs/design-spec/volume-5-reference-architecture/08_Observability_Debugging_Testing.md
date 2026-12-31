@@ -65,7 +65,7 @@ what-did event(E)?   — descent: everything downstream, cross-domain
 trace(A ⇒ B)?        — path: how the drought reached the price
 ```
 
-*As built (Amendment A-56).* `cardinal tell WORLD` lets a world run with no one playing and prints what happens that is worth telling, each event with its number; `--why` adds what led to it, and `--who` keeps to one person, place, or thing. `cardinal why WORLD NUMBER` answers *why* for one event. The world run again numbers its events the same, so nothing need be saved to ask.
+*As built (Amendment A-56).* `cardinal tell WORLD` lets a world run with no one playing and prints what happens that is worth telling, each event with its number; `--why` adds what led to it, and `--who` keeps to one person, place, or thing. `cardinal why WORLD NUMBER` answers *why* for one event. The world run again numbers its events the same, so nothing need be saved to ask. `cardinal people WORLD` (Amendment A-122) says what everyone is like, and after `--days` what they have become and are taken for.
 
 This tool is the debugger *most* engine work actually needs — the fifteen-month archaeology dig of Chapter 4's designer note, reduced to a query. It is read-only, runs against live worlds and saves alike, and its language is the historian's language (Vol. III Ch. 11's ask, delivered as tooling).
 

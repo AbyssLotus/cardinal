@@ -41,7 +41,8 @@ fn fond(city: &City, holder: u64, about: u64) -> i64 {
 
 #[test]
 fn finn_and_gwen_fall_in_love_and_the_courier_does_not() {
-    let mut city = still(|_| {});
+    // By their temperaments alone; what else they are like (Amendment A-124) is left out.
+    let mut city = still(|p| p.affinity_rules = None);
     city.run(3 * DAY);
     // Side by side, well matched: lovers by the third day, each way. Not the first: lying down,
     // their eyes are shut, and the hours they sleep side by side do not count as time together

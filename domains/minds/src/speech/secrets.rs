@@ -23,7 +23,9 @@ impl Speech {
         if let Some(Value::Entity(friend)) = s.known(tale).and_then(|k| k.confided).map(|f| f.value)
         {
             let sore = s.feels(FELT_ANGER, friend) > s.fond(friend);
-            if !sore && s.dial(MOTIVE, MOTIVE_HONOR) >= ORDINARY / 2 {
+            // It takes honour to mean to, and discretion to manage it (Amendment A-123).
+            let keeps = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(STYLE, STYLE_DISCRETION) - ORDINARY;
+            if !sore && keeps >= ORDINARY / 2 {
                 return true;
             }
         }
@@ -31,7 +33,10 @@ impl Speech {
             return false;
         };
         let wrong = s.kind_of(tale).is_some_and(|k| WRONGS.contains(&k));
-        if wrong && whom != s.me && s.fond(by) >= r.keep_above && s.fond(by) > s.fond(whom) {
+        let least = r.keep_above * (2 * ORDINARY - s.dial(STYLE, STYLE_DISCRETION)) / ORDINARY;
+        // Nor does a stickler shield a friend.
+        let shields = s.dial(STYLE, STYLE_LAWFULNESS) < 3 * ORDINARY / 2;
+        if wrong && shields && whom != s.me && s.fond(by) >= least && s.fond(by) > s.fond(whom) {
             return true;
         }
         let hushed = s.known(tale).and_then(|k| k.hushed);
@@ -53,6 +58,10 @@ impl Speech {
         let r = self.bearing.secrets?;
         let trust = s.about(TRUST, to).and_then(|f| f.value.as_int());
         if near.len() != 1 || s.fond(to) < r.confide_above || trust.unwrap_or(0) < 0 {
+            return None;
+        }
+        // Nor to one it takes for a gossip (Amendment A-125).
+        if s.thinks(to, OF_STYLE + STYLE_DISCRETION) < ORDINARY - 10 {
             return None;
         }
         let mine = s.tales().iter().filter(|t| t.by == Some(s.me));

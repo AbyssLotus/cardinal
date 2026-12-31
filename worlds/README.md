@@ -49,10 +49,15 @@ manor's lodger, starts a little dependent on poppy (`[dependence]`), and four vi
 wait on a shelf in the undercroft. There is an apple on the kitchen floor, and a lamp light
 enough to carry.
 
+What people are like is written in words the world itself defines: `[traits]` says that someone
+hot-tempered has so much more temper than most, `[character]` that Bram is `very hot_tempered,
+unforgiving`; and `cardinal people worlds/ashford.world --days 14 --tick 300` says what has become of
+them, and what they are taken for.
+
 Ashford is written in the engine's current single-file format: one `.world` file of
 `[sections]` (manifest, clock, rules, places, containment, positions, portals, bodies,
 facing, flags, motion, terrain, materials, organisms, regions, senses, knows, minds,
-routines). The directory layout above
+routines, traits, character). The directory layout above
 is where packages are headed as content packs, generation, and scenarios arrive.
 
 ## Destined residents

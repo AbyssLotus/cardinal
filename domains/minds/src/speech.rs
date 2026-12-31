@@ -6,9 +6,10 @@
 //! player could use.
 
 use crate::schema::*;
+use crate::traits::OF_STYLE;
 use crate::{
     AmbitionRules, BiddingRules, ComfortRules, CourtingRules, DisgraceRules, EsteemRules,
-    PrideRules, QuarrelRules, SchemeRules, SecretRules, SpeechRules, SpiritRules,
+    NatureRules, PrideRules, QuarrelRules, SchemeRules, SecretRules, SpeechRules, SpiritRules,
 };
 use kernel::fact::{Cause, Fact, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -38,6 +39,7 @@ const READS: &[FactType] = &[
     FELT_SHAME,
     SEEMS,
     RESPECT,
+    IMPRESSION,
     TRUST,
     CONFIDED,
     HUSHED,
@@ -126,6 +128,8 @@ pub struct Bearing {
     pub disgrace: Option<DisgraceRules>,
     /// What becomes of what is better not known (Amendment A-108).
     pub secrets: Option<SecretRules>,
+    /// What it comes to that some cannot say no (Amendment A-123).
+    pub nature: Option<NatureRules>,
 }
 
 mod bearing;
@@ -420,7 +424,7 @@ impl Speech {
         }
         // Not to one already told.
         let times = known.told.len() as i64;
-        if times >= self.rules.tell_times || known.told.contains(&Value::Entity(to)) {
+        if times >= self.tells(s) || known.told.contains(&Value::Entity(to)) {
             return None;
         }
         // Of a plot, nobody tells who is in it; nor whoever is fonder of the one whose it is than of
@@ -462,6 +466,14 @@ impl Speech {
         if words {
             worth /= 3;
         }
+        // Some cannot keep anything to themselves; and to some, a wrong is a thing to be told of
+        // (Amendment A-123).
+        if by != Some(s.me) {
+            worth = worth * self.chatter(s) / 100;
+            if s.kind_of(tale).is_some_and(|k| WRONGS.contains(&k)) {
+                worth = worth * (ORDINARY + s.dial(STYLE, STYLE_LAWFULNESS)) / (2 * ORDINARY);
+            }
+        }
         let mut laid_on = None;
         if whom == to || death {
             worth *= 2;
@@ -472,7 +484,7 @@ impl Speech {
             if WRONGS.contains(&kind) {
                 // But one with little honour may lay it on whoever one bears a grudge (Amendment
                 // A-62).
-                let honour = s.dial(MOTIVE, MOTIVE_HONOR);
+                let honour = s.honesty();
                 let other = s.grudge().filter(|g| *g != to && *g != whom)?;
                 if honour >= ORDINARY / 2 + self.cornered(s) {
                     return None;
@@ -488,7 +500,7 @@ impl Speech {
         // And lays what others did on whom they are angrier with than that (Amendment A-92).
         let deed = s.kind_of(tale)?;
         let done = [TALE_TOOK, TALE_STRUCK, TALE_BURNED, TALE_BROKE, TALE_KILLED].contains(&deed);
-        if done && by != Some(s.me) && s.dial(MOTIVE, MOTIVE_HONOR) < ORDINARY / 2 {
+        if done && by != Some(s.me) && s.honesty() < ORDINARY / 2 {
             let anger = |who| s.feels(FELT_ANGER, who);
             let other = s
                 .grudge()
@@ -526,7 +538,13 @@ impl Speech {
         }
         let points = self.rules.tale_points;
         let (kind, worth) = if by == to && WRONGS.contains(&kind) {
-            let near = if whom == s.me { FULL } else { s.fond(whom) };
+            // A stickler has a word for whoever does wrong, whomever they do it to; and whoever cannot
+            // stand up for themself swallows it (Amendment A-123).
+            let minds = (s.dial(STYLE, STYLE_LAWFULNESS) - ORDINARY).max(0) * FULL / ORDINARY;
+            let near = match whom == s.me {
+                true => FULL * s.dial(STYLE, STYLE_FIRMNESS) / ORDINARY,
+                false => s.fond(whom).max(minds),
+            };
             let anger = s.feels(FELT_ANGER, to);
             let worth = (points + anger / 10) * s.dial(STYLE, STYLE_CANDOUR) / ORDINARY;
             (
@@ -536,7 +554,12 @@ impl Speech {
         } else if by == s.me && whom == to && WRONGS.contains(&kind) {
             // Owning up: the more it weighs on one, and the more honour matters to one.
             let guilt = s.feels(FELT_GUILT, to) * s.dial(MOTIVE, MOTIVE_HONOR) / ORDINARY;
-            (SAY_SORRY, guilt * self.contrite(s) / 1000)
+            // The stubborn are slow to say it, and the soft are quick to.
+            let soft = 3 * ORDINARY - s.dial(STYLE, STYLE_FIRMNESS);
+            (
+                SAY_SORRY,
+                guilt * self.contrite(s) / 1000 * soft / (2 * ORDINARY),
+            )
         } else if by == to && whom == s.me && [TALE_GAVE, TALE_MENDED].contains(&kind) {
             let glad = s.feels(FELT_GRATITUDE, to);
             (
@@ -589,14 +612,19 @@ impl Speech {
             _ => {}
         }
         // Whom one fears one does as one is told by (Amendment A-91).
-        let standing = (self.standing(s, to) + s.feels(FELT_FEAR, to)).min(FULL);
+        let standing = self.standing(s, to) + s.feels(FELT_FEAR, to);
+        // And some can say no to nobody (Amendment A-123).
+        let standing = (standing + self.soft(s)).clamp(0, FULL);
         let conscience = s.dial(MOTIVE, MOTIVE_HONOR) + s.dial(MOTIVE, MOTIVE_COMPASSION);
         // The independent like being told less.
         let own_way = s.dial(MOTIVE, MOTIVE_INDEPENDENCE);
         let asks = match kind {
             SAY_BRING => r.bring_above,
             SAY_FOLLOW => r.follow_above * own_way / ORDINARY,
-            _ => r.strike_above * conscience / (2 * ORDINARY),
+            _ => {
+                let lawful = ORDINARY + s.dial(STYLE, STYLE_LAWFULNESS);
+                r.strike_above * conscience / (2 * ORDINARY) * lawful / (2 * ORDINARY)
+            }
         };
         Some(if standing >= asks { standing } else { 0 })
     }
@@ -617,11 +645,16 @@ impl Speech {
         } else {
             return None;
         };
+        // Nobody asks for help of someone they take to have none to give, or to forget (Amendment A-125).
+        let help = s.thinks(to, MOTIVE_KINDNESS) + s.thinks(to, OF_STYLE + STYLE_MEMORY);
+        if help < ORDINARY {
+            return None;
+        }
         let lately = s
             .about(ASKED_FOR, of)
             .is_some_and(|f| s.seconds_since(f.provenance.tick) < ASK_AGAIN);
         (!lately).then_some(Saying {
-            worth: self.rules.ask_points + self.standing(s, to) / 100,
+            worth: self.rules.ask_points + self.standing(s, to) / 100 + help - 2 * ORDINARY,
             to,
             kind,
             of: Some(of),
@@ -645,7 +678,9 @@ impl Speech {
         let angry = s.feels(FELT_ANGER, to);
         let roused = angry * s.dial(MOTIVE, MOTIVE_VENGEANCE) / ORDINARY
             * (2 * ORDINARY - s.dial(MOTIVE, MOTIVE_HONOR))
-            / ORDINARY;
+            / ORDINARY
+            * (ORDINARY + s.dial(STYLE, STYLE_FIRMNESS))
+            / (2 * ORDINARY);
         // Low, one is the shorter with people (Amendment A-101).
         let roused = roused * self.temper(s) / 100 - s.feels(FELT_FEAR, to);
         if angry == 0 {
@@ -748,7 +783,11 @@ impl Speech {
                 let yes = self.answer(s, to, [kind, of])? > 0;
                 let coin = || s.own(FELT_PURSE).and_then(|f| f.value.as_int());
                 let could = match kind {
-                    SAY_BRING => s.could_bring(EntityId::from_raw(of.max(0) as u64)),
+                    SAY_BRING => {
+                        // Whoever cannot say no does not say that they cannot, either (A-123).
+                        let what = EntityId::from_raw(of.max(0) as u64);
+                        self.says_yes_to_anything(s) || s.could_bring(what)
+                    }
                     SAY_DEMAND => coin().unwrap_or(0) > 0,
                     _ => true,
                 };

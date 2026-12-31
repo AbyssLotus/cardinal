@@ -8,13 +8,13 @@
 //! Those who saw the same thing the same way share one tale. A tale is remembered longer by those it
 //! concerns, and when no one is left who believes it, it is gone.
 
+use crate::schema::{dial, LIVING_BIRTH, LIVING_PARENT, MEMORY, ORDINARY};
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_COURSE, LIVING_HEALTH, LIVING_SICKNESS,
     LIVING_TENDED, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD,
     SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP,
     TALE_OF, TALE_TO, TALE_WHEN,
 };
-use crate::schema::{LIVING_BIRTH, LIVING_PARENT};
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
 use kernel::proposal::{Change, Proposal};
@@ -594,6 +594,7 @@ fn sure_of(view: &dyn CommittedView, mind: EntityId, tale: EntityId) -> bool {
 }
 
 const FADE_READS: &[FactType] = &[
+    crate::schema::MIND_STYLE,
     TALE,
     TALE_KIND,
     TALE_BY,
@@ -660,6 +661,9 @@ impl System for Oblivion {
         };
         let mut believed: BTreeSet<EntityId> = BTreeSet::new();
         for mind in view.entities_with(TALE) {
+            // Some remember what people do for longer than others (Amendment A-123).
+            let memory =
+                dial(view, mind, crate::schema::MIND_STYLE, MEMORY).max(ORDINARY / 5) as u64;
             for (tale, f) in view.read_about(mind, TALE) {
                 let concerns = [TALE_BY, TALE_TO]
                     .iter()
@@ -677,7 +681,12 @@ impl System for Oblivion {
                     self.rules.remember_days
                 };
                 let held = now.saturating_sub(self.clock.ms_at(f.provenance.tick));
-                if held >= days.max(0) as u64 * 24 * HOUR_MS {
+                // Nobody forgets who has died.
+                let memory = match kind {
+                    Some(KILLED | DIED) => ORDINARY as u64,
+                    _ => memory,
+                };
+                if held >= days.max(0) as u64 * 24 * HOUR_MS * memory / ORDINARY as u64 {
                     push(FactKey::pair(mind, TALE, tale), Change::Tombstone);
                     for fact in [crate::schema::CONFIDED, crate::schema::CONFIDED_TO] {
                         let key = FactKey::pair(mind, fact, tale);

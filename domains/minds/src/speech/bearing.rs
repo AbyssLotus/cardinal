@@ -16,6 +16,18 @@ impl Speaker<'_> {
         let held = self.about(RESPECT, of).and_then(|f| f.value.as_int());
         held.unwrap_or(0)
     }
+    /// Where it thinks `of`'s dial `which` stands (Amendment A-125): as anyone's, if it has no idea.
+    pub(super) fn thinks(&self, of: EntityId, which: i64) -> i64 {
+        let held = self.view.read_all(FactKey::pair(self.me, IMPRESSION, of));
+        let mut held = held.into_iter().filter_map(|f| f.value.as_vec3());
+        held.find(|[w, _, _]| *w == which)
+            .map_or(ORDINARY, |[_, dial, _]| dial)
+    }
+    /// How far it can be relied on not to lie: its honour, and how plain-spoken it is (Amendment A-123).
+    pub(super) fn honesty(&self) -> i64 {
+        let both = self.dial(MOTIVE, MOTIVE_HONOR) + self.dial(STYLE, STYLE_CANDOUR);
+        (both - ORDINARY).clamp(0, 2 * ORDINARY)
+    }
     fn pride(&self) -> i64 {
         self.level(self.own(FELT_PRIDE))
     }
@@ -26,6 +38,32 @@ impl Speech {
     pub(super) fn temper(&self, s: &Speaker) -> i64 {
         let r = self.bearing.spirits.map_or(0, |r| r.temper_percent);
         (100 - r * s.mood() / FULL).max(0)
+    }
+
+    /// How much readier `s` is than most to do as anyone would have it, for not being able to say no;
+    /// below nothing, for being stubborn (Amendment A-123).
+    pub(super) fn soft(&self, s: &Speaker) -> i64 {
+        let r = self.bearing.nature.map_or(0, |r| r.yielding);
+        r * (ORDINARY - s.dial(STYLE, STYLE_FIRMNESS)) / ORDINARY
+    }
+
+    /// Whether `s` would sooner say it will than own that it does not know how.
+    pub(super) fn says_yes_to_anything(&self, s: &Speaker) -> bool {
+        let soft = ORDINARY - s.dial(STYLE, STYLE_FIRMNESS);
+        self.bearing
+            .nature
+            .is_some_and(|r| r.cannot_say_no > 0 && soft >= r.cannot_say_no)
+    }
+
+    /// How readily `s` tells what others did, in percent (Amendment A-123).
+    pub(super) fn chatter(&self, s: &Speaker) -> i64 {
+        (2 * ORDINARY - s.dial(STYLE, STYLE_DISCRETION)) * 100 / ORDINARY
+    }
+
+    /// And to how many.
+    pub(super) fn tells(&self, s: &Speaker) -> i64 {
+        let loose = 3 * ORDINARY - s.dial(STYLE, STYLE_DISCRETION);
+        self.rules.tell_times * loose / (2 * ORDINARY)
     }
 
     /// How much more, or less, `s` would do for anyone, for the mood it is in.

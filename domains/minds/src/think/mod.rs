@@ -102,6 +102,8 @@ pub struct MindRules {
     pub rearing: Option<crate::RearingRules>,
     /// What is done about illness (Amendment A-115), if anything.
     pub nursing: Option<crate::NursingRules>,
+    /// What it comes to that some cannot say no, and some forget (Amendment A-123), if anything.
+    pub nature: Option<crate::NatureRules>,
     /// How what they live through changes people (Amendment A-112), if it does.
     pub character: Option<crate::CharacterRules>,
     /// What people want of their lives (Amendment A-113), if anything.

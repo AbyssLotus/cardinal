@@ -85,6 +85,9 @@ pub mod schema {
     pub const MOTIVE: FactType = FactType::new("mind.motive");
     /// How angry one is with another — **Living Systems'** (Amendment A-60).
     pub const ANGER: FactType = FactType::new("living.feeling.anger");
+    /// What someone takes another to be like, `[dial, where they think it stands, 0]` — **the information
+    /// layer's** (Amendment A-125).
+    pub const IMPRESSION: FactType = FactType::new("info.belief.character");
     /// What a person makes of another (Amendment A-105) — **the information layer's**.
     pub const RESPECT: FactType = FactType::new("info.respect");
     /// With whom one is in a plot against someone — **Minds'** (Amendment A-98), of the pair (mind, head).

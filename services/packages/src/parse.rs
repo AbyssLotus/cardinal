@@ -27,6 +27,7 @@ use living::purpose::PurposeRules;
 use living::systems::BlowRules;
 use living::systems::ClothesRules;
 use minds::judge::JudgeRules;
+use minds::traits::{Trait, OF_STYLE};
 use minds::BiddingRules;
 use minds::PostRules;
 use minds::RegardRules;
@@ -90,6 +91,8 @@ const RULE_TABLES: &[&str] = &[
     SchemeRules::SECTION,
     PromiseRules::SECTION,
     RivalryRules::SECTION,
+    information::systems::AffinityRules::SECTION,
+    information::impressions::ImpressionRules::SECTION,
     minds::RearingRules::SECTION,
     information::systems::KinshipRules::SECTION,
     living::birth::FamilyRules::SECTION,
@@ -99,6 +102,7 @@ const RULE_TABLES: &[&str] = &[
     living::illness::SicknessRules::SECTION,
     minds::AmbitionRules::SECTION,
     minds::CharacterRules::SECTION,
+    minds::NatureRules::SECTION,
     living::feelings::HeartbreakRules::SECTION,
     minds::CourtingRules::SECTION,
     minds::SecretRules::SECTION,
@@ -124,6 +128,28 @@ impl fmt::Display for ParseError {
             self.line, self.reason
         )
     }
+}
+
+/// What the traits named in `words`, each with how much of it one has, make of one's dials; or why
+/// nobody could be all of them (Amendment A-122).
+fn take_on(traits: &[Trait], words: &[(String, i64)]) -> Result<Vec<(i64, i64)>, String> {
+    let mut one: Vec<&Trait> = Vec::new();
+    let mut moves: Vec<(i64, i64)> = Vec::new();
+    for (name, much) in words {
+        let named = traits.iter().find(|t| t.name == *name);
+        let named = named.ok_or_else(|| format!("no trait named {name:?}"))?;
+        if let Some(other) = one.iter().find(|t| t.name == *name || t.clashes(named)) {
+            return Err(format!("nobody is both {} and {name}", other.name));
+        }
+        one.push(named);
+        for (dial, by) in &named.moves {
+            match moves.iter_mut().find(|(d, _)| d == dial) {
+                Some((_, sum)) => *sum += by * much / 100,
+                None => moves.push((*dial, by * much / 100)),
+            }
+        }
+    }
+    Ok(moves)
 }
 
 /// Parse a world file into a [`WorldPackage`].
@@ -308,6 +334,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut bond_above: Option<i64> = None;
     let mut part_below: Option<i64> = None;
     let mut temperament: Vec<(u64, [i64; 3])> = Vec::new();
+    let mut traits: Vec<Trait> = Vec::new();
+    let mut characters: Vec<(u64, Vec<(String, i64)>)> = Vec::new();
+    let mut character_lines: Vec<usize> = Vec::new();
     let mut kin: Vec<(u64, u64, i64)> = Vec::new();
     let mut need_kinds: Vec<NeedKindSpec> = Vec::new();
     let mut dependence: Vec<(u64, u64, i64)> = Vec::new();
@@ -702,6 +731,43 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
             "temperament" => {
                 let mind: u64 = parse_num(key, line_no)?;
                 temperament.push((mind, parse_ints::<3>(value, line_no, "a, b, c")?));
+            }
+            // What a world calls people by (Amendment A-122): `trait = dial:+points, dial:-points`.
+            "traits" => {
+                let mut moves = Vec::new();
+                for part in value.split(',') {
+                    let (name, by) = part.split_once(':').ok_or_else(|| {
+                        ParseError::at(line_no, format!("expected dial:points, got {part:?}"))
+                    })?;
+                    let dial = minds::traits::dial_named(name.trim()).ok_or_else(|| {
+                        ParseError::at(line_no, format!("no dial named {:?}", name.trim()))
+                    })?;
+                    let by: i64 = parse_num(by.trim().trim_start_matches('+'), line_no)?;
+                    if by == 0 || by.abs() > 50 {
+                        return Err(ParseError::at(line_no, "a trait moves a dial by 1 to 50"));
+                    }
+                    moves.push((dial, by));
+                }
+                if traits.iter().any(|t| t.name == key) {
+                    return Err(ParseError::at(line_no, format!("two traits named {key:?}")));
+                }
+                traits.push(Trait {
+                    name: key.to_string(),
+                    moves,
+                });
+            }
+            // What each mind is like, in those words: `mind = trait, very trait, mildly trait`.
+            "character" => {
+                let mind: u64 = parse_num(key, line_no)?;
+                let words = value.split(',').map(|part| {
+                    let part = part.trim();
+                    let much = part.split_once(' ').and_then(|(word, name)| {
+                        Some((name.trim().to_string(), minds::traits::how_much(word)?))
+                    });
+                    much.unwrap_or((part.to_string(), 100))
+                });
+                characters.push((mind, words.collect()));
+                character_lines.push(line_no);
             }
             // A mind's motives and style (Amendment A-51): `mind = name:dial, name:dial`.
             "motives" | "style" => {
@@ -1710,6 +1776,27 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let heartbreak_rules = table(living::feelings::HeartbreakRules::SECTION)
         .map(living::feelings::HeartbreakRules::from_table)
         .transpose()?;
+    for ((mind, words), line) in characters.iter().zip(character_lines) {
+        let has = take_on(&traits, words).map_err(|why| ParseError::at(line, why))?;
+        for (dial, by) in has {
+            let (of, code) = match dial >= OF_STYLE {
+                true => (&mut style, dial - OF_STYLE),
+                false => (&mut motives, dial),
+            };
+            if !of.iter().any(|(who, _)| who == mind) {
+                of.push((*mind, Vec::new()));
+            }
+            let own = of.iter_mut().find(|(who, _)| who == mind);
+            let own = &mut own.expect("just put there").1;
+            match own.iter_mut().find(|(c, _)| *c == code) {
+                Some((_, held)) => *held = (*held + by).clamp(0, 100),
+                None => own.push((code, (minds::schema::ORDINARY + by).clamp(0, 100))),
+            }
+        }
+    }
+    let nature_rules = table(minds::NatureRules::SECTION)
+        .map(minds::NatureRules::from_table)
+        .transpose()?;
     let character_rules = table(minds::CharacterRules::SECTION)
         .map(minds::CharacterRules::from_table)
         .transpose()?;
@@ -1736,6 +1823,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         .transpose()?;
     let rearing_rules = table(minds::RearingRules::SECTION)
         .map(minds::RearingRules::from_table)
+        .transpose()?;
+    let impression_rules = table(information::impressions::ImpressionRules::SECTION)
+        .map(information::impressions::ImpressionRules::from_table)
+        .transpose()?;
+    let affinity_rules = table(information::systems::AffinityRules::SECTION)
+        .map(information::systems::AffinityRules::from_table)
         .transpose()?;
     let fear_rules = table(FearRules::SECTION)
         .map(FearRules::from_table)
@@ -1808,6 +1901,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         blow_rules,
         tale_rules,
         fear_rules,
+        affinity_rules,
+        impression_rules,
         rearing_rules,
         kinship_rules,
         family_rules,
@@ -1817,6 +1912,9 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         sickness_rules,
         ambition_rules,
         character_rules,
+        nature_rules,
+        traits,
+        characters,
         heartbreak_rules,
         courting_rules,
         secret_rules,

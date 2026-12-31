@@ -276,6 +276,9 @@ pub const SEEMS: FactType = FactType::new("info.belief.seems");
 /// What a mind makes of the kind of person someone is (Amendment A-105), from −10,000 to 10,000: of
 /// the pair (mind, them). None, if it makes nothing of them either way.
 pub const RESPECT: FactType = FactType::new("info.respect");
+/// What a mind takes someone to be like (Amendment A-125): of the pair (mind, them), a set of
+/// `[dial, where it thinks it stands, 0]`; as anyone's, where there is none.
+pub const IMPRESSION: FactType = FactType::new("info.belief.character");
 /// What a mind makes of someone's word (Amendment A-106), as [`RESPECT`].
 pub const TRUST: FactType = FactType::new("info.trust");
 /// What someone last told another of the bond between them (Amendment A-109): of the pair (who said
@@ -353,6 +356,8 @@ pub const SOC_BOND: FactType = FactType::new("society.bond");
 pub const ECON_ESTATE: FactType = FactType::new("economy.estate");
 /// The intent to take up a post — **Society's** (Amendment A-65).
 pub const SOC_ACT_TAKE_POST: FactType = FactType::new("society.act.take_post");
+/// How a mind goes about things, `[style, dial, 0]` — **decision systems'** (Amendment A-51).
+pub const MIND_STYLE: FactType = FactType::new("mind.style");
 /// What a mind is driven by, `[motive, dial, 0]` — **decision systems'** (Amendment A-51).
 pub const MIND_MOTIVE: FactType = FactType::new("mind.motive");
 /// What a mind wants of its life — **Minds'** (Amendment A-113).
@@ -396,6 +401,7 @@ pub const OWNED: &[FactType] = &[
     FELT_SHAME,
     SEEMS,
     RESPECT,
+    IMPRESSION,
     TRUST,
     PLEDGED,
     BONDED,
@@ -547,3 +553,24 @@ pub const PHYS_SMOKE: FactType = FactType::new("physical.environment.smoke");
 pub const PHYS_BURNING: FactType = FactType::new("physical.fire.burning");
 /// That a fire is kept.
 pub const PHYS_KEPT_FIRE: FactType = FactType::new("physical.fire.kept");
+
+/// How `mind`'s dial `which` of `fact`, [`MIND_MOTIVE`] or [`MIND_STYLE`], stands; ordinary, if it has
+/// none.
+pub(crate) fn dial(
+    view: &dyn kernel::system::CommittedView,
+    mind: kernel::identity::EntityId,
+    fact: FactType,
+    which: i64,
+) -> i64 {
+    let held = view.read_all(kernel::fact::FactKey::new(mind, fact));
+    let mut held = held.into_iter().filter_map(|f| f.value.as_vec3());
+    held.find(|[w, _, _]| *w == which)
+        .map_or(ORDINARY, |[_, dial, _]| dial)
+}
+
+/// A dial's middle (Amendment A-51).
+pub(crate) const ORDINARY: i64 = 50;
+/// The dials of style that say how well one remembers, and how readily one believes (Amendment A-123).
+pub(crate) const MEMORY: i64 = 7;
+/// How readily one believes what one is told.
+pub(crate) const TRUSTFULNESS: i64 = 11;

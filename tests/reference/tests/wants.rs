@@ -67,8 +67,12 @@ fn erin_keeps_the_bottle_in_her_bedroom_and_leaves_bobs_lamp() {
 
 #[test]
 fn what_is_someone_elses_is_left_where_it_lies() {
-    // The bottle is Bob's: Erin sees it, believes it his, and leaves it be.
-    let mut city = ashford(|p| p.owners.push((BOTTLE, BOB)));
+    // The bottle is Bob's: Erin sees it, believes it his, and leaves it be. Dave, who minds no rule
+    // (Amendment A-122), would not.
+    let mut city = ashford(|p| {
+        p.owners.push((BOTTLE, BOB));
+        p.likes.retain(|l| l.0 != DAVE);
+    });
     city.run(12 * HOUR);
     assert_eq!(
         city.read(BOTTLE, CONTAINED_IN),

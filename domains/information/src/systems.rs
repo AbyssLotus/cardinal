@@ -21,7 +21,7 @@ use kernel::proposal::{Change, Proposal};
 use kernel::system::{Cadence, CommittedView, PerEntity, System, TickContext};
 use kernel::time::Step;
 use kernel::value::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 // Perception reads what is in view and the facts it reports about what is seen, the air and
 // the body it feels, the body's own intent and reports — and its own beliefs, to write only
@@ -1129,6 +1129,8 @@ impl PerEntity for Perception {
 
 // Fondness reads who each mind is watching, both minds' temperaments, and what it already feels.
 const FONDNESS_READS: &[FactType] = &[
+    crate::schema::MIND_MOTIVE,
+    crate::schema::MIND_STYLE,
     crate::schema::LIVING_PARENT,
     IN_SIGHT,
     MIND_TEMPERAMENT,
@@ -1159,6 +1161,65 @@ pub struct Fondness {
     per_hour: i64,
     fade_per_day: i64,
     kinship: Option<KinshipRules>,
+    affinity: Option<AffinityRules>,
+}
+
+kernel::world_rules! {
+    /// How what people are like bears on how they get on (Amendment A-124), in hundredths of a percent
+    /// of fondness for each point of a dial. Without these, only temperament does.
+    pub struct AffinityRules in "rules.affinity" {
+        /// How much less they come to be fond of each other for each point they differ, on the whole, in
+        /// what matters to them: honour, kindness, compassion, ideals, work, their own way, the rules.
+        differ,
+        /// How much more one comes to be fond of someone for each point that they are, on the whole,
+        /// easier to like than most: kind, cheerful, forgiving, and not hot-tempered.
+        likeable,
+        /// How much less two come to be fond of each other for each point that both of them, and so the
+        /// lesser of the two, would have things their own way more than most: in power, and in firmness.
+        rivals,
+    }
+}
+
+/// What someone is like, as it bears on who gets on with them.
+#[derive(Clone, Copy)]
+struct Manner {
+    /// What matters to them.
+    values: [i64; 7],
+    /// How much easier to like than most.
+    easy: i64,
+    /// How much they would have things their own way.
+    masterful: i64,
+}
+
+impl Manner {
+    fn of(view: &dyn CommittedView, who: EntityId) -> Self {
+        use crate::schema::{MIND_MOTIVE, MIND_STYLE, ORDINARY};
+        let read = |fact| -> Vec<[i64; 3]> {
+            let held = view.read_all(FactKey::new(who, fact)).into_iter();
+            held.filter_map(|f| f.value.as_vec3()).collect()
+        };
+        let (motives, styles) = (read(MIND_MOTIVE), read(MIND_STYLE));
+        let of = |held: &[[i64; 3]], which: i64| {
+            let one = held.iter().find(|[w, _, _]| *w == which);
+            one.map_or(ORDINARY, |[_, dial, _]| *dial)
+        };
+        let (m, s) = (|w| of(&motives, w), |w| of(&styles, w));
+        Self {
+            values: [m(12), m(14), m(15), m(13), m(8), m(17), s(9)],
+            easy: (m(14) + s(12) + s(6) - s(5)) / 4 - ORDINARY / 2,
+            masterful: (m(11) + s(8)) / 2 - ORDINARY,
+        }
+    }
+}
+
+impl AffinityRules {
+    /// How much more, or less, than their temperaments allow, `a` comes to be fond of `b`.
+    fn between(&self, a: &Manner, b: &Manner) -> i64 {
+        let pairs = a.values.iter().zip(&b.values);
+        let differ: i64 = pairs.map(|(a, b)| (a - b).abs()).sum();
+        let both = a.masterful.min(b.masterful).max(0);
+        b.easy * self.likeable - differ * self.differ / 7 - both * self.rivals
+    }
 }
 
 kernel::world_rules! {
@@ -1173,13 +1234,14 @@ kernel::world_rules! {
 
 impl Fondness {
     /// Grow fond at `per_hour` and fade at `fade_per_day` (hundredths of a percent), stepping as
-    /// `step` says; parents and children by `kinship`.
+    /// `step` says; parents and children by `kinship`; and by what they are like as `affinity` says.
     pub const fn new(
         clock: kernel::time::SimClock,
         step: Step,
         per_hour: i64,
         fade_per_day: i64,
         kinship: Option<KinshipRules>,
+        affinity: Option<AffinityRules>,
     ) -> Self {
         Self {
             clock,
@@ -1187,6 +1249,7 @@ impl Fondness {
             per_hour,
             fade_per_day,
             kinship,
+            affinity,
         }
     }
 }
@@ -1218,6 +1281,13 @@ impl System for Fondness {
                 own.extend([(child, parent), (parent, child)]);
             }
         }
+        let manners: BTreeMap<EntityId, Manner> = match self.affinity {
+            Some(_) => {
+                let who = view.entities_with(MIND_TEMPERAMENT).into_iter();
+                who.map(|e| (e, Manner::of(view, e))).collect()
+            }
+            None => BTreeMap::new(),
+        };
         for mind in view.entities_with(MIND_TEMPERAMENT) {
             let Some(mine) = temperament(mind) else {
                 continue;
@@ -1262,7 +1332,11 @@ impl System for Fondness {
                     // Fonder for the time together — never past how well they fit.
                     let thankful = feels(crate::schema::FELT_GRATITUDE);
                     let fit = compatibility(mine, theirs) + thankful / 4;
-                    let fit = fit.min(10_000);
+                    let suits = self.affinity.map_or(0, |r| {
+                        let (a, b) = (manners.get(&mind), manners.get(&other));
+                        a.zip(b).map_or(0, |(a, b)| r.between(a, b))
+                    });
+                    let fit = (fit + suits).clamp(0, 10_000);
                     let gain = kernel::fixed::div_dither(
                         self.per_hour as i128 * (fit + thankful) as i128 * dt / 10_000,
                         3_600_000,

@@ -6,7 +6,7 @@
 
 use crate::schema::{
     ANGER, FEAR, FULFILMENT, GRATITUDE, GRIEF, GUILT, HEALTH, HUNGER, LONELINESS, MOOD, PRIDE,
-    SHAME, SICKNESS, SOCIETY_BOND, TEMPERAMENT, YEARNING,
+    SHAME, SICKNESS, SOCIETY_BOND, STYLE, TEMPERAMENT, YEARNING,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -20,6 +20,9 @@ const FULL: i64 = 10_000;
 /// `society.bond`: lovers — Society's.
 const LOVERS: i64 = 1;
 const SPOUSES: i64 = 3;
+/// The dial of how bright a view one takes of things, and a dial's middle — Minds'.
+const CHEER: i64 = 12;
+const ORDINARY: i64 = 50;
 /// Less of a change than this is no change of mood.
 const NOTICED: i64 = 50;
 
@@ -39,6 +42,7 @@ const READS: &[FactType] = &[
     SHAME,
     YEARNING,
     SOCIETY_BOND,
+    STYLE,
     TEMPERAMENT,
 ];
 const WRITES: &[FactType] = &[MOOD];
@@ -55,6 +59,9 @@ kernel::world_rules! {
         pace_percent,
         /// Where it is with nothing to move it.
         content,
+        /// How much higher than that it is with the most cheerful, and lower with the gloomiest (Amendment
+        /// A-123).
+        cheerful,
         /// Having someone to love, who loves one.
         loved,
         /// Being proud.
@@ -139,7 +146,11 @@ impl Moods {
             (-r.yearning, own(YEARNING)),
         ];
         let moved: i64 = moves.iter().map(|(by, felt)| by * felt / FULL).sum();
-        (r.content + moved).clamp(-FULL, FULL)
+        let styles = view.read_all(FactKey::new(who, STYLE)).into_iter();
+        let mut styles = styles.filter_map(|f| f.value.as_vec3());
+        let cheer = styles.find(|[which, _, _]| *which == CHEER);
+        let bright = cheer.map_or(0, |[_, dial, _]| r.cheerful * (dial - ORDINARY) / ORDINARY);
+        (r.content + bright + moved).clamp(-FULL, FULL)
     }
 }
 

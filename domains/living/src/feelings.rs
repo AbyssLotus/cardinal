@@ -178,6 +178,9 @@ kernel::world_rules! {
         again_percent,
         /// How many others count, at most.
         again_most,
+        /// How far one blames whoever does wrong to someone who did them as much, or more, in percent of
+        /// what one would if they had begun it (Amendment A-127).
+        answered_percent,
         /// How much of what one blames someone for one holds against their kin too, in percent, where
         /// it is grave (Amendment A-84).
         kin_percent,
@@ -298,6 +301,12 @@ const POWER: i64 = 11;
 const ACQUISITIVENESS: i64 = 6;
 /// The style of whoever minds danger little — Minds'.
 const BOLDNESS: i64 = 4;
+/// How hot anger flares, how readily it is let go of, and how much the rules matter (Amendment
+/// A-123) — Minds'.
+const TEMPER: i64 = 5;
+const FORGIVENESS: i64 = 6;
+const LAWFULNESS: i64 = 9;
+const IDEALISM: i64 = 13;
 const APOLOGISED: i64 = 10;
 const STRUCK: i64 = 3;
 const KILLED: i64 = 7;
@@ -431,27 +440,72 @@ impl Feelings {
         -(per_day / 24).max(1)
     }
 
+    /// How `mind` goes about things, by one of its dials of style.
+    fn style(view: &dyn CommittedView, mind: EntityId, which: i64) -> i64 {
+        let held = view.read_all(FactKey::new(mind, STYLE)).into_iter();
+        let mut held = held.filter_map(|f| f.value.as_vec3());
+        held.find(|[w, _, _]| *w == which)
+            .map_or(ORDINARY, |[_, dial, _]| dial)
+    }
+
+    /// How soon `mind` is over its anger, in percent of the ordinary (Amendment A-123): a hot temper
+    /// burns out the sooner, and whoever forgives nothing hardly at all.
+    fn gets_over_it(view: &dyn CommittedView, mind: EntityId) -> i64 {
+        let forgiving = Self::style(view, mind, FORGIVENESS).max(ORDINARY / 5);
+        let hot = ORDINARY + Self::style(view, mind, TEMPER);
+        forgiving * hot / ORDINARY
+    }
+
     fn held(&self, view: &dyn CommittedView, key: FactKey) -> i64 {
         view.read(key)
             .and_then(|f| Level::from_value(f.value))
             .map_or(0, |l| l.at(self.clock, view.tick(), 0, FULL))
     }
 
-    /// How much more what `by` does to `mind` weighs for what it remembers them doing before, in percent
-    /// of what it would if it were the first time (Amendment A-78).
-    fn again(&self, view: &dyn CommittedView, mind: EntityId, by: EntityId) -> i64 {
-        let one = |t, fact, who| {
-            view.read(FactKey::new(t, fact)).map(|f| f.value) == Some(Value::Entity(who))
+    /// How many more wrongs `mind` knows of that `by` did to `to` than that `to` did to `by`, leaving out
+    /// what was only said (Amendment A-127).
+    fn unanswered(
+        &self,
+        view: &dyn CommittedView,
+        mind: EntityId,
+        by: EntityId,
+        to: EntityId,
+    ) -> i64 {
+        let who = |t, fact| match view.read(FactKey::new(t, fact)).map(|f| f.value) {
+            Some(Value::Entity(e)) => Some(e),
+            _ => None,
         };
-        let wrongs = view
-            .read_about(mind, TALE)
-            .into_iter()
-            .filter(|(t, _)| one(*t, TALE_BY, by) && one(*t, TALE_TO, mind))
-            .filter_map(|(t, _)| view.read(FactKey::new(t, TALE_KIND))?.value.as_int())
-            .filter(|kind| !said(*kind) && self.norms.worth(*kind) < 0)
-            .count() as i64;
-        let others = (wrongs - 1).clamp(0, self.rules.again_most.max(0));
-        100 + others * self.rules.again_percent
+        let mut over = 0;
+        for (t, _) in view.read_about(mind, TALE) {
+            let way = match (who(t, TALE_BY), who(t, TALE_TO)) {
+                (Some(b), Some(o)) if (b, o) == (by, to) => 1,
+                (Some(b), Some(o)) if (b, o) == (to, by) => -1,
+                _ => continue,
+            };
+            let kind = view.read(FactKey::new(t, TALE_KIND));
+            let kind = kind.and_then(|f| f.value.as_int()).unwrap_or(0);
+            if !said(kind) && self.norms.worth(kind) < 0 {
+                over += way;
+            }
+        }
+        over
+    }
+
+    /// How much more what `by` does to `mind` weighs for what it remembers them doing before and has not
+    /// paid them back for, in percent of what it would if it were the first time (Amendments A-78 and
+    /// A-127).
+    fn again(&self, view: &dyn CommittedView, mind: EntityId, by: EntityId) -> i64 {
+        let others = self.unanswered(view, mind, by, mind) - 1;
+        100 + others.clamp(0, self.rules.again_most.max(0)) * self.rules.again_percent
+    }
+
+    /// How far `mind` blames `by` for a wrong it did `to`, in percent: whoever only pays back what was
+    /// done to them, less than whoever began it (Amendment A-127).
+    fn blames(&self, view: &dyn CommittedView, mind: EntityId, by: EntityId, to: EntityId) -> i64 {
+        match self.unanswered(view, mind, by, to) <= 0 {
+            true => self.rules.answered_percent,
+            false => 100,
+        }
     }
 
     /// What `mind` comes to feel, on believing `tale` more surely by `more`: each feeling, about
@@ -558,14 +612,7 @@ impl Feelings {
             }
         }
         if let Some(afraid) = self.fear.filter(|_| by != mind) {
-            let bold = view
-                .read_all(FactKey::new(mind, STYLE))
-                .into_iter()
-                .filter_map(|f| f.value.as_vec3());
-            let bold = bold
-                .filter(|[which, _, _]| *which == BOLDNESS)
-                .map(|[_, d, _]| d);
-            let timid = 2 * ORDINARY - bold.last().unwrap_or(ORDINARY);
+            let timid = 2 * ORDINARY - Self::style(view, mind, BOLDNESS);
             let key = FactKey::pair(mind, FEAR, by);
             let how = match kind {
                 STRUCK if to == mind => afraid.struck,
@@ -620,6 +667,11 @@ impl Feelings {
                 owed(ANGER, to, sure(-worth), &mut out);
                 if !said(kind) {
                     let guilt = -worth * conscience / ORDINARY * (FULL - deserved) / FULL;
+                    // The rules one broke weigh with one as rules do (Amendment A-123).
+                    let guilt = match [1, 5, 6].contains(&kind) {
+                        true => guilt * Self::style(view, mind, LAWFULNESS) / ORDINARY,
+                        false => guilt,
+                    };
                     out.push((FactKey::pair(mind, GUILT, to), sure(guilt)));
                 }
             } else {
@@ -635,7 +687,10 @@ impl Feelings {
                 // It weighs the more, the more there has been before.
                 let rest = match said(kind) {
                     true => rest,
-                    false => rest * self.again(view, mind, by) / 100,
+                    false => {
+                        let so_far = rest * self.again(view, mind, by) / 100;
+                        so_far * self.blames(view, mind, by, mind) / 100
+                    }
                 };
                 // One is slower to blame a friend; but whom one relied on, and could not, one blames the
                 // more for it (Amendment A-106).
@@ -689,7 +744,9 @@ impl Feelings {
                     }
                 }
                 // The vengeful are slow to be made it up to.
-                let due = sure(worth) * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY;
+                let due = sure(worth) * (2 * ORDINARY - dial(VENGEANCE)) / ORDINARY
+                    * Self::style(view, mind, FORGIVENESS)
+                    / ORDINARY;
                 let rest = owed(ANGER, by, due, &mut out);
                 out.push((FactKey::pair(mind, GRATITUDE, by), rest));
             }
@@ -713,7 +770,13 @@ impl Feelings {
         }
         // How near it comes to one: as fond as one is of whom it was done to, and at least as a
         // stranger.
-        let near = fond(to).max(self.rules.stranger_percent * 100);
+        // What is right matters more to some than whom it was done to (Amendment A-123).
+        let right = match worth < 0 {
+            true => dial(IDEALISM) + Self::style(view, mind, LAWFULNESS),
+            false => 2 * ORDINARY,
+        };
+        let near = self.rules.stranger_percent * right;
+        let near = fond(to).max(near.min(FULL));
         let felt = sure(worth.abs()) * near / FULL;
         if worth < 0 {
             // What is done to someone one is angry with settles that, and one blames whoever did it
@@ -722,6 +785,7 @@ impl Feelings {
             let rest = owed(ANGER, to, felt, &mut out) * (FULL - deserved) / FULL;
             // One is slower to blame a friend.
             let blamed = rest * dial(VENGEANCE) / ORDINARY * (FULL - fond(by) / 2) / FULL;
+            let blamed = blamed * self.blames(view, mind, by, to) / 100;
             out.push((FactKey::pair(mind, ANGER, by), blamed));
         } else {
             // Good done to whom one is angry with, more than one is fond of them, is no kindness to
@@ -790,6 +854,10 @@ impl System for Feelings {
         }
         for (key, (by, from)) in &rises {
             let held = self.held(view, *key);
+            let by = match key.fact_type == ANGER && *by > 0 {
+                true => by * (ORDINARY + Self::style(view, key.entity, TEMPER)) / (2 * ORDINARY),
+                false => *by,
+            };
             let now = (held + by).clamp(0, FULL);
             if now == held {
                 continue;
@@ -799,7 +867,8 @@ impl System for Feelings {
             } else {
                 let fade = match (key.fact_type == ANGER, key.about) {
                     (true, Some(by)) => {
-                        self.fade(ANGER) * 100 / self.again(view, key.entity, by).max(1)
+                        self.fade(ANGER) * Self::gets_over_it(view, key.entity)
+                            / self.again(view, key.entity, by).max(1)
                     }
                     _ => self.fade(key.fact_type),
                 };

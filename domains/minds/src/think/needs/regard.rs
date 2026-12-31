@@ -74,6 +74,39 @@ impl Mind<'_> {
             .unwrap_or(0)
     }
 
+    /// Whether it has anything to pay `who` back for (Amendment A-127): what they did to it, or to someone
+    /// it is at least as fond of as `dear`, and more of it than it has struck them for. Words may earn a
+    /// first blow; what is said to one for having struck it is no new cause. What was done to anyone else
+    /// is not its to pay back. Whoever did nobody any harm that it knows of, and it is angry
+    /// with all the same, for what their family did, it may strike once.
+    fn has_to_avenge(&self, who: EntityId, dear: i64) -> bool {
+        let (mut due, mut words, mut paid, mut knows_of) = (0, 0, 0, false);
+        for (tale, _) in self.view.read_about(self.me, TALE) {
+            let read = |fact| self.view.read(FactKey::new(tale, fact)).map(|f| f.value);
+            let (Some(Value::Entity(by)), Some(Value::Entity(to))) = (read(TALE_BY), read(TALE_TO))
+            else {
+                continue;
+            };
+            let kind = read(TALE_KIND).and_then(|v| v.as_int()).unwrap_or(0);
+            if by == self.me && to == who && kind == crate::schema::TALE_STRUCK {
+                paid += 1;
+            }
+            if by != who || !(WRONGS.contains(&kind) || crate::schema::SLIGHTS.contains(&kind)) {
+                continue;
+            }
+            knows_of = true;
+            if to == self.me || (to != who && self.fondness(to) >= dear) {
+                // For a death no one is ever quits.
+                match kind {
+                    TALE_KILLED => due += i64::from(i32::MAX),
+                    _ if WRONGS.contains(&kind) => due += 1,
+                    _ => words += 1,
+                }
+            }
+        }
+        due > paid || (paid == 0 && (words > 0 || !knows_of))
+    }
+
     /// How much one's conscience weighs with one, in percent of the ordinary.
     pub(crate) fn conscience(&self) -> i64 {
         (self.dial(MOTIVE, MOTIVE_HONOR) + self.dial(MOTIVE, MOTIVE_COMPASSION)) * 100
@@ -104,7 +137,9 @@ impl Think {
             .into_iter()
             .filter(|t| t.kind == TALE_TOOK && t.by == Some(mind.me) && same(t))
             .count() as i64;
-        Some(self.scruple(mind)? * (1 + before))
+        // To a stickler what is another's is another's, and to some a rule is only a rule (A-123).
+        let lawful = mind.dial(STYLE, crate::schema::STYLE_LAWFULNESS);
+        Some(self.scruple(mind)? * (1 + before) * lawful / ORDINARY)
     }
 
     /// Offer what this need asks for.
@@ -186,7 +221,10 @@ impl Think {
         // Whom one fears one lets be (Amendment A-87).
         let roused = roused - mind.feels(FELT_FEAR, who, self.clock);
         let points = |v| urgency(v, self.rules.urgency_doubling, self.rules.urgency_points);
-        if roused >= r.revenge_above && !mind.gave_up_on(who) {
+        if roused >= r.revenge_above
+            && !mind.gave_up_on(who)
+            && mind.has_to_avenge(who, r.avenge_above)
+        {
             let held_back = 2 * self.scruple(mind).unwrap_or(0);
             self.offer(w, who, REASON_REVENGE, points(roused) - held_back, None);
         }
@@ -195,7 +233,9 @@ impl Think {
             .any(|t| t.by == Some(who) && t.to == Some(mind.me) && !mind.has_told(t.tale, who));
         if unsaid && !mind.gave_up_on(who) {
             let candour = mind.dial(STYLE, STYLE_CANDOUR);
-            let worth = points(anger) * candour / ORDINARY;
+            // Whoever cannot stand up for themself lets it be (Amendment A-123).
+            let firm = mind.dial(STYLE, crate::schema::STYLE_FIRMNESS);
+            let worth = points(anger) * candour / ORDINARY * firm / ORDINARY;
             self.offer(w, who, REASON_GRIEVANCE, worth, None);
         }
     }

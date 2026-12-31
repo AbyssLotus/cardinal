@@ -27,6 +27,7 @@ fn by_the_lamp(who: &[u64], deciding: &[u64], change: impl FnOnce(&mut WorldPack
     pkg.minds.retain(|m| deciding.contains(&m.0));
     pkg.speech_rules = None;
     pkg.motives.clear();
+    pkg.style.clear();
     let lamp = pkg.positions.iter().find(|p| p.entity_id == LAMP).unwrap();
     let (x, y) = (lamp.x, lamp.y);
     let room = pkg.containment.iter().find(|c| c.child_id == LAMP);
