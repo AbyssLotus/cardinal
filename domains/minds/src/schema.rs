@@ -296,6 +296,8 @@ pub const REASON_COMFORT: i64 = 24;
 pub const REASON_NURSE: i64 = 25;
 /// [`REASON`]: to see to a child too young to walk (Amendment A-119).
 pub const REASON_REAR: i64 = 26;
+/// [`REASON`]: one's town is gathered (Amendment A-133).
+pub const REASON_GATHER: i64 = 27;
 /// When one last sat with someone dead (Amendment A-102), a tick: of the pair (mind, them).
 pub const MOURNED: FactType = FactType::new("mind.mourned");
 /// Information: how proud one is.
@@ -600,6 +602,10 @@ pub const TOWN_TERM: FactType = FactType::new("info.self.town_term");
 pub const TOWN_PEOPLE: FactType = FactType::new("info.self.town_people");
 /// Information: who has risen against its head, and how many stand with either.
 pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
+/// That one's town is gathered, what for, and about whom (Amendment A-133): `[kind, whom, whom else]`.
+pub const TOWN_GATHERING: FactType = FactType::new("info.self.town_gathering");
+/// Where one's town comes together (Amendment A-133).
+pub const TOWN_GATHERS_AT: FactType = FactType::new("info.self.town_gathers_at");
 /// Information: the town on whose council one sits (Amendment A-129).
 pub const FELT_SEAT: FactType = FactType::new("info.self.seat");
 /// Society: call on one's town to be rid of its head, who is named (Amendment A-130).

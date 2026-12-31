@@ -153,6 +153,10 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 
 *Amendment A-130.* A head falls by what people do, and never by what they feel. Someone rises against them, and calls on the rest; each takes a side, or neither; and in a day the head gives way, or gives the town a say, or it is seen who has more with them. Whoever takes a town so has it by force, and whoever is given it, by custom. Whoever was its head stays one of its people, whichever way it goes.
 
+*Amendment A-133.* A town comes together: every so many days, at a place and an hour that the world gives, and on the evening
+after someone of it marries, dies, is born, or comes to head it. One thing is come together for at a time, the first first, and
+nobody makes merry over the dead. That it is gathered, and what for, is Society's to say; who goes is each one's own affair.
+
 *Amendment A-120.* A town does not choose whom it is angry with, if there is someone else.
 
 *Amendment A-125.* And a town goes by what its people take someone for: honest, kind, firm, a keeper of the rules.

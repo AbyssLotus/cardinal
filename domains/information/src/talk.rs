@@ -402,18 +402,36 @@ impl Hearing {
         from: EntityId,
         to: EntityId,
     ) -> Vec<EntityId> {
+        Self::way_by(&[mind], view, from, to)
+    }
+
+    /// The same, as `minds` believe it between them: of what several know, the first's word is taken.
+    pub(crate) fn way_by(
+        minds: &[EntityId],
+        view: &dyn CommittedView,
+        from: EntityId,
+        to: EntityId,
+    ) -> Vec<EntityId> {
         let mut ways: BTreeMap<EntityId, Vec<(EntityId, EntityId)>> = BTreeMap::new();
-        for (opening, leads) in view.read_about(mind, LEADS_TO) {
-            if let (Value::Entity(next), Some(at)) = (
-                leads.value,
-                entity(view, FactKey::pair(mind, PLACE_OF, opening)),
-            ) {
+        let place_of = |thing| {
+            let mut said = minds.iter();
+            said.find_map(|m| entity(view, FactKey::pair(*m, PLACE_OF, thing)))
+        };
+        let known = |fact| {
+            let mut all = BTreeMap::new();
+            for (thing, f) in minds.iter().flat_map(|m| view.read_about(*m, fact)) {
+                all.entry(thing).or_insert(f.value);
+            }
+            all
+        };
+        for (opening, leads) in known(LEADS_TO) {
+            if let (Value::Entity(next), Some(at)) = (leads, place_of(opening)) {
                 ways.entry(at).or_default().push((opening, next));
             }
         }
-        for (place, walled) in view.read_about(mind, WALLED) {
-            if walled.value == Value::Bool(false) {
-                if let Some(around) = entity(view, FactKey::pair(mind, PLACE_OF, place)) {
+        for (place, walled) in known(WALLED) {
+            if walled == Value::Bool(false) {
+                if let Some(around) = place_of(place) {
                     ways.entry(place).or_default().push((place, around));
                     ways.entry(around).or_default().push((place, place));
                 }

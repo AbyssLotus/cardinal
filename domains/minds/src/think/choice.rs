@@ -81,6 +81,7 @@ impl Weights {
             (REASON_REPAIR, &[MOTIVE_ORDER]),
             (REASON_SAFETY, &[MOTIVE_CAUTION]),
             (REASON_COMPANY, &[MOTIVE_SOCIABILITY]),
+            (crate::schema::REASON_GATHER, &[MOTIVE_SOCIABILITY]),
             (REASON_REVENGE, &[MOTIVE_VENGEANCE]),
         ] {
             let mean = motives.iter().map(|m| dial(*m)).sum::<i64>() / motives.len() as i64;
@@ -231,5 +232,6 @@ pub(crate) const fn presses(reason: i64) -> bool {
             | REASON_MOURN
             | REASON_COMFORT
             | crate::schema::REASON_NURSE
+            | crate::schema::REASON_GATHER
     )
 }

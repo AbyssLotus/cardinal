@@ -172,6 +172,18 @@ kernel::world_rules! {
 }
 
 kernel::world_rules! {
+    /// Who goes when the town comes together (Amendment A-133). Without these, nobody.
+    pub struct GuestRules in "rules.guests" {
+        /// What it is worth to one of ordinary sociability, for the company.
+        go_points,
+        /// How much more, when it is about someone one is as fond of as one can be, or grieves for.
+        near_points,
+        /// What it must be worth to bother.
+        care_above,
+    }
+}
+
+kernel::world_rules! {
     /// What minds make of being asked things (Amendment A-63). Without these, no one asks, and no one
     /// does what they are asked.
     pub struct BiddingRules in "rules.bidding" {
@@ -598,6 +610,11 @@ mod tests {
                     plot_days: 30,
                 }),
                 exile: Some(ExileRules { leave_points: 900 }),
+                guests: Some(GuestRules {
+                    go_points: 350,
+                    near_points: 500,
+                    care_above: 200,
+                }),
                 power: Some(politics::PowerRules {
                     respect_percent: 50,
                     custom_per_day: 10,

@@ -87,6 +87,8 @@ const RULE_TABLES: &[&str] = &[
     QuarrelRules::SECTION,
     HeadRules::SECTION,
     minds::politics::PowerRules::SECTION,
+    society::gatherings::GatheringRules::SECTION,
+    minds::GuestRules::SECTION,
     StrangerRules::SECTION,
     ExileRules::SECTION,
     SchemeRules::SECTION,
@@ -374,6 +376,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut towns: Vec<(u64, Vec<u64>)> = Vec::new();
     let mut governments: Vec<(String, [i64; 3])> = Vec::new();
     let mut governed: Vec<(u64, String, usize)> = Vec::new();
+    let mut gatherings: Vec<(u64, u64, i64)> = Vec::new();
     let mut regrow_step: Option<u64> = None;
     let mut dependence_fade: Option<i64> = None;
     let mut hunger_per_hour: Option<i64> = None;
@@ -1204,6 +1207,21 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 }
                 governments.push((key.to_string(), how));
             }
+            // Where a town comes together (Amendment A-133): `town = thing or place[, N days]`.
+            "gatherings" => {
+                let (at, days) = value.split_once(',').unwrap_or((value, "0 days"));
+                let days = days.trim();
+                let Some(days) = days.strip_suffix("days") else {
+                    let why = format!("expected so many days, got {days:?}");
+                    return Err(ParseError::at(line_no, why));
+                };
+                let days: i64 = parse_num(days.trim(), line_no)?;
+                if days < 0 {
+                    return Err(ParseError::at(line_no, "days are not fewer than none"));
+                }
+                let town = parse_num(key, line_no)?;
+                gatherings.push((town, parse_num(at.trim(), line_no)?, days));
+            }
             "government" => {
                 governed.push((parse_num(key, line_no)?, value.to_string(), line_no));
             }
@@ -1785,6 +1803,12 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let stranger_rules = table(StrangerRules::SECTION)
         .map(StrangerRules::from_table)
         .transpose()?;
+    let gathering_rules = table(society::gatherings::GatheringRules::SECTION)
+        .map(society::gatherings::GatheringRules::from_table)
+        .transpose()?;
+    let guest_rules = table(minds::GuestRules::SECTION)
+        .map(minds::GuestRules::from_table)
+        .transpose()?;
     let exile_rules = table(ExileRules::SECTION)
         .map(ExileRules::from_table)
         .transpose()?;
@@ -1997,6 +2021,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         power_rules,
         stranger_rules,
         exile_rules,
+        gathering_rules,
+        guest_rules,
         scheme_rules,
         names: crate::names::Names::new(
             names,
@@ -2086,6 +2112,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         towns,
         governments,
         government,
+        gatherings,
         hunger,
         dependence,
         fatigue,

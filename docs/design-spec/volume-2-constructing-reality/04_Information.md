@@ -306,6 +306,8 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **Trust** *(Amendment A-106)*. What a mind makes of someone's word goes by how they have kept it. A word kept is remembered as well as one broken. Whom one trusts, one believes the more.
 - **Impressions** *(Amendment A-125)*. What someone is like nobody can see. A mind goes by what it believes they did, and takes them for kind, or hot-tempered, or a liar, by that; wrongly, if the tale was false, or the day a bad one. It fades, if nothing bears it out.
 - **In confidence** *(Amendment A-108)*. Whoever is told something in confidence knows that they were, and whoever told it knows whom they told. Hearing it again from someone who was not there, they know who must have talked.
+- **Being called together** *(Amendment A-133)*. That their town is gathered, what for and where, all its people know at once.
+  Whoever does not know the way there is told it, as far as those of the town know it between them.
 - **Taking sides** *(Amendments A-130, A-131)*. That someone has risen against the head of a town, all of its people know at once; who stood with whom is known to those it concerns, and told from there. A head may hear someone out, or tell them that it was all somebody else's doing: whoever believes it is less angry with the one, and more with the other.
 - **Finding out** *(Amendment A-111)*. Whoever learns that the one they are bound to has courted another knows what that is to them, whether they saw it or were told. Nobody need tell them more than what was seen.
 - **What is asked is heard, not obeyed** *(Amendment A-63)*. To ask is an intent anyone may use, a player too. Whoever is asked answers, and does it or not, as they decide.

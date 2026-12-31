@@ -42,6 +42,8 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::SOC_TERM,
     crate::schema::SOC_PEOPLE,
     crate::schema::SOC_RISING,
+    crate::schema::SOC_GATHERING,
+    crate::schema::SOC_GATHERS_AT,
     crate::schema::SOC_SIDES,
     crate::schema::SOC_SEAT,
     crate::schema::FELT_HEADS,
@@ -50,6 +52,8 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::TOWN_TERM,
     crate::schema::TOWN_PEOPLE,
     crate::schema::TOWN_RISING,
+    crate::schema::TOWN_GATHERING,
+    crate::schema::TOWN_GATHERS_AT,
     crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_COIN,
@@ -187,6 +191,8 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::TOWN_TERM,
     crate::schema::TOWN_PEOPLE,
     crate::schema::TOWN_RISING,
+    crate::schema::TOWN_GATHERING,
+    crate::schema::TOWN_GATHERS_AT,
     crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_ANGER,
@@ -662,6 +668,10 @@ impl Perception {
             Value::Vec3([who, for_, against])
         });
         let government = of_town(crate::schema::SOC_GOVERNMENT).map(|f| f.value);
+        // Whether it is gathered, and where (Amendment A-133).
+        let gathering = of_town(crate::schema::SOC_GATHERING).map(|f| f.value);
+        let gathers_at = of_town(crate::schema::SOC_GATHERS_AT).and_then(|f| f.value.as_vec3());
+        let gathers_at = gathers_at.map(|[at, _, _]| Value::Entity(EntityId::from_raw(at as u64)));
         let people = of_town(crate::schema::SOC_PEOPLE).map(|f| f.value);
         let seat = value(view, FactKey::new(mind, crate::schema::SOC_SEAT));
         let purse = |e| int(view, FactKey::new(e, crate::schema::ECON_COIN));
@@ -682,6 +692,8 @@ impl Perception {
             (crate::schema::TOWN_TERM, term),
             (crate::schema::TOWN_PEOPLE, people),
             (crate::schema::TOWN_RISING, rising),
+            (crate::schema::TOWN_GATHERING, gathering),
+            (crate::schema::TOWN_GATHERS_AT, gathers_at),
             (crate::schema::FELT_SEAT, seat),
             (crate::schema::FELT_COIN, coin),
             (crate::schema::FELT_PURSE, purse(mind).map(Value::Int)),

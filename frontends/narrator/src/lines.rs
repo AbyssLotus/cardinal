@@ -590,6 +590,36 @@ pub const LINES: &[Line] = &[
     ),
     line(
         Great,
+        "society.gathering",
+        "feast",
+        "{s} came together, as it does",
+    ),
+    line(
+        Great,
+        "society.gathering",
+        "wedding",
+        "{s} came together for a wedding",
+    ),
+    line(
+        Great,
+        "society.gathering",
+        "wake",
+        "{s} came together over one of its dead",
+    ),
+    line(
+        Great,
+        "society.gathering",
+        "naming",
+        "{s} came together over a child that was born",
+    ),
+    line(
+        Great,
+        "society.gathering",
+        "welcome",
+        "{s} came together to see who headed it now",
+    ),
+    line(
+        Great,
         "society.rising",
         "rose",
         "someone in {s} called on the rest to rise against its head",

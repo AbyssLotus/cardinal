@@ -124,6 +124,11 @@ May a model decide what an NPC does? The architecture's answer: yes, in exactly 
 
 **What comes of a quarrel** *(Amendments A-81 to A-93)*. A mind gives its word only for what it knows how to do, and keeps it by how honourable it is. Angry enough, it insults whom it is angry with, which eases it and angers them. Whoever is fond of both speaks up for one to the other. A grave wrong is held against the family of whoever did it. Having struck back, a mind leaves it at that for a while; and it does not blame whoever strikes someone it is angry with itself. Whoever is struck is afraid of whoever struck them, and everyone of a killer, and keeps out of their way unless they are the angrier *(Amendment A-87)*. And good done to one's enemy is held against whoever did it *(Amendment A-88)*. The grasping begrudge a neighbour who has many times what they have *(Amendment A-90)*. Whoever cares for power and little for others threatens instead of insulting, and whom one fears one does as one is told by *(Amendment A-91)*. Those with little honour lay what others did on whom they hate, and are believed less once caught at it *(Amendment A-92)*. Whoever turns out not to have done it is forgiven *(Amendment A-93)*.
 
+**Gatherings** *(Amendment A-133)*. When one's town comes together, one goes for the company, as far as one likes any, and for
+whom it is about, as far as one is fond of them, or grieves. One's own is not to be missed. Whoever is ashamed would sooner not be
+seen, and nobody goes to see someone they are angry with made much of. What it is not worth enough to bother for, one stays in
+from. One stays as long as it lasts, unless something matters more.
+
 **Exile** *(Amendment A-95)*. Whoever is cast out of a town knows it, is told of another, and goes there. The old town has no more hold on it but by hunger, danger or revenge.
 
 **Schemes** *(Amendments A-96 to A-98)*. Some things are said to get something by them. Whoever wants things and power, and cares little for others or for honour, demands money of someone it is alone with; and whoever is afraid enough pays. Whoever has little honour makes up a wrong by someone it hates, which holds until it is told to those it is about. And whoever is against the head of its town, out of anger or ambition, asks its friends to help be rid of them; those it asks join, or do not, or give it away.

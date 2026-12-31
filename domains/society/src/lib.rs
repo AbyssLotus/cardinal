@@ -181,6 +181,14 @@ pub mod schema {
     pub const RISING: FactType = FactType::new("society.rising");
     /// How many stand with whoever has risen, and with the head: `[for, against, 0]`.
     pub const SIDES: FactType = FactType::new("society.rising.sides");
+    /// Where a town comes together, and every how many days (Amendment A-133): `[a thing or a place,
+    /// days, 0]`. Given with the world.
+    pub const GATHERS_AT: FactType = FactType::new("society.gathers_at");
+    /// That a town is gathered (Amendment A-133): `[what for, whom it is about, whom else]`, of the kinds in
+    /// [`crate::gatherings`].
+    pub const GATHERING: FactType = FactType::new("society.gathering");
+    /// That a town is to come together over someone, of the pair (town, them): as [`GATHERING`] is.
+    pub const CALLED: FactType = FactType::new("society.called");
     /// To call on one's town to be rid of its head, who is named: a request (Amendment A-130).
     pub const ACT_RISE: FactType = FactType::new("society.act.rise");
     /// With whom one stands in a rising: whoever has risen, or the head. It holds until the rising is over.
@@ -212,6 +220,9 @@ pub mod schema {
         ACT_YIELD,
         ACT_VOTE,
         ACT_GOVERN,
+        GATHERS_AT,
+        GATHERING,
+        CALLED,
         RESIDENT_HOME,
         RESIDENT_WORK,
         RESIDENT_DOING,
@@ -284,6 +295,7 @@ pub mod schema {
     pub const UNIT: i64 = 100;
 }
 
+pub mod gatherings;
 pub mod judgement;
 pub mod kindred;
 pub mod leaving;
@@ -452,6 +464,8 @@ pub struct SocietyConfig {
     pub heads: Option<rule::HeadRules>,
     /// When a stranger comes to belong to a town (Amendment A-95), if by staying.
     pub strangers: Option<strangers::StrangerRules>,
+    /// When towns come together (Amendment A-133), if ever.
+    pub gatherings: Option<gatherings::GatheringRules>,
 }
 
 /// The Society domain, plugged into the kernel as the owner of bonds between persons.
@@ -493,6 +507,9 @@ impl Domain for SocietyDomain {
         systems.push(Box::new(rule::Rule::new(c.clock, hourly, c.heads)));
         if let Some(rules) = c.strangers {
             systems.push(Box::new(strangers::Strangers::new(c.clock, hourly, rules)));
+        }
+        if let Some(rules) = c.gatherings {
+            systems.push(Box::new(gatherings::Gatherings::new(c.clock, rules)));
         }
         if let Some(rules) = c.judgement {
             systems.push(Box::new(judgement::Judgement::new(c.clock, rules)));

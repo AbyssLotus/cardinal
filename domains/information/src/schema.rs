@@ -199,6 +199,14 @@ pub const TOWN_PEOPLE: FactType = FactType::new("info.self.town_people");
 /// Who has risen against its head, and how many stand with them, and with the head: `[who, for,
 /// against]` (Amendment A-130). Everyone in a town knows of it.
 pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
+/// That one's town is gathered, what for, and about whom (Amendment A-133), as `society.gathering` is.
+pub const TOWN_GATHERING: FactType = FactType::new("info.self.town_gathering");
+/// Where one's town comes together: a thing, or a place (Amendment A-133).
+pub const TOWN_GATHERS_AT: FactType = FactType::new("info.self.town_gathers_at");
+/// That a town is gathered — **Society's** (Amendment A-133).
+pub const SOC_GATHERING: FactType = FactType::new("society.gathering");
+/// Where a town comes together — **Society's**.
+pub const SOC_GATHERS_AT: FactType = FactType::new("society.gathers_at");
 /// The town on whose council one sits (Amendment A-129).
 pub const FELT_SEAT: FactType = FactType::new("info.self.seat");
 /// How a town is governed — **Society's** (Amendment A-129).
@@ -399,6 +407,8 @@ pub const OWNED: &[FactType] = &[
     TOWN_TERM,
     TOWN_PEOPLE,
     TOWN_RISING,
+    TOWN_GATHERING,
+    TOWN_GATHERS_AT,
     FELT_SEAT,
     FELT_PURSE,
     PROMISED,

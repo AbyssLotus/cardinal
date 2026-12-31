@@ -647,6 +647,15 @@ leave_points = 900                  # more than work or company; less than hunge
 stay_days = 7
 anger_below = 1500
 
+# When towns come together, and who goes (Amendment A-133): in the evening, once the day's work is done.
+[rules.gatherings]
+from_seconds = 64800
+to_seconds = 75600
+[rules.guests]
+go_points = 350                     # a day's work, and a little more, to whoever likes people as most do
+near_points = 500                   # a friend's wedding, or their wake, is worth a good deal more
+care_above = 200
+
 # What a post nobody holds is worth (Amendment A-65).
 [rules.posts]
 post_points = 60
@@ -2057,6 +2066,11 @@ turns = turns, 30 days
 [government]
 10 = headship
 20 = council
+
+# Where each comes together, and every how many days (Amendment A-133).
+[gatherings]
+10 = 604, 7 days        # Ashford: the mill, where the bread is
+20 = 4001, 5 days       # Fenwick: the reed hall
 
 # What each purse holds at the start. Coin is never made or lost: it only changes hands.
 [purses]

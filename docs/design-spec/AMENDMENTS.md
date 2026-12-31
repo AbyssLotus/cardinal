@@ -4169,3 +4169,21 @@ names that is of the kind.
 **Tests:** `tests/reference/tests/rule.rs` (what each makes of it; a vote put off).
 
 **Rationale.** So a republic can become a tyranny, and a tyranny a republic, by what people do.
+
+---
+
+## A-133 — Gatherings (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (a town comes together); Vol. V Ch. 9 §9.3 (*Gatherings*); Vol. II Ch. 4 (being called together)
+- `worlds/ashford.world`: `[gatherings]`, `[rules.gatherings]`, `[rules.guests]`
+
+**Change.** A town comes together of an evening: every so many days (`society.gathers_at`), and over whoever has married, died,
+been born, or come to head it (`society.called`, then `society.gathering`). Its people know of it, and are told the way by one
+another. Each decides whether to go (`REASON_GATHER`), for the company and for whom it is about. Nothing is laid down of what
+happens there: people within hearing of each other talk, tell, court and quarrel as they do anywhere, with everyone by.
+
+**Tests:** `tests/reference/tests/gatherings.rs`.
+
+**Rationale.** People who only met by chance were a town in name. What a town knows of itself, and holds against its own, it
+learns when it is all in one place.

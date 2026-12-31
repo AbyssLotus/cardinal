@@ -31,6 +31,9 @@ const OF_THE_PLACE: &[FactType] = &[
 
 const READS: &[FactType] = &[
     MIND_AMBITION,
+    SOC_GATHERING,
+    SOC_GATHERS_AT,
+    SOC_MEMBER,
     SOC_SENTENCE,
     SOC_HEAD,
     LIVING_HEALTH,
@@ -93,6 +96,59 @@ impl Exile {
             .filter(|m| Self::lives(view, *m))
             .map(|m| (m, Hearing::way(view, m, from, to)))
             .find(|(_, way)| !way.is_empty())
+    }
+
+    /// Whoever is of `town` and does not know the way to `spot`, where it is gathered (Amendment A-133),
+    /// is told it by someone who does; but nobody in `busy`.
+    fn tell_where(
+        view: &dyn CommittedView,
+        town: EntityId,
+        spot: EntityId,
+        busy: &BTreeSet<EntityId>,
+        push: &mut impl FnMut(FactKey, Change, &'static str, FactKey),
+    ) {
+        let from = FactKey::new(town, SOC_GATHERING);
+        // Nobody may know the whole way, but between them they do.
+        let mut members = view.holding(SOC_MEMBER, Value::Entity(town));
+        members.retain(|who| Self::lives(view, *who));
+        // The spot is a place, or a thing in one.
+        let within = entity(view, FactKey::new(spot, PHYS_CONTAINED_IN));
+        for &who in &members {
+            let Some(here) = entity(view, FactKey::new(who, PHYS_CONTAINED_IN)) else {
+                continue;
+            };
+            let places = || [Some(spot), within].into_iter().flatten();
+            let there = |minds: &[EntityId]| {
+                places().find_map(|place| {
+                    let way = Hearing::way_by(minds, view, here, place);
+                    (place == here || !way.is_empty()).then_some((place, way))
+                })
+            };
+            let placed = view.read(FactKey::pair(who, PLACE_OF, spot)).is_some();
+            if busy.contains(&who) || (placed && there(&[who]).is_some()) {
+                continue;
+            }
+            let Some((place, way)) = there(&members) else {
+                continue; // nobody could say where it is
+            };
+            for about in way
+                .into_iter()
+                .chain([place, spot])
+                .collect::<BTreeSet<_>>()
+            {
+                for fact in OF_THE_WAY {
+                    let mine = FactKey::pair(who, *fact, about);
+                    if about == who || view.read(mine).is_some() {
+                        continue; // one knows better oneself
+                    }
+                    let mut said = members.iter();
+                    let said = said.find_map(|m| view.read(FactKey::pair(*m, *fact, about)));
+                    if let Some(f) = said {
+                        push(mine, Change::Set(f.value), "told", from);
+                    }
+                }
+            }
+        }
     }
 
     /// `who`, leaving `town`, is told by those who know them of the other towns there are, the way there,
@@ -181,7 +237,10 @@ impl System for Exile {
             b => view.changed_since(SOC_SENTENCE, b - 1),
         };
         let mut out = Vec::new();
+        // Who has been told something already.
+        let told = std::cell::RefCell::new(BTreeSet::new());
         let mut push = |key: FactKey, change: Change, why: &'static str, from: FactKey| {
+            told.borrow_mut().insert(key.entity);
             let cause = Cause::new(why);
             out.push(Proposal::new(self.id(), key, basis, change, cause).because(from));
         };
@@ -218,6 +277,20 @@ impl System for Exile {
             if let Some([AWAY, town, _]) = away.filter(|_| !known) {
                 let town = EntityId::from_raw(town.max(0) as u64);
                 Self::tell_the_way(view, who, town, wish, &mut push);
+            }
+        }
+        // And where one's town is gathered (Amendment A-133).
+        let called = match basis {
+            0 => None,
+            b => view.changed_since(SOC_GATHERING, b - 1),
+        };
+        for town in called.unwrap_or_else(|| view.entities_with(SOC_GATHERING)) {
+            let on = view.read(FactKey::new(town, SOC_GATHERING)).is_some();
+            let at = view.read(FactKey::new(town, SOC_GATHERS_AT));
+            if let (true, Some([at, _, _])) = (on, at.and_then(|f| f.value.as_vec3())) {
+                let busy = told.borrow().clone();
+                let spot = EntityId::from_raw(at.max(0) as u64);
+                Self::tell_where(view, town, spot, &busy, &mut push);
             }
         }
         out

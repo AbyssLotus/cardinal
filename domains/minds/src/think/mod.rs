@@ -90,6 +90,8 @@ pub struct MindRules {
     pub posts: Option<crate::PostRules>,
     /// What whoever is cast out does (Amendment A-95), if anything.
     pub exile: Option<crate::ExileRules>,
+    /// Who goes when the town comes together (Amendment A-133), if anyone.
+    pub guests: Option<crate::GuestRules>,
     /// How people stand to whoever heads their town, and what they do about it (Amendment A-128).
     pub power: Option<crate::politics::PowerRules>,
     /// What people say to get something by it (Amendments A-96 to A-98), if anything.
@@ -223,6 +225,8 @@ const THINK_READS: &[FactType] = &[
     FELT_HOUSEHOLD,
     crate::schema::FELT_TOWN,
     crate::schema::CAST_OUT,
+    crate::schema::TOWN_GATHERING,
+    crate::schema::TOWN_GATHERS_AT,
     crate::schema::FELT_PURSE,
     crate::schema::TALE_WHEN,
     crate::schema::REFUGE,
@@ -659,6 +663,7 @@ impl Think {
             REASON_COMFORT => "comforting",
             crate::schema::REASON_NURSE => "nursing",
             crate::schema::REASON_REAR => "minding_a_child",
+            crate::schema::REASON_GATHER => "gathering",
             REASON_SAFETY if choice.about.is_some() => "backing_off",
             REASON_SAFETY => "fleeing",
             _ => "longing",
@@ -757,6 +762,7 @@ impl Think {
             REASON_COMFORT => FactKey::pair(me, crate::schema::SEEMS, target),
             crate::schema::REASON_NURSE => FactKey::pair(me, crate::schema::SEEMS_ILL, target),
             crate::schema::REASON_REAR => FactKey::pair(me, crate::schema::SEEMS_YOUNG, target),
+            crate::schema::REASON_GATHER => FactKey::new(me, crate::schema::TOWN_GATHERING),
             REASON_WORK => {
                 let restless = FactKey::new(me, crate::schema::FELT_RESTLESSNESS);
                 if mind.view.read(restless).is_some() {

@@ -11,6 +11,7 @@ mod curiosity;
 mod exile;
 mod favour;
 mod forage;
+mod gathering;
 mod hunger;
 mod longing;
 mod menace;
@@ -104,6 +105,7 @@ impl Think {
         self.weigh_upkeep(w);
         self.weigh_safety(w);
         self.weigh_company(w);
+        self.weigh_gathering(w);
         self.weigh_regard(w);
         self.weigh_favours(w);
         self.weigh_menace(w);

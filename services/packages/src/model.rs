@@ -108,6 +108,10 @@ pub struct WorldPackage {
     pub scheme_rules: Option<minds::SchemeRules>,
     /// What whoever is cast out of a town does (Amendment A-95), if anything.
     pub exile_rules: Option<minds::ExileRules>,
+    /// When towns come together (Amendment A-133), if ever.
+    pub gathering_rules: Option<society::gatherings::GatheringRules>,
+    /// Who goes (Amendment A-133), if anyone.
+    pub guest_rules: Option<minds::GuestRules>,
     /// What is owed between people, and what is done about it (Amendment A-62).
     pub regard_rules: Option<minds::RegardRules>,
     /// What people ask of each other, and will do for each other (Amendment A-63).
@@ -273,6 +277,9 @@ pub struct WorldPackage {
     /// The kinds of government people know of (Amendment A-129), by name: `[the way a town comes by its
     /// head, for how many days, how many sit with them]`, as `society.government` is.
     pub governments: Vec<(String, [i64; 3])>,
+    /// Where each town comes together, and every how many days (Amendment A-133): `(town, thing or place,
+    /// days)`; nought for only when there is something to come together for.
+    pub gatherings: Vec<(u64, u64, i64)>,
     /// How each town is governed; one that is not here has whoever its people think best of, for life.
     pub government: Vec<(u64, [i64; 3])>,
     /// The rhythm residents at the city tier live by, if the world has any (Amendment A-23).
