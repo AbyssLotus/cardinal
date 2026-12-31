@@ -34,6 +34,24 @@ impl Speaker<'_> {
             - self.feels(FELT_GRATITUDE, head)
             - self.feels(FELT_FEAR, head)
             - honour * 40
+            + self.grudge_and_custom(head)
+    }
+
+    /// What grudge it bears `head`, less what being used to them counts for (Amendment A-128).
+    fn grudge_and_custom(&self, head: EntityId) -> i64 {
+        let stands = self.about(STANDING, head).and_then(|f| f.value.as_vec3());
+        stands.map_or(0, |[_, grudge, custom]| grudge - custom)
+    }
+
+    /// How far it is for `head`, all in all (Amendment A-128).
+    pub(super) fn stands_to(&self, head: EntityId) -> i64 {
+        let stands = self.about(STANDING, head).and_then(|f| f.value.as_vec3());
+        stands.map_or(0, |[heart, _, _]| heart)
+    }
+
+    /// How far it is for `who`: as a friend, or as the head of its town.
+    pub(super) fn is_for(&self, who: EntityId) -> i64 {
+        self.fond(who).max(self.stands_to(who))
     }
 
     /// Who heads its town, if someone else does.

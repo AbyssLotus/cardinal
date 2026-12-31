@@ -107,6 +107,15 @@ kernel::world_rules! {
         tended,
         /// Bearing a child (Amendment A-118).
         bore,
+        /// Standing up against another, who heads the town (Amendment A-130).
+        rose,
+        /// Standing by another in a rising.
+        stood_by,
+        /// Hearing another out, who has something against one (Amendment A-131).
+        heard_out,
+        /// Telling another that it was someone else's doing: how much of their anger with whoever says so
+        /// goes, from one who trusts them altogether; and half of that is turned on whoever is blamed.
+        blamed,
     }
 }
 
@@ -149,6 +158,10 @@ impl Norms {
             UNFAITHFUL => self.unfaithful,
             36 => self.tended,
             37 => self.bore,
+            ROSE => self.rose,
+            39 => self.stood_by,
+            HEARD_OUT => self.heard_out,
+            BLAMED => self.blamed,
             _ => 0,
         }
     }
@@ -203,6 +216,8 @@ const fn said(kind: i64) -> bool {
         || kind == SPURNED
         || kind == COURTED
         || kind == LEFT
+        || kind == HEARD_OUT
+        || kind == BLAMED
 }
 
 kernel::world_rules! {
@@ -356,6 +371,11 @@ const INSULTED: i64 = 18;
 const BANISHED: i64 = 14;
 /// Someone spoke up for whoever the tale is of (Amendment A-83).
 const PLEADED: i64 = 19;
+/// Stood up against the head of a town (Amendment A-130).
+const ROSE: i64 = 38;
+/// Heard someone out, and laid what they were angry about at someone else's door (Amendment A-131).
+const HEARD_OUT: i64 = 40;
+const BLAMED: i64 = 41;
 /// `society.bond`: kin — Society's.
 const KIN: i64 = 2;
 
@@ -643,6 +663,21 @@ impl Feelings {
             }
             return out;
         }
+        if kind == BLAMED {
+            // It was not them, they say, but someone else (Amendment A-131).
+            if let (true, Some(about)) = (to == mind, who(TALE_OF).filter(|a| *a != mind)) {
+                let trust = view.read(FactKey::pair(mind, TRUST, by));
+                let trust = trust.and_then(|f| f.value.as_int()).unwrap_or(FULL / 2);
+                let key = FactKey::pair(mind, ANGER, by);
+                let eased = sure(worth) * trust.max(fond(by)).clamp(0, FULL) / FULL;
+                let eased = self.held(view, key).min(eased);
+                if eased > 0 {
+                    out.push((key, -eased));
+                    out.push((FactKey::pair(mind, ANGER, about), eased / 2));
+                }
+            }
+            return out;
+        }
         // Done to one, or by one: what is owed between the two is settled first (Amendment A-62).
         // Good done to one by someone one is angry with eases the anger before it earns thanks; done
         // by one to someone one has wronged, it eases the guilt before it is anything to be proud of;
@@ -656,7 +691,7 @@ impl Feelings {
             due - settled.max(0)
         };
         if by == mind {
-            if begrudged || kind == PLOTTED {
+            if begrudged || kind == PLOTTED || kind == ROSE {
                 return out; // one has done nothing, or nothing yet
             }
             if worth < 0 {

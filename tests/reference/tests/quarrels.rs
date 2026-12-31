@@ -1,6 +1,6 @@
 //! Grounds for quarrel that are no blow and no theft: a word not kept (Amendment A-77), wrongs that add
 //! up (A-78), a love won by another (A-79), and a place another has (A-80). And what comes of them:
-//! insults (A-82), good words (A-83), feuds (A-84), heads cast down (A-85), and fear (A-87). And whose
+//! insults (A-82), good words (A-83), feuds (A-84), and fear (A-87). And whose
 //! side one is on (A-88), what the dead leave (A-89), what one's neighbours have (A-90), and
 //! threats (A-91).
 
@@ -25,7 +25,7 @@ use minds::schema::{
 use packages::WorldPackage;
 use reference::id::*;
 use reference::{e, with_tick_seconds, City};
-use society::schema::{BOND, HEAD, MEMBER};
+use society::schema::{ACT_YIELD, BOND, HEAD};
 
 const HOUR: u64 = 60;
 
@@ -325,42 +325,12 @@ fn a_grave_wrong_is_held_against_the_family() {
     assert_eq!(against_erin(&cousins), 0);
 }
 
-#[test]
-fn a_head_whom_the_town_is_against_is_cast_down() {
-    const TOWN: u64 = 10;
-    // A town of four, whose head strikes `struck` of the others.
-    let town = |struck: &[u64]| {
-        let mut city = together(&[STEWARD, ALICE, BOB, FINN], |p| {
-            for (town, people) in &mut p.towns {
-                if *town == TOWN {
-                    *people = vec![STEWARD, ALICE, BOB, FINN];
-                }
-            }
-        });
-        for who in struck {
-            city.strike(STEWARD, *who).run(6);
-        }
-        city.run(2 * HOUR);
-        city
-    };
-    let head = |city: &City| city.read(TOWN, HEAD);
-    assert_eq!(head(&town(&[])), Some(Value::Entity(e(STEWARD))));
-    let city = town(&[ALICE, BOB, FINN]);
-    let next = head(&city).expect("someone else");
-    assert_ne!(next, Value::Entity(e(STEWARD)));
-    assert!(
-        city.read(STEWARD, MEMBER).is_some(),
-        "he is one of them still"
-    );
-}
-
-/// A town of four whose steward has struck them all, after whoever `also` strikes has struck; new heads
-/// have `settle` days. Who heads it then, and who the others are.
-fn after_the_steward(settle: i64, also: Option<u64>) -> (City, u64) {
+/// Who heads a town of four when its steward gives it up, after whoever `also` strikes has struck the
+/// others.
+fn after_the_steward(also: Option<u64>) -> u64 {
     const TOWN: u64 = 10;
     let four = [STEWARD, ALICE, BOB, FINN];
     let mut city = together(&four, |p| {
-        p.head_rules.as_mut().unwrap().settle_days = settle;
         // Nobody grows fonder of anyone, or less, nor thinks more or less of them.
         p.information_rules.as_mut().unwrap().affection_per_hour = 0;
         p.opinion_rules = None;
@@ -376,12 +346,8 @@ fn after_the_steward(settle: i64, also: Option<u64>) -> (City, u64) {
             city.strike(striker, who).run(6);
         }
     }
-    for who in rest {
-        city.strike(STEWARD, who).run(6);
-    }
-    city.run(2 * HOUR);
-    let head = heads(&city);
-    (city, head)
+    city.ask(STEWARD, ACT_YIELD, Value::Bool(true)).run(3);
+    heads(&city)
 }
 
 fn heads(city: &City) -> u64 {
@@ -392,26 +358,9 @@ fn heads(city: &City) -> u64 {
 }
 
 #[test]
-fn a_new_head_is_given_time_before_the_town_turns_on_them() {
-    let after = |settle: i64| {
-        let (mut city, next) = after_the_steward(settle, None);
-        assert_ne!(next, STEWARD);
-        for who in [STEWARD, ALICE, BOB, FINN] {
-            if who != next {
-                city.strike(next, who).run(6);
-            }
-        }
-        city.run(2 * HOUR);
-        heads(&city) == next
-    };
-    assert!(after(30), "it is too soon");
-    assert!(!after(0));
-}
-
-#[test]
 fn a_town_does_not_choose_whom_it_is_angry_with() {
-    let (_, liked) = after_the_steward(30, None);
-    let (_, next) = after_the_steward(30, Some(liked));
+    let liked = after_the_steward(None);
+    let next = after_the_steward(Some(liked));
     assert_ne!(next, STEWARD);
     assert_ne!(next, liked, "they have struck the others");
 }

@@ -11,9 +11,9 @@
 use crate::schema::{dial, LIVING_BIRTH, LIVING_PARENT, MEMORY, ORDINARY};
 use crate::schema::{
     ECON_OWNER, ECON_UNPAID, FELT_HEALTH, IN_SIGHT, LIVING_COURSE, LIVING_HEALTH, LIVING_SICKNESS,
-    LIVING_TENDED, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_HEAD,
-    SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND, TALE_MADE_UP,
-    TALE_OF, TALE_TO, TALE_WHEN,
+    LIVING_TENDED, OWNER, PHYS_DID, PHYS_DID_TO, PHYS_KEPT_FIRE, PHYS_MOBILE, SOC_ACT_SIDE,
+    SOC_HEAD, SOC_HOUSEHOLD, SOC_MEMBER, SOC_SENTENCE, TALE, TALE_BY, TALE_FROM, TALE_KIND,
+    TALE_MADE_UP, TALE_OF, TALE_TO, TALE_WHEN,
 };
 use kernel::fact::{Cause, FactKey, FactType, SystemId};
 use kernel::identity::EntityId;
@@ -115,6 +115,14 @@ pub const UNFAITHFUL: i64 = 35;
 pub const TENDED: i64 = 36;
 /// [`TALE_KIND`]: bore them (Amendment A-118).
 pub const BORE: i64 = 37;
+/// [`TALE_KIND`]: stood up against them, who headed the town (Amendment A-130).
+pub const ROSE: i64 = 38;
+/// [`TALE_KIND`]: stood by them, in a rising.
+pub const STOOD_BY: i64 = 39;
+/// [`TALE_KIND`]: heard them out, who had something against them (Amendment A-131).
+pub const HEARD_OUT: i64 = 40;
+/// [`TALE_KIND`]: told them that it was all the doing of [`TALE_OF`] (Amendment A-131).
+pub const BLAMED: i64 = 41;
 
 /// As sure as one is of what one saw.
 pub const SURE: i64 = 10_000;
@@ -185,6 +193,7 @@ pub fn facts_of(what: &Account, ms: u64) -> Vec<(FactType, Value)> {
 const WITNESS_READS: &[FactType] = &[
     SOC_MEMBER,
     SOC_SENTENCE,
+    SOC_ACT_SIDE,
     ECON_UNPAID,
     LIVING_SICKNESS,
     LIVING_COURSE,
@@ -475,6 +484,47 @@ impl System for Witness {
                 accounts.insert(account, (minds, deed, HOUR_MS));
             }
         }
+        // Who stands with whom, when someone has risen against the head of a town (Amendment A-130): who
+        // they stand with, and against, know it; and whoever has risen, everyone does.
+        let sided = match basis {
+            0 => Vec::new(),
+            b => view
+                .changed_since(SOC_ACT_SIDE, b - 1)
+                .unwrap_or_else(|| view.entities_with(SOC_ACT_SIDE)),
+        };
+        for who in sided {
+            let side = FactKey::new(who, SOC_ACT_SIDE);
+            let fresh = view.read(side).filter(|f| f.provenance.tick == basis);
+            let (Some(Value::Entity(with)), Some(town)) = (
+                fresh.map(|f| f.value),
+                entity(view, FactKey::new(who, SOC_MEMBER)),
+            ) else {
+                continue;
+            };
+            let Some(head) = entity(view, FactKey::new(town, SOC_HEAD)) else {
+                continue;
+            };
+            let mut say = |kind, to, minds: Vec<EntityId>| {
+                let account = Account {
+                    kind,
+                    by: Some(who),
+                    to,
+                    of: None,
+                };
+                // One rising is one deed.
+                accounts.insert(account, (minds, side, 7 * 24 * HOUR_MS));
+            };
+            if with == who {
+                let mut all = view.holding(SOC_MEMBER, Value::Entity(town));
+                all.retain(|m| int(view, FactKey::new(*m, LIVING_HEALTH)).is_some_and(|h| h > 0));
+                say(ROSE, head, all);
+                continue;
+            }
+            say(STOOD_BY, with, vec![who, with]);
+            if with != head {
+                say(ROSE, head, vec![who, with, head]);
+            }
+        }
         // The dead, as they are found.
         if ctx.tick() % self.step.period_ticks.max(1) == 0 {
             let now = self.clock.ms_at(view.tick());
@@ -525,6 +575,8 @@ const fn only_said(kind: i64) -> bool {
             | CONFIDED
             | SPURNED
             | COURTED
+            | HEARD_OUT
+            | BLAMED
     )
 }
 

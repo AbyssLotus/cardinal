@@ -34,7 +34,7 @@ use minds::RegardRules;
 use minds::SafetyRules;
 use minds::{ExileRules, QuarrelRules, SchemeRules, SpeechRules};
 use society::judgement::JudgementRules;
-use society::posts::HeadRules;
+use society::rule::HeadRules;
 use society::strangers::StrangerRules;
 use std::collections::BTreeMap;
 use std::fmt;
@@ -86,6 +86,7 @@ const RULE_TABLES: &[&str] = &[
     TaleRules::SECTION,
     QuarrelRules::SECTION,
     HeadRules::SECTION,
+    minds::politics::PowerRules::SECTION,
     StrangerRules::SECTION,
     ExileRules::SECTION,
     SchemeRules::SECTION,
@@ -371,6 +372,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let mut purses: Vec<(u64, i64)> = Vec::new();
     let mut households: Vec<(u64, Vec<u64>)> = Vec::new();
     let mut towns: Vec<(u64, Vec<u64>)> = Vec::new();
+    let mut governments: Vec<(String, [i64; 3])> = Vec::new();
+    let mut governed: Vec<(u64, String, usize)> = Vec::new();
     let mut regrow_step: Option<u64> = None;
     let mut dependence_fade: Option<i64> = None;
     let mut hunger_per_hour: Option<i64> = None;
@@ -1160,6 +1163,50 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
                 };
                 list.push((parse_num(key, line_no)?, members));
             }
+            // The ways a town may be governed (Amendment A-129): `name = way[, N days][, N seats]`.
+            "governments" => {
+                let mut parts = value.split(',').map(str::trim);
+                let way = parts.next().unwrap_or_default();
+                let named = society::rule::WAYS.iter().find(|(name, _)| *name == way);
+                let Some((_, by)) = named else {
+                    let why = format!("no way of coming by a head named {way:?}");
+                    return Err(ParseError::at(line_no, why));
+                };
+                let mut how = [*by, 0, 0];
+                for part in parts {
+                    let (many, of) = part.split_once(' ').unwrap_or((part, ""));
+                    let many: i64 = parse_num(many, line_no)?;
+                    let at = match of.trim() {
+                        "days" => 1,
+                        "seats" => 2,
+                        _ => {
+                            let why = format!("expected so many days or seats, got {part:?}");
+                            return Err(ParseError::at(line_no, why));
+                        }
+                    };
+                    if many <= 0 || how[at] != 0 {
+                        return Err(ParseError::at(
+                            line_no,
+                            "days and seats are given once, and some",
+                        ));
+                    }
+                    how[at] = many;
+                }
+                if governments.iter().any(|(name, _)| name == key) {
+                    let why = format!("two governments named {key:?}");
+                    return Err(ParseError::at(line_no, why));
+                }
+                if governments.len() == minds::politics::GOVERNMENTS {
+                    return Err(ParseError::at(
+                        line_no,
+                        "more governments than anyone can know of",
+                    ));
+                }
+                governments.push((key.to_string(), how));
+            }
+            "government" => {
+                governed.push((parse_num(key, line_no)?, value.to_string(), line_no));
+            }
             "knows" => {
                 let mind: u64 = parse_num(key, line_no)?;
                 let things = value
@@ -1722,6 +1769,19 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
     let head_rules = table(HeadRules::SECTION)
         .map(HeadRules::from_table)
         .transpose()?;
+    let power_rules = table(minds::politics::PowerRules::SECTION)
+        .map(minds::politics::PowerRules::from_table)
+        .transpose()?;
+    let mut government: Vec<(u64, [i64; 3])> = Vec::new();
+    for (town, name, line) in governed {
+        let Some((_, how)) = governments.iter().find(|(known, _)| *known == name) else {
+            return Err(ParseError::at(
+                line,
+                format!("no government named {name:?}"),
+            ));
+        };
+        government.push((town, *how));
+    }
     let stranger_rules = table(StrangerRules::SECTION)
         .map(StrangerRules::from_table)
         .transpose()?;
@@ -1934,6 +1994,7 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         rivalry_rules,
         quarrel_rules,
         head_rules,
+        power_rules,
         stranger_rules,
         exile_rules,
         scheme_rules,
@@ -2023,6 +2084,8 @@ pub fn parse_world(text: &str) -> Result<WorldPackage, ParseError> {
         purses,
         households,
         towns,
+        governments,
+        government,
         hunger,
         dependence,
         fatigue,

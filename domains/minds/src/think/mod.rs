@@ -90,6 +90,8 @@ pub struct MindRules {
     pub posts: Option<crate::PostRules>,
     /// What whoever is cast out does (Amendment A-95), if anything.
     pub exile: Option<crate::ExileRules>,
+    /// How people stand to whoever heads their town, and what they do about it (Amendment A-128).
+    pub power: Option<crate::politics::PowerRules>,
     /// What people say to get something by it (Amendments A-96 to A-98), if anything.
     pub schemes: Option<crate::SchemeRules>,
     /// What a mood does to one (Amendment A-101), if anything.

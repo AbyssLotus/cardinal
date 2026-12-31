@@ -36,7 +36,8 @@ impl Speech {
         let least = r.keep_above * (2 * ORDINARY - s.dial(STYLE, STYLE_DISCRETION)) / ORDINARY;
         // Nor does a stickler shield a friend.
         let shields = s.dial(STYLE, STYLE_LAWFULNESS) < 3 * ORDINARY / 2;
-        if wrong && shields && whom != s.me && s.fond(by) >= least && s.fond(by) > s.fond(whom) {
+        let friend = s.fond(by) >= least && s.fond(by) > s.is_for(whom);
+        if wrong && shields && whom != s.me && friend {
             return true;
         }
         let hushed = s.known(tale).and_then(|k| k.hushed);

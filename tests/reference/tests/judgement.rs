@@ -9,7 +9,10 @@ use kernel::level::Level;
 use kernel::system::CommittedView;
 use kernel::value::Value;
 use living::schema::{ANGER, GRATITUDE, HEALTH};
-use minds::schema::{MOTIVE_COMPASSION, MOTIVE_KINDNESS, MOTIVE_ORDER, MOTIVE_VENGEANCE};
+use minds::schema::{
+    MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_INDUSTRY, MOTIVE_KINDNESS, MOTIVE_ORDER, MOTIVE_POWER,
+    MOTIVE_STATUS, MOTIVE_VENGEANCE,
+};
 use packages::WorldPackage;
 use reference::id::*;
 use reference::{e, with_tick_seconds, City};
@@ -152,5 +155,61 @@ fn nobody_is_judged_twice_for_one_deed_nor_by_themself() {
         sentence(&city, STEWARD),
         None,
         "Osric is head, and nobody judges him"
+    );
+}
+
+/// What Osric, driven so and of such a style, does about Bob, who has struck Finn an hour after he began to
+/// think of how to stay head, if he does think of it; `change` having been made.
+fn as_a_ruler(
+    dials: &[(i64, i64)],
+    rules: bool,
+    change: impl FnOnce(&mut WorldPackage),
+) -> Option<[i64; 3]> {
+    let mut city = before_osric(dials, |p| {
+        // He has nothing else to say or do about it.
+        p.speech_rules = None;
+        p.quarrel_rules = None;
+        if !rules {
+            p.power_rules = None;
+        }
+        change(p);
+    });
+    city.release(STEWARD).run(HOUR + 2);
+    city.strike(BOB, FINN);
+    city.run(25 * HOUR);
+    sentence(&city, BOB)
+}
+
+#[test]
+fn one_judges_as_one_rules() {
+    let fine = |dials: &[(i64, i64)], rules: bool, fond: i64| {
+        let kin = |p: &mut WorldPackage| p.kin = vec![(STEWARD, BOB, fond)];
+        as_a_ruler(dials, rules, kin).map_or(0, |[_, much, _]| much)
+    };
+    // By fear, hard on whoever one does not care for.
+    let cruel = [
+        (MOTIVE_POWER, 90),
+        (MOTIVE_KINDNESS, 20),
+        (MOTIVE_COMPASSION, 20),
+    ];
+    assert!(fine(&cruel, true, 0) > fine(&cruel, false, 0));
+    // By favours, easy on one's friends.
+    let crooked = [(MOTIVE_HONOR, 5), (MOTIVE_STATUS, 90)];
+    assert!(fine(&crooked, true, 9_000) < fine(&crooked, false, 9_000));
+}
+
+#[test]
+fn whoever_puts_things_off_casts_nobody_out_for_as_little() {
+    let cast_out = |rules: bool, above: i64| {
+        let line = |p: &mut WorldPackage| p.judge_rules.as_mut().unwrap().banish_above = above;
+        as_a_ruler(&[(MOTIVE_INDUSTRY, 5)], rules, line).map(|[kind, _, _]| kind == 2)
+    };
+    let blow = as_a_ruler(&[(MOTIVE_INDUSTRY, 5)], false, |_| {}).unwrap()[1];
+    assert_eq!(cast_out(false, blow), Some(true));
+    assert_eq!(cast_out(true, blow), Some(false));
+    assert_eq!(
+        cast_out(true, blow / 2),
+        Some(true),
+        "there is an end to it"
     );
 }

@@ -98,8 +98,10 @@ pub struct WorldPackage {
     pub speech_rules: Option<minds::SpeechRules>,
     /// When people fall out in words, and when others step in (Amendments A-82, A-83).
     pub quarrel_rules: Option<minds::QuarrelRules>,
-    /// When a town will have its head no longer (Amendment A-85), if ever.
-    pub head_rules: Option<society::posts::HeadRules>,
+    /// How a town comes by its head, and is rid of one (Amendments A-85, A-130), if ever.
+    pub head_rules: Option<society::rule::HeadRules>,
+    /// How people stand to whoever heads their town, and what they do about it (Amendment A-128).
+    pub power_rules: Option<minds::politics::PowerRules>,
     /// When a stranger comes to belong to a town (Amendment A-95), if by staying.
     pub stranger_rules: Option<society::strangers::StrangerRules>,
     /// What people say to get something by it (Amendments A-96 to A-98), if anything.
@@ -268,6 +270,11 @@ pub struct WorldPackage {
     pub households: Vec<(u64, Vec<u64>)>,
     /// The towns (Amendment A-64): `(town, its members, people and households, the head first)`.
     pub towns: Vec<(u64, Vec<u64>)>,
+    /// The kinds of government people know of (Amendment A-129), by name: `[the way a town comes by its
+    /// head, for how many days, how many sit with them]`, as `society.government` is.
+    pub governments: Vec<(String, [i64; 3])>,
+    /// How each town is governed; one that is not here has whoever its people think best of, for life.
+    pub government: Vec<(u64, [i64; 3])>,
     /// The rhythm residents at the city tier live by, if the world has any (Amendment A-23).
     pub residents_rules: Option<ResidentsRules>,
     /// People at the city tier: resident records, not organisms (Appendix A, Ruling 19).

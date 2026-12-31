@@ -4061,3 +4061,111 @@ days had not shown. Every misheard tale was a new tale, to be told and misheard 
 who remember badly, each bred more than one other, and in a fortnight with eight blows struck there were fifty-four tales
 of blows that never were, each of them believed and resented. And whoever struck someone was insulted for it, and had a
 new reason to strike.
+
+---
+
+## A-128 — How people stand to their head (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Those in power*)
+- `worlds/ashford.world`: `[rules.power]`
+
+**Change.** Each day, everyone in a town comes to stand somehow to its head (`mind.standing`): how much they like and respect
+them, what they owe them, and how used to them they are, less how angry they are, and less a **grudge**. A grudge is a part of
+each day's anger that one does not get over, the more of it for the vengeful. It eases slowly, sooner for the forgiving; and
+not at all while one is afraid of them. Custom grows with every day a head has been one, matters most to whoever minds the
+rules, and counts against whoever took the place by force.
+
+**Tests:** `tests/reference/tests/rule.rs` (a grudge, and what fear does to it; what people are used to).
+
+**Rationale.** Half a town a little angry for an hour was enough to turn out its head, however long it had been fond of them,
+and however afraid it was: in five worlds of a year, forty heads fell. Most fell within an hour of sitting in judgement.
+
+---
+
+## A-129 — Governments (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Succession*)
+- `worlds/ashford.world`: `[governments]`, `[government]`; `worlds/README.md`
+
+**Change.** A town has a government (`society.government`): the way it comes by a head, for how many days, and how many sit in
+council with them. The ways are by **acclaim** (whom people think best of), by **vote** (each votes, on the last day of a
+term), by **blood** (the last one's eldest child, else whom they had married, else their kin), by **force** (whom people fear
+most), by **wealth**, by **age**, and by **turns**. A council is filled in the same way, chooses the head where there is one,
+and may be rid of a head if most of it would have the same other person. The head's place falls to the next when they die, when
+their time is up, or when they give it up. A world names its governments, and says which town has which.
+
+Nobody votes against a head but for a reason as good as they would need to rise against them.
+
+**Tests:** `tests/reference/tests/rule.rs` (each way; a vote; turns; a council; how a world says it).
+
+**Rationale.** There was one kind of town. Who rules, by what right, and until when, are what most stories of power are
+about.
+
+---
+
+## A-130 — Risings (2026-12)
+
+**Edits:**
+- Vol. III Ch. 9 (*Succession*), in place of A-85 and the taking of a place in A-98
+- Vol. II Ch. 4 (tales of having risen, and of having stood by someone)
+- `worlds/ashford.world`: `[rules.heads]`; `rose`, `stood_by` in `[norms]`; `rose` in `[rules.judging]`
+
+**Change.** No head falls because people are angry. Someone has to rise against them (`society.act.rise`): whoever has enough
+others sworn to a plot, for how bold they are, or is past caring; and the more others one knows to have something against the
+head, for having been struck or threatened by them or having stood up to them, the sooner one is. The town has a day to take sides (`society.act.side`). Each
+stands with whom they would sooner have; a word given counts, so does every one who is out already, and fear keeps people at
+home until there are many. It takes more than habit, or that everyone else is doing it, to come out for a head. If more are then against the head than with them, and they are a part of the town worth the name,
+the head falls, and whoever rose takes their place by force. Otherwise it is put down. Who stood with whom is remembered,
+resented and thanked for; and nobody rises again for `again_days`.
+
+**Tests:** `tests/reference/tests/rule.rs` (who wins; whose side one is on; fear), `schemes.rs` (a plot that rises).
+
+**Rationale.** Those in power are not dismissed by a mood. To be rid of them takes someone to begin, others to follow, and a
+risk to both.
+
+---
+
+## A-131 — How heads hold on (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Those in power*)
+- Vol. II Ch. 4 (tales of a hearing, and of blame)
+- `worlds/ashford.world`: `cow_days` to `hold_points` in `[rules.power]`; `heard_out`, `blamed` in `[norms]`
+
+**Change.** A head has a way of staying one (`mind.means`), by what they are like:
+- **Fear**, for the cruel: threatens whoever has something against them, and is half as hard again in judging whoever they do
+  not care for.
+- **Favour**, for the crooked: gives people money, out of their own purse, and is easy on friends.
+- **Justice**, for the good: hears out whoever has something against them, which eases it.
+- **Drift**, for the rest: puts off casting anyone out, and says it was all somebody else's doing, which is half believed, and
+  somebody else is resented for it.
+
+One goes on as one has begun, unless some other way comes to be much more like one. Whoever is for the head, as a friend or
+for whatever they are used to, stands with them when it comes to it, and warns them of plots, though the plot be a friend's. Against a rising that is winning, a
+head of little nerve gives way, one of some gives the town a say in who rules it, if it has none, and the proud see it through.
+Such a bargain is kept: nobody is judged for having risen before it, but by a head without honour.
+Whoever never cared to be head, and is low, may give it up.
+
+**Tests:** `tests/reference/tests/rule.rs` (which means; what each does; a favour paid for; giving way and giving ground; a
+bargain), `judgement.rs` (how each judges), `schemes.rs` (a friend's plot given away).
+
+**Rationale.** In history, those in power try to stay there, good and bad alike, and mostly do. The good do it by being worth
+keeping, and the bad at a price: what people dare not show, they do not get over.
+
+---
+
+## A-132 — What a ruler makes of a town (2026-12)
+
+**Edits:**
+- Vol. V Ch. 9 §9.3 (*Those in power*)
+
+**Change.** Three days after taking a town by force, whoever grasps more than they are honourable makes it one that is ruled by
+force, for life; whoever is high-minded gives it a say; and most leave it as it was. And a head who will soon have to be
+voted for again may, if grasping and bold enough, say that there will be no vote. Each takes the first government the world
+names that is of the kind.
+
+**Tests:** `tests/reference/tests/rule.rs` (what each makes of it; a vote put off).
+
+**Rationale.** So a republic can become a tyranny, and a tyranny a republic, by what people do.

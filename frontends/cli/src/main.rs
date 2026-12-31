@@ -16,7 +16,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "\
 cardinal tell WORLD [options]        let the world run, and tell what happens
-cardinal people WORLD [options]      what everyone is like; and what they are taken for, after --days
+cardinal people WORLD [options]      what everyone is like, and who rules; and what they are taken for, after --days
 cardinal why WORLD NUMBER [options]  let it run until that event, and tell what led to it
 
   --days N      how long to let it run (tell: 7; people: 0; why: 400 at most)
@@ -188,6 +188,20 @@ fn people(o: &Options) -> Result<(), String> {
         }
         if !now.seems.is_empty() {
             line += &format!("; taken to be: {}", list(&now.seems));
+        }
+        writeln!(out, "{line}").map_err(|e| e.to_string())?;
+    }
+    for now in packages::people::towns(&run.package, run.world.store()) {
+        let mut line = run.narrator.name(now.town);
+        line += &match now.governed {
+            Some(how) => format!(" ({how}), {} people", now.people),
+            None => format!(", {} people", now.people),
+        };
+        if let Some(head) = now.head {
+            line += &format!("; headed by {}", run.narrator.name(head));
+        }
+        if let Some(means) = now.means {
+            line += &format!(", who stays {means}");
         }
         writeln!(out, "{line}").map_err(|e| e.to_string())?;
     }

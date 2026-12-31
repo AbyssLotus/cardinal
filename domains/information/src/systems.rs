@@ -38,8 +38,19 @@ const PERCEPTION_READS: &[FactType] = &[
     crate::schema::SOC_HOUSEHOLD,
     crate::schema::SOC_MEMBER,
     crate::schema::SOC_HEAD,
+    crate::schema::SOC_GOVERNMENT,
+    crate::schema::SOC_TERM,
+    crate::schema::SOC_PEOPLE,
+    crate::schema::SOC_RISING,
+    crate::schema::SOC_SIDES,
+    crate::schema::SOC_SEAT,
     crate::schema::FELT_HEADS,
     crate::schema::TOWN_HEAD,
+    crate::schema::TOWN_GOVERNMENT,
+    crate::schema::TOWN_TERM,
+    crate::schema::TOWN_PEOPLE,
+    crate::schema::TOWN_RISING,
+    crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_COIN,
     crate::schema::FELT_HOUSEHOLD,
@@ -172,6 +183,11 @@ const PERCEPTION_WRITES: &[FactType] = &[
     crate::schema::FELT_TOWN,
     crate::schema::FELT_HEADS,
     crate::schema::TOWN_HEAD,
+    crate::schema::TOWN_GOVERNMENT,
+    crate::schema::TOWN_TERM,
+    crate::schema::TOWN_PEOPLE,
+    crate::schema::TOWN_RISING,
+    crate::schema::FELT_SEAT,
     crate::schema::FELT_PURSE,
     crate::schema::FELT_ANGER,
     crate::schema::FELT_GRATITUDE,
@@ -627,6 +643,27 @@ impl Perception {
             _ => None,
         };
         let head = head.filter(|h| *h != Value::Entity(mind));
+        // How it is governed, and what becomes of that (Amendments A-129, A-130).
+        let of_town = |fact| match town {
+            Some(Value::Entity(town)) => view.read(FactKey::new(town, fact)),
+            _ => None,
+        };
+        let since = |f: Option<kernel::fact::Fact>| f.map_or(0, |f| f.provenance.tick as i64);
+        let right = of_town(crate::schema::SOC_TERM);
+        let headed = of_town(crate::schema::SOC_HEAD);
+        let term = headed.map(|_| {
+            let how = right.and_then(|f| f.value.as_int()).unwrap_or(1);
+            Value::Vec3([how, since(right), since(headed)])
+        });
+        let rising = of_town(crate::schema::SOC_RISING).and_then(|f| f.value.as_vec3());
+        let sides = of_town(crate::schema::SOC_SIDES).and_then(|f| f.value.as_vec3());
+        let rising = rising.map(|[who, _, _]| {
+            let [for_, against, _] = sides.unwrap_or([1, 1, 0]);
+            Value::Vec3([who, for_, against])
+        });
+        let government = of_town(crate::schema::SOC_GOVERNMENT).map(|f| f.value);
+        let people = of_town(crate::schema::SOC_PEOPLE).map(|f| f.value);
+        let seat = value(view, FactKey::new(mind, crate::schema::SOC_SEAT));
         let purse = |e| int(view, FactKey::new(e, crate::schema::ECON_COIN));
         let shared = match house {
             Some(Value::Entity(h)) => purse(h),
@@ -641,6 +678,11 @@ impl Perception {
             (crate::schema::FELT_TOWN, town),
             (crate::schema::FELT_HEADS, heads),
             (crate::schema::TOWN_HEAD, head),
+            (crate::schema::TOWN_GOVERNMENT, government),
+            (crate::schema::TOWN_TERM, term),
+            (crate::schema::TOWN_PEOPLE, people),
+            (crate::schema::TOWN_RISING, rising),
+            (crate::schema::FELT_SEAT, seat),
             (crate::schema::FELT_COIN, coin),
             (crate::schema::FELT_PURSE, purse(mind).map(Value::Int)),
         ] {

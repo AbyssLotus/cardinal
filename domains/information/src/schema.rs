@@ -189,6 +189,32 @@ pub const TALE_MADE_UP: FactType = FactType::new("info.tale.made_up_by");
 pub const FELT_PURSE: FactType = FactType::new("info.self.purse");
 /// Who heads the town one belongs to (Amendment A-98), if someone else does.
 pub const TOWN_HEAD: FactType = FactType::new("info.self.town_head");
+/// How the town one belongs to is governed (Amendment A-129), as `society.government` is.
+pub const TOWN_GOVERNMENT: FactType = FactType::new("info.self.town_government");
+/// By what right its head has it, since what tick, and since what tick they have headed it: `[by custom
+/// or by force, since when, since when first]` (Amendment A-129).
+pub const TOWN_TERM: FactType = FactType::new("info.self.town_term");
+/// How many grown people it has (Amendment A-130).
+pub const TOWN_PEOPLE: FactType = FactType::new("info.self.town_people");
+/// Who has risen against its head, and how many stand with them, and with the head: `[who, for,
+/// against]` (Amendment A-130). Everyone in a town knows of it.
+pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
+/// The town on whose council one sits (Amendment A-129).
+pub const FELT_SEAT: FactType = FactType::new("info.self.seat");
+/// How a town is governed — **Society's** (Amendment A-129).
+pub const SOC_GOVERNMENT: FactType = FactType::new("society.government");
+/// By what right its head has it — **Society's**.
+pub const SOC_TERM: FactType = FactType::new("society.term");
+/// How many grown people it has — **Society's**.
+pub const SOC_PEOPLE: FactType = FactType::new("society.people");
+/// Who has risen against its head — **Society's** (Amendment A-130).
+pub const SOC_RISING: FactType = FactType::new("society.rising");
+/// How many stand with whom — **Society's**.
+pub const SOC_SIDES: FactType = FactType::new("society.rising.sides");
+/// With whom one stands in a rising — **Society's**.
+pub const SOC_ACT_SIDE: FactType = FactType::new("society.act.side");
+/// On which council one sits — **Society's** (Amendment A-129).
+pub const SOC_SEAT: FactType = FactType::new("society.seat");
 /// A request to say something (Amendment A-61): one of the kinds in [`crate::talk`]. The decider's
 /// intent; whoever is in earshot hears.
 pub const ACT_SAY: FactType = FactType::new("info.act.say");
@@ -369,6 +395,11 @@ pub const OWNED: &[FactType] = &[
     REFUGE,
     TALE_MADE_UP,
     TOWN_HEAD,
+    TOWN_GOVERNMENT,
+    TOWN_TERM,
+    TOWN_PEOPLE,
+    TOWN_RISING,
+    FELT_SEAT,
     FELT_PURSE,
     PROMISED,
     IN_EARSHOT,

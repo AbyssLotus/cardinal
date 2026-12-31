@@ -237,6 +237,14 @@ pub fn validate(package: &WorldPackage) -> Vec<Problem> {
             must_exist(*group, member, "its member");
         }
     }
+    for &(town, _) in &package.government {
+        let known = package.towns.iter().any(|(t, _)| *t == town);
+        let missing = match known {
+            true => town,
+            false => 0,
+        };
+        must_exist(town, missing, "the town that is governed so");
+    }
     for &(who, _) in &package.curiosity {
         must_exist(who, who, "the mind given curiosity");
     }

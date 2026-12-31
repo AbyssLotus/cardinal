@@ -2,7 +2,7 @@
 
 use crate::schema::{
     ACT_PAY_MUCH, FELT_PURSE, MOTIVE_COMPASSION, MOTIVE_HONOR, MOTIVE_POWER, SAY_DEMAND,
-    TALE_EXTORTED, TALE_REFUSED, TALE_STRUCK, TALE_WHEN,
+    SAY_FAVOUR, TALE_EXTORTED, TALE_REFUSED, TALE_STRUCK, TALE_WHEN,
 };
 use crate::think::*;
 
@@ -12,25 +12,29 @@ impl Think {
     /// Hand over what one agreed to under threat. Whether one did: nothing else is done meanwhile, and
     /// it waits until one has paid for what one is buying.
     pub(crate) fn hand_over(&self, mind: &Mind, acts: &mut Acts) -> bool {
-        let Some(r) = self.rules.schemes else {
-            return false;
-        };
+        let share = self.rules.schemes.map_or(0, |r| r.share_percent);
+        // Or a present one has made of it (Amendment A-131).
         let owed = mind.view.read_about(mind.me, DUTY).into_iter();
-        let mut owed = owed
-            .filter(|(_, f)| matches!(f.value.as_vec3(), Some([SAY_DEMAND, _, much]) if much > 0));
-        let Some((to, _)) = owed.next() else {
+        let mut owed = owed.filter_map(|(to, f)| match f.value.as_vec3() {
+            Some([kind @ (SAY_DEMAND | SAY_FAVOUR), _, much]) if much > 0 => Some((to, kind, much)),
+            _ => None,
+        });
+        let Some((to, kind, much)) = owed.next() else {
             return false;
         };
         if mind.own_int(STEP) == Some(STEP_PICK) {
             return false;
         }
-        let has = mind.own_int(FELT_PURSE).unwrap_or(0);
-        let much = has.max(0) * r.share_percent / 100;
+        let has = mind.own_int(FELT_PURSE).unwrap_or(0).max(0);
+        let (much, why) = match kind {
+            SAY_FAVOUR => (much.min(has), "a_favour"),
+            _ => (has * share / 100, "afraid"),
+        };
         acts.from = [Some(FactKey::pair(mind.me, DUTY, to)), None];
-        acts.set(ACT_PAY, Value::Entity(to), "afraid");
-        acts.set(ACT_PAY_MUCH, Value::Int(much), "afraid");
+        acts.set(ACT_PAY, Value::Entity(to), why);
+        acts.set(ACT_PAY_MUCH, Value::Int(much), why);
         // Answered, and nothing more owed: were it forgotten, one would answer the same demand again.
-        acts.set_about(DUTY, to, Value::Vec3([SAY_DEMAND, 0, 0]), "paid_up");
+        acts.set_about(DUTY, to, Value::Vec3([kind, 0, 0]), "paid_up");
         true
     }
 

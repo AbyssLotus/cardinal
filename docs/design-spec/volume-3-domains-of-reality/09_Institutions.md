@@ -145,13 +145,15 @@ The recorded rule by which an office passes. Succession rules are checkable; a d
 
 # Designer Note
 
-*Amendment A-65.* The first office is the head of a town. When its holder dies, it passes within the hour to whoever the town's people together are fondest of, the ambitious a little ahead of the rest. *Amendment A-105.* What they respect counts with them as much as whom they like. *Amendment A-85.* It passes on as well when enough of the town's people are angry with them, and they stay one of those people.
+*Amendment A-65.* The first office is the head of a town. When its holder dies, it passes within the hour to whoever the town's people together are fondest of, the ambitious a little ahead of the rest. *Amendment A-105.* What they respect counts with them as much as whom they like.
 
 *Amendment A-114.* A town is left as well as joined. Whoever says that they are leaving for good is no longer of it, nor of a household there, and their post falls open.
 
-*Amendment A-98.* It may also be taken. Two or more who are in a plot together each count for more than one of those who are against the head; and if that is enough, the one whose plot it is takes their place.
+*Amendment A-129.* How a town is governed is a fact of it, and the world's to say: how it comes by a head — by acclaim, by vote, by blood, by force, by wealth, by age, or by turns — for how long, and how many sit in council with them. A council may be rid of a head whom most of it would not have. A town of which nothing is said has whoever its people think best of, for life.
 
-*Amendment A-120.* A town does not choose whom it is angry with, if there is someone else; and it gives a new head time to show what they are like before it turns against them.
+*Amendment A-130.* A head falls by what people do, and never by what they feel. Someone rises against them, and calls on the rest; each takes a side, or neither; and in a day the head gives way, or gives the town a say, or it is seen who has more with them. Whoever takes a town so has it by force, and whoever is given it, by custom. Whoever was its head stays one of its people, whichever way it goes.
+
+*Amendment A-120.* A town does not choose whom it is angry with, if there is someone else.
 
 *Amendment A-125.* And a town goes by what its people take someone for: honest, kind, firm, a keeper of the rules.
 

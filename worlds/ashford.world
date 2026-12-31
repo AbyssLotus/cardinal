@@ -240,6 +240,10 @@ left = -3000                        # (A-111)
 unfaithful = -6000
 tended = 2500                       # looking after someone who is ill (A-115)
 bore = 3000                         # bearing a child (A-118)
+rose = -3000                        # stood up against one, who heads the town (A-130)
+stood_by = 2500                     # or by one
+heard_out = 1200                    # listened to, when one has something against them (A-131)
+blamed = 1500                       # told it was someone else's doing: what is believed of it
 comforted = 800                     # a kind word when one is low
 
 [rules.feelings]
@@ -502,13 +506,39 @@ insult_above = 1500
 threaten_above = 3000
 plead_above = 7000                  # a close friend of both
 
-# When a town will have its head no longer (Amendment A-85).
+# How a town comes by its head, and is rid of one (Amendments A-85, A-130).
 [rules.heads]
-against_percent = 50
-anger_above = 1500
 fit_points = 20                     # (A-125)
-settle_days = 30                    # a new head has a month to show what they are like (A-120)
-sworn_weight = 2                    # and each of those in a plot together counts for two (A-98)
+rising_hours = 24                   # a day for everyone to take a side
+win_percent = 25                    # and a quarter of the town at least, to turn out its head
+
+# How people stand to whoever heads their town, and what a head does to stay (Amendments A-128 to A-132).
+[rules.power]
+respect_percent = 50
+custom_per_day = 10
+custom_most = 2000                  # most of a year, and it has always been so
+usurped = 1500
+grudge_percent = 10                 # a tenth of the day's anger is not got over
+ease_per_myriad = 100               # and a hundredth of that goes each day, unless one is afraid
+rise_above = 3000
+stand_above = 4500                  # more than habit, and everyone else doing it
+crowd = 2000
+sworn = 3000
+call_percent = 20                   # a fifth of the town sworn to one, before one calls on the rest
+call_above = 7000                   # or being past caring
+shared = 500                        # for each other who has something against them, that one knows of
+again_days = 60
+nerve = 120                         # of three hundred; a hundred and fifty is ordinary
+proud = 180
+weary_below = 35
+weary_days = 60
+grasping = 20                       # caring so much more for power and name than for honour
+set_in_ways = 10
+cow_days = 3
+favour_days = 14
+favour = 10                         # two loaves
+hear_days = 7
+hold_points = 150                   # more than most news; less than an answer
 
 # What people say to get something by it (Amendments A-96 to A-98).
 [rules.schemes]
@@ -603,6 +633,7 @@ burned = 60
 killed = 200
 extorted = 30                       # demanding money with threats (A-96)
 plotted = 60                        # against the head who judges it (A-98)
+rose = 40                           # stood up against them (A-130)
 again_percent = 25
 banish_above = 100
 
@@ -2009,6 +2040,23 @@ ambitious = power:+20, status:+25
 [towns]
 10 = 2015, 2001, 2002, 2003, 2004, 2005, 2011, 2013, 2014, 2016, 2050, 2051, 2052, 2060, 2062, 2063, 2070, 2080, 2081, 2082, 2083, 2084, 101, 305, 402, 500, 604
 20 = 4101, 4102, 4103, 4104, 4105, 4106, 4107, 2041, 4001, 4002, 4003     # Fenwick, which Maud heads; Ida comes in off the fen (A-68)
+
+# The ways a town may be governed (Amendment A-129): whom it has at its head, for how long, and how many
+# sit with them. Whom: by acclaim, whoever people think best of; by vote; by blood, the last one's heir; by
+# force, whoever people fear most; by wealth; by age; or by turns. For life, unless so many days are given.
+[governments]
+headship = acclaim
+republic = vote, 90 days
+council = acclaim, 5 seats
+monarchy = blood
+tyranny = force
+oligarchy = wealth, 3 seats
+elders = age, 3 seats
+turns = turns, 30 days
+
+[government]
+10 = headship
+20 = council
 
 # What each purse holds at the start. Coin is never made or lost: it only changes hands.
 [purses]

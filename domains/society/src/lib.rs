@@ -90,8 +90,6 @@ pub mod schema {
     pub const IMPRESSION: FactType = FactType::new("info.belief.character");
     /// What a person makes of another (Amendment A-105) — **the information layer's**.
     pub const RESPECT: FactType = FactType::new("info.respect");
-    /// With whom one is in a plot against someone — **Minds'** (Amendment A-98), of the pair (mind, head).
-    pub const SWORN: FactType = FactType::new("mind.sworn");
     /// A person's temperament — **Minds'** (A-61): what a person has and a beast has not.
     pub const TEMPERAMENT: FactType = FactType::new("mind.temperament");
     /// Whose a thing is — **Economy's** (A-19).
@@ -168,8 +166,52 @@ pub mod schema {
     /// Who heads a town (Amendment A-64).
     pub const HEAD: FactType = FactType::new("society.head");
 
+    /// How a town is governed (Amendment A-129): `[the way it comes by its head, for how many days, how
+    /// many sit with them]`, of the ways in [`crate::rule`]; nought days for life. A town without one has
+    /// whoever its people think best of, for life.
+    pub const GOVERNMENT: FactType = FactType::new("society.government");
+    /// By what right a town's head has it, by custom or by force (Amendment A-129); by its tick, since
+    /// when, or since when again.
+    pub const TERM: FactType = FactType::new("society.term");
+    /// On which town's council someone sits (Amendment A-129).
+    pub const SEAT: FactType = FactType::new("society.seat");
+    /// How many grown people a town has (Amendment A-130).
+    pub const PEOPLE: FactType = FactType::new("society.people");
+    /// That someone has called on a town to be rid of its head (Amendment A-130): `[who, the tick, 0]`.
+    pub const RISING: FactType = FactType::new("society.rising");
+    /// How many stand with whoever has risen, and with the head: `[for, against, 0]`.
+    pub const SIDES: FactType = FactType::new("society.rising.sides");
+    /// To call on one's town to be rid of its head, who is named: a request (Amendment A-130).
+    pub const ACT_RISE: FactType = FactType::new("society.act.rise");
+    /// With whom one stands in a rising: whoever has risen, or the head. It holds until the rising is over.
+    pub const ACT_SIDE: FactType = FactType::new("society.act.side");
+    /// To be head of one's town no longer: a request.
+    pub const ACT_YIELD: FactType = FactType::new("society.act.yield");
+    /// Whom one would have at the head of one's town (Amendment A-129). It holds until there is a new one,
+    /// or the same again.
+    pub const ACT_VOTE: FactType = FactType::new("society.act.vote");
+    /// How one would have the town one heads governed, as [`GOVERNMENT`] is (Amendment A-132): a request.
+    pub const ACT_GOVERN: FactType = FactType::new("society.act.govern");
+    /// How afraid one is of another — **Living Systems'** (Amendment A-87).
+    pub const FEAR: FactType = FactType::new("living.feeling.fear");
+    /// When someone was born — **Living Systems'** (Amendment A-117).
+    pub const BORN: FactType = FactType::new("living.vital.born");
+    /// How much coin a purse holds — **Economy's** (Amendment A-64).
+    pub const COIN: FactType = FactType::new("economy.coin");
+
     /// Every fact type this domain owns.
     pub const OWNED: &[FactType] = &[
+        GOVERNMENT,
+        TERM,
+        SEAT,
+        PEOPLE,
+        RISING,
+        SIDES,
+        ACT_RISE,
+        ACT_SIDE,
+        ACT_YIELD,
+        ACT_VOTE,
+        ACT_GOVERN,
         RESIDENT_HOME,
         RESIDENT_WORK,
         RESIDENT_DOING,
@@ -248,6 +290,7 @@ pub mod leaving;
 pub mod pledges;
 pub mod posts;
 pub mod residents;
+pub mod rule;
 pub mod seam;
 pub mod strangers;
 
@@ -405,8 +448,8 @@ pub struct SocietyConfig {
     pub rhythm: Option<residents::RhythmRules>,
     /// What becomes of the judged (Amendment A-67), if anyone is.
     pub judgement: Option<judgement::JudgementRules>,
-    /// When a town will have its head no longer (Amendment A-85), if ever.
-    pub heads: Option<posts::HeadRules>,
+    /// How a town comes by its head, and is rid of one (Amendment A-130), if ever.
+    pub heads: Option<rule::HeadRules>,
     /// When a stranger comes to belong to a town (Amendment A-95), if by staying.
     pub strangers: Option<strangers::StrangerRules>,
 }
@@ -446,7 +489,8 @@ impl Domain for SocietyDomain {
             systems.push(Box::new(pledges::Pledges));
         }
         let hourly = c.clock.step(3_600_000);
-        systems.push(Box::new(posts::Posts::new(c.clock, hourly, c.heads)));
+        systems.push(Box::new(posts::Posts::new(hourly)));
+        systems.push(Box::new(rule::Rule::new(c.clock, hourly, c.heads)));
         if let Some(rules) = c.strangers {
             systems.push(Box::new(strangers::Strangers::new(c.clock, hourly, rules)));
         }
@@ -478,7 +522,16 @@ impl Domain for SocietyDomain {
             .copied()
             .filter(|c| !matches!(c, Change::Tombstone))
             .collect();
-        let changes = match [schema::ACT_TAKE_POST, schema::ACT_JUDGE].contains(&fact_type)
+        let changes = match [
+            schema::ACT_TAKE_POST,
+            schema::ACT_JUDGE,
+            schema::ACT_RISE,
+            schema::ACT_SIDE,
+            schema::ACT_YIELD,
+            schema::ACT_VOTE,
+            schema::ACT_GOVERN,
+        ]
+        .contains(&fact_type)
             && !wishes.is_empty()
         {
             true => &wishes[..],

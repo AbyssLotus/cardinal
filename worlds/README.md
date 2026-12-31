@@ -49,6 +49,11 @@ manor's lodger, starts a little dependent on poppy (`[dependence]`), and four vi
 wait on a shelf in the undercroft. There is an apple on the kitchen floor, and a lamp light
 enough to carry.
 
+How towns are governed is the world's to say too: `[governments]` names the ways there are
+(`republic = vote, 90 days` or `council = acclaim, 5 seats`; a head comes by `acclaim`, `vote`, `blood`, `force`,
+`wealth`, `age` or `turns`, for life unless so many days are given), and `[government]` gives each town one of
+them. Whoever rules may change it: heads grant their towns a say, or take it away, by the first of these that fits.
+
 What people are like is written in words the world itself defines: `[traits]` says that someone
 hot-tempered has so much more temper than most, `[character]` that Bram is `very hot_tempered,
 unforgiving`; and `cardinal people worlds/ashford.world --days 14 --tick 300` says what has become of

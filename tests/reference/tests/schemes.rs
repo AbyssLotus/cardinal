@@ -221,6 +221,12 @@ fn a_blow_that_was_struck_is_not_denied() {
 
 const AMBITIOUS: &[(i64, i64)] = &[(MOTIVE_STATUS, 95), (MOTIVE_POWER, 95), (MOTIVE_HONOR, 20)];
 
+/// Whoever plots never thinks they have enough people with them to call on the town (Amendment A-130).
+fn bide(p: &mut WorldPackage) {
+    let power = p.power_rules.as_mut().unwrap();
+    (power.call_percent, power.call_above) = (100_000, 100_000);
+}
+
 /// A town of four, whose head is asleep across the room, while Bob, who is ambitious, is alone with
 /// his friend Alice, who is so fond of the head, and to whom honour matters so much.
 fn a_plot(fond_of_head: i64, honour: i64, change: impl FnOnce(&mut WorldPackage)) -> City {
@@ -254,7 +260,7 @@ fn sworn(city: &City, who: u64) -> Option<Value> {
 
 #[test]
 fn the_ambitious_plot_with_their_friends_and_take_the_heads_place() {
-    let city = a_plot(0, 20, |p| p.head_rules.as_mut().unwrap().sworn_weight = 0);
+    let city = a_plot(0, 20, bide);
     assert_eq!(sworn(&city, BOB), Some(Value::Entity(e(BOB))));
     assert_eq!(sworn(&city, ALICE), Some(Value::Entity(e(BOB))));
     assert!(knows(&city, ALICE, PLOTTED, BOB, STEWARD));
@@ -265,18 +271,17 @@ fn the_ambitious_plot_with_their_friends_and_take_the_heads_place() {
     assert!(sworn(&upright, BOB).is_some());
     assert_eq!(sworn(&upright, ALICE), None);
     assert_eq!(upright.read(TOWN, HEAD), Some(Value::Entity(e(STEWARD))));
-    // Two of four, who count for two each, are enough.
+    // Two of four are enough to call on the town, and enough to win, with nobody but the head against
+    // them.
     let mut city = a_plot(0, 20, |_| {});
-    city.run(HOUR);
+    city.run(50 * HOUR);
     assert_eq!(city.read(TOWN, HEAD), Some(Value::Entity(e(BOB))));
 }
 
 #[test]
 fn whoever_is_fond_of_the_head_gives_the_plot_away() {
     let wakes = |fond: i64| {
-        let mut city = a_plot(fond, 20, |p| {
-            p.head_rules.as_mut().unwrap().sworn_weight = 0;
-        });
+        let mut city = a_plot(fond, 20, bide);
         city.rest(BOB, true).rest(STEWARD, false);
         city.run(2 * HOUR);
         city
@@ -292,9 +297,28 @@ fn whoever_is_fond_of_the_head_gives_the_plot_away() {
 }
 
 #[test]
+fn whoever_is_used_to_the_head_warns_them_even_of_a_friend() {
+    let warns = |used: i64| {
+        // She is fonder of Bob than of the steward.
+        let mut city = a_plot(5_000, 100, |p| {
+            bide(p);
+            p.power_rules.as_mut().unwrap().custom_most = used;
+        });
+        assert!(knows(&city, ALICE, PLOTTED, BOB, STEWARD));
+        // Until she has thought about how she stands to him.
+        city.rest(ALICE, true).rest(BOB, true).run(3 * HOUR);
+        city.rest(ALICE, false).rest(STEWARD, false).run(3);
+        city.release(ALICE).run(2 * HOUR);
+        knows(&city, STEWARD, PLOTTED, BOB, STEWARD)
+    };
+    assert!(warns(8_000));
+    assert!(!warns(0));
+}
+
+#[test]
 fn a_plot_comes_to_nothing_in_the_end() {
     let mut city = a_plot(0, 20, |p| {
-        p.head_rules.as_mut().unwrap().sworn_weight = 0;
+        bide(p);
         let schemes = p.scheme_rules.as_mut().unwrap();
         schemes.plot_days = 1;
         // Nobody has another go at it.

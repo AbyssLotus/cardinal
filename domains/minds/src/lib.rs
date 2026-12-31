@@ -14,6 +14,7 @@ pub mod character;
 pub mod gait;
 pub mod judge;
 pub mod nature;
+pub mod politics;
 pub mod schema;
 pub mod seam;
 pub mod speech;
@@ -40,6 +41,9 @@ pub struct MindsConfig {
     /// How a resident crossing into the scene is given a mind (Amendment A-24), if the world has
     /// residents.
     pub residents: Option<seam::ResidentMind>,
+    /// The kinds of government people know of (Amendment A-129), each as `society.government` is; nought
+    /// where there are no more.
+    pub governments: [[i64; 3]; politics::GOVERNMENTS],
 }
 
 kernel::world_rules! {
@@ -484,6 +488,7 @@ impl Domain for MindsDomain {
                     disgrace: c.rules.disgrace,
                     secrets: c.rules.secrets,
                     nature: c.rules.nature,
+                    power: c.rules.power,
                 },
                 hungry,
             )));
@@ -503,6 +508,14 @@ impl Domain for MindsDomain {
         // What heads of towns make of what is done in them (Amendment A-67).
         if let Some(rules) = c.rules.judging {
             systems.push(Box::new(judge::Judging::new(c.clock, rules)));
+        }
+        // How people stand to whoever heads their town (Amendment A-128).
+        if let Some(rules) = c.rules.power {
+            systems.push(Box::new(politics::Politics::new(
+                c.clock,
+                rules,
+                c.governments,
+            )));
         }
         if let Some(residents) = c.residents {
             systems.push(Box::new(seam::Seam::new(c.day_seconds as i64, residents)));
@@ -566,6 +579,7 @@ mod tests {
                     killed: 200,
                     extorted: 30,
                     plotted: 60,
+                    rose: 40,
                     again_percent: 25,
                     banish_above: 100,
                 }),
@@ -584,6 +598,33 @@ mod tests {
                     plot_days: 30,
                 }),
                 exile: Some(ExileRules { leave_points: 900 }),
+                power: Some(politics::PowerRules {
+                    respect_percent: 50,
+                    custom_per_day: 10,
+                    custom_most: 2_000,
+                    usurped: 1_500,
+                    grudge_percent: 10,
+                    ease_per_myriad: 100,
+                    rise_above: 3_000,
+                    stand_above: 4_500,
+                    crowd: 2_000,
+                    sworn: 3_000,
+                    call_percent: 20,
+                    call_above: 7_000,
+                    shared: 500,
+                    again_days: 60,
+                    nerve: 120,
+                    proud: 180,
+                    weary_below: 35,
+                    weary_days: 60,
+                    grasping: 20,
+                    set_in_ways: 10,
+                    cow_days: 3,
+                    favour_days: 14,
+                    favour: 10,
+                    hear_days: 7,
+                    hold_points: 150,
+                }),
                 spirits: Some(SpiritRules {
                     listless_percent: 40,
                     temper_percent: 50,
@@ -748,6 +789,7 @@ mod tests {
                 work_to_seconds: 17 * 3600,
                 hours_spread_seconds: 2_700,
             }),
+            governments: [[0; 3]; politics::GOVERNMENTS],
         })
     }
 
@@ -801,6 +843,11 @@ mod tests {
             "economy.act.pay_much",
             "society.act.take_post",
             "society.act.judge",
+            "society.act.rise",
+            "society.act.side",
+            "society.act.yield",
+            "society.act.vote",
+            "society.act.govern",
             "society.act.leave_town",
             "living.act.tend",
             "living.act.rest",

@@ -332,7 +332,12 @@ pub fn society_config(package: &WorldPackage) -> Option<SocietyConfig> {
 /// or `None` if the package has no `[rules.minds]`.
 pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
     let r = package.minds_rules?;
+    let mut governments = [[0; 3]; minds::politics::GOVERNMENTS];
+    for (known, (_, how)) in governments.iter_mut().zip(&package.governments) {
+        *known = *how;
+    }
     Some(MindsConfig {
+        governments,
         clock: SimClock::new(package.clock.tick_ms),
         day_seconds: package.clock.day_seconds,
         rules: MindRules {
@@ -344,6 +349,7 @@ pub fn minds_config(package: &WorldPackage) -> Option<MindsConfig> {
             posts: package.post_rules,
             exile: package.exile_rules,
             schemes: package.scheme_rules,
+            power: package.power_rules,
             spirits: package.spirit_rules,
             mourning: package.mourning_rules,
             comfort: package.comfort_rules,
@@ -1477,6 +1483,11 @@ pub fn load(package: &WorldPackage, engine: Version) -> Result<LoadedWorld, Load
                 let town = EntityId::from_raw(*town);
                 store.seed(FactKey::new(town, society::schema::HEAD), seeded(head));
             }
+        }
+        // How each is governed (Amendment A-129).
+        for (town, how) in &package.government {
+            let key = FactKey::new(EntityId::from_raw(*town), society::schema::GOVERNMENT);
+            store.seed(key, seeded(Value::Vec3(*how)));
         }
         for &(who, job) in &package.roles {
             store.seed(

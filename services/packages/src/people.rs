@@ -1,13 +1,16 @@
 //! What the people of a world are like, in its own words (Amendment A-122): for whoever writes a world,
-//! or watches one.
+//! or watches one. And how its towns are ruled, and by whom (Amendment A-129).
 
 use crate::model::WorldPackage;
 use information::schema::IMPRESSION;
 use kernel::fact::FactKey;
 use kernel::identity::EntityId;
 use kernel::store::RealityStore;
-use minds::schema::{MOTIVE, ORDINARY, STYLE, TEMPERAMENT};
+use kernel::value::Value;
+use minds::politics::{DRIFT, FAVOUR, FEAR, JUSTICE};
+use minds::schema::{MEANS, MOTIVE, ORDINARY, STYLE, TEMPERAMENT};
 use minds::traits::{called, OF_STYLE};
+use society::schema::{GOVERNMENT, HEAD, MEMBER};
 use std::collections::BTreeMap;
 
 /// Someone, and what they are called.
@@ -19,6 +22,57 @@ pub struct Person {
     pub is: Vec<String>,
     /// What those who have any idea of them take them to be, between them.
     pub seems: Vec<String>,
+}
+
+/// A town, and how it is ruled.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Town {
+    /// Which.
+    pub town: EntityId,
+    /// How many are of it.
+    pub people: usize,
+    /// Who heads it, if anyone.
+    pub head: Option<EntityId>,
+    /// What the world calls the way it is governed; if it has a name for it.
+    pub governed: Option<String>,
+    /// How its head goes about staying one (Amendment A-131), if they do.
+    pub means: Option<&'static str>,
+}
+
+/// Every town of `package`, as it is in `store`.
+pub fn towns(package: &WorldPackage, store: &dyn RealityStore) -> Vec<Town> {
+    let read = |of, fact| store.read(FactKey::new(of, fact)).map(|f| f.value);
+    let town = |id: u64| {
+        let town = EntityId::from_raw(id);
+        let head = match read(town, HEAD) {
+            Some(Value::Entity(who)) => Some(who),
+            _ => None,
+        };
+        let how = read(town, GOVERNMENT).and_then(|v| v.as_vec3());
+        let named = package.governments.iter().find(|(_, g)| Some(*g) == how);
+        let means = head
+            .and_then(|h| read(h, MEANS)?.as_int())
+            .and_then(|m| match m {
+                FEAR => Some("by being feared"),
+                FAVOUR => Some("by favours"),
+                JUSTICE => Some("by doing right by people"),
+                DRIFT => Some("by putting things off"),
+                _ => None,
+            });
+        let of_it = |who: &EntityId| read(*who, MEMBER) == Some(Value::Entity(town));
+        Town {
+            town,
+            people: store
+                .entities_with(MEMBER)
+                .iter()
+                .filter(|w| of_it(w))
+                .count(),
+            head,
+            governed: named.map(|(name, _)| name.replace('_', " ")),
+            means,
+        }
+    };
+    package.towns.iter().map(|(id, _)| town(*id)).collect()
 }
 
 /// `name`, as people say it, of someone who is `much` that, in percent.

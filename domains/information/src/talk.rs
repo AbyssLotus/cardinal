@@ -89,6 +89,13 @@ pub const ENDEAR: i64 = 25;
 /// [`ACT_SAY`]: tells them it is over (Amendment A-111).
 pub const PART: i64 = 26;
 
+/// [`ACT_SAY`]: makes them a present of some coin, to be thought well of (Amendment A-131).
+pub const FAVOUR: i64 = 27;
+/// [`ACT_SAY`]: hears them out, who have something against one (Amendment A-131).
+pub const HEAR_OUT: i64 = 28;
+/// [`ACT_SAY`]: says that what they have against one was the doing of [`ACT_SAY_OF`] (Amendment A-131).
+pub const BLAME: i64 = 29;
+
 /// The bond that saying something of `kind` offers: Society's kinds of bond.
 const fn offers(kind: i64) -> Option<i64> {
     match kind {
@@ -114,6 +121,9 @@ const fn deed_of(kind: i64) -> Option<i64> {
         CONFIDE => Some(crate::tales::CONFIDED),
         CONFESS | ENDEAR => Some(COURTED),
         PART => Some(LEFT),
+        FAVOUR => Some(crate::tales::GAVE),
+        HEAR_OUT => Some(crate::tales::HEARD_OUT),
+        BLAME => Some(crate::tales::BLAMED),
         _ => None,
     }
 }
@@ -642,7 +652,7 @@ impl System for Hearing {
                     kind: done,
                     by: Some(speaker),
                     to: whom,
-                    of: of.filter(|_| kind == PLEAD),
+                    of: of.filter(|_| [PLEAD, BLAME].contains(&kind)),
                 };
                 // A plot is one deed, whoever else is asked into it that month (Amendment A-98).
                 let hours = match kind {

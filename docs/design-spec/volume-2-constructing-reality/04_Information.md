@@ -306,6 +306,7 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **Trust** *(Amendment A-106)*. What a mind makes of someone's word goes by how they have kept it. A word kept is remembered as well as one broken. Whom one trusts, one believes the more.
 - **Impressions** *(Amendment A-125)*. What someone is like nobody can see. A mind goes by what it believes they did, and takes them for kind, or hot-tempered, or a liar, by that; wrongly, if the tale was false, or the day a bad one. It fades, if nothing bears it out.
 - **In confidence** *(Amendment A-108)*. Whoever is told something in confidence knows that they were, and whoever told it knows whom they told. Hearing it again from someone who was not there, they know who must have talked.
+- **Taking sides** *(Amendments A-130, A-131)*. That someone has risen against the head of a town, all of its people know at once; who stood with whom is known to those it concerns, and told from there. A head may hear someone out, or tell them that it was all somebody else's doing: whoever believes it is less angry with the one, and more with the other.
 - **Finding out** *(Amendment A-111)*. Whoever learns that the one they are bound to has courted another knows what that is to them, whether they saw it or were told. Nobody need tell them more than what was seen.
 - **What is asked is heard, not obeyed** *(Amendment A-63)*. To ask is an intent anyone may use, a player too. Whoever is asked answers, and does it or not, as they decide.
 - **The dead are no company** *(Amendment A-63)*: no one grows fonder of a body.
@@ -316,10 +317,12 @@ The pipeline above is realised as its own owner of facts, beside the domains and
 - **Fondness is an opinion** *(Amendment A-11; Appendix A, Ruling 2)*. How fond one mind is of another is information, its own and one-way. It grows while the other is in sight, faster the more compatible their temperaments are, and never past how compatible they are. It fades while they are apart.
 - **A sleeper sees nothing** *(Amendment A-40)*. Its eyes are shut, so Physical Reality reports nothing in its view but what it holds. Everything it saw becomes memory, stamped with the moment it lay down. It does not see its own place, so it concludes nothing about what has gone from it. It still feels its body and the air, and knows what is in its hand.
 
-- **Forgetting** *(Amendment A-54)*. A mind lets go of a thing it has not seen for as long as the world So does it let go of what it gave up on, once it has slept on it, and a head of what they judged and no longer remember *(Amendment A-86)*.
+- **Forgetting** *(Amendment A-54)*. A mind lets go of a thing it has not seen for as long as the world
   says, of one it last saw going by in someone's hand, and of one whose whereabouts it no longer has
   any idea of. It keeps its map of the world, what it knew from the start, what is its own, and whom it
-  is fond of. It judges by its own beliefs, not by whether the thing still exists.
+  is fond of. It judges by its own beliefs, not by whether the thing still exists. So does it let go of
+  what it gave up on, once it has slept on it, and a head of what they judged and no longer remember
+  *(Amendment A-86)*.
 
 ## Engineering Invariants
 

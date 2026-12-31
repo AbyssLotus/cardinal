@@ -57,6 +57,9 @@ const READS: &[FactType] = &[
     SOUNDED_OUT,
     SWORN,
     TOWN_HEAD,
+    STANDING,
+    MEANS,
+    FELT_HEADS,
     TALE_KIND,
     TALE_BY,
     TALE_TO,
@@ -130,9 +133,12 @@ pub struct Bearing {
     pub secrets: Option<SecretRules>,
     /// What it comes to that some cannot say no (Amendment A-123).
     pub nature: Option<NatureRules>,
+    /// What a head does to stay one (Amendment A-131).
+    pub power: Option<crate::politics::PowerRules>,
 }
 
 mod bearing;
+mod power;
 mod romance;
 mod schemes;
 mod secrets;
@@ -432,7 +438,11 @@ impl Speech {
         let kind = s.view.read(FactKey::new(tale, TALE_KIND));
         if kind.map(|f| f.value) == Some(Value::Int(TALE_PLOTTED))
             && (s.sworn(whom).is_some()
-                || by.map_or(true, |b| b == s.me || s.fond(b) > s.fond(whom)))
+                || by.map_or(true, |b| {
+                    // Whoever is for the head, all in all, warns them, though it is of a friend (Amendment
+                    // A-128).
+                    b == s.me || s.fond(b) > s.is_for(whom)
+                }))
         {
             return None;
         }
@@ -806,6 +816,7 @@ impl Speech {
             if between_grown {
                 said.extend(self.insult(s, to));
                 said.extend(self.demand(s, near, to));
+                said.extend(self.hold(s, near, to));
                 said.extend(self.slander(s, near, to));
                 said.extend(self.sound_out(s, near, to));
                 said.extend(self.confide(s, near, to));
@@ -986,6 +997,12 @@ impl PerEntity for Speech {
                 }
                 (SAY_BRING, Some(what)) => FactKey::pair(me, BELIEF_PLACE_OF, what),
                 (SAY_STRIKE, Some(whom)) => FactKey::pair(me, FELT_ANGER, whom),
+                (SAY_THREATEN | SAY_FAVOUR | SAY_HEAR_OUT | SAY_BLAME, _)
+                    if speaker.feels(FELT_ANGER, saying.to) == 0 =>
+                {
+                    FactKey::new(me, MEANS)
+                }
+                (SAY_FAVOUR | SAY_HEAR_OUT | SAY_BLAME, _) => FactKey::new(me, MEANS),
                 (SAY_INSULT | SAY_THREATEN, _) => FactKey::pair(me, FELT_ANGER, saying.to),
                 (SAY_SLANDER, _) => {
                     FactKey::pair(me, FELT_ANGER, saying.laid_on.unwrap_or(saying.to))
@@ -1044,6 +1061,11 @@ impl PerEntity for Speech {
                 if speaker.sworn(head).is_none() {
                     push(FactKey::pair(me, SWORN, head), Value::Entity(saying.to));
                 }
+            }
+            // A present is paid out of one's own purse (Amendment A-131).
+            if let (SAY_FAVOUR, Some(r)) = (saying.kind, self.bearing.power) {
+                let owed = Value::Vec3([SAY_FAVOUR, 0, r.favour]);
+                push(FactKey::pair(me, DUTY, saying.to), owed);
             }
             if saying.kind == SAY_HUNGRY {
                 push(FactKey::new(me, ASKED), Value::Entity(saying.to));

@@ -194,6 +194,9 @@ pub const STYLES: &[(&str, i64)] = &[
 /// Every fact type decision systems own.
 pub const OWNED: &[FactType] = &[
     TOLD,
+    STANDING,
+    SIDED,
+    MEANS,
     MADE_UP,
     SOUNDED_OUT,
     HUSHED,
@@ -480,7 +483,7 @@ pub const WRONGS: &[i64] = &[1, 3, 5, 6, 7, 15, 16, 23, 25, 26, 29, 35];
 /// The kinds of tale that are of no wrong, but may be held against whoever did it by whom it was done to
 /// (Amendment A-127): sentencing them, having what they wanted, insulting, threatening, turning down or
 /// leaving them.
-pub const SLIGHTS: &[i64] = &[13, 14, 17, 18, 20, 21, 22, 31, 34];
+pub const SLIGHTS: &[i64] = &[13, 14, 17, 18, 20, 21, 22, 31, 34, 38];
 /// [`TALE_KIND`]: insulted (Amendment A-82).
 pub const TALE_INSULTED: i64 = 18;
 /// [`TALE_KIND`]: threatened (Amendment A-91).
@@ -509,6 +512,14 @@ pub const TALE_DIED: i64 = 8;
 pub const TALE_REPROACHED: i64 = 9;
 /// [`TALE_KIND`]: cast out.
 pub const TALE_BANISHED: i64 = 14;
+/// [`TALE_KIND`]: fined, as the head of a town (Amendment A-67).
+pub const TALE_FINED: i64 = 13;
+/// [`TALE_KIND`]: stood up against the head of the town (Amendment A-130).
+pub const TALE_ROSE: i64 = 38;
+/// [`TALE_KIND`]: heard them out (Amendment A-131).
+pub const TALE_HEARD_OUT: i64 = 40;
+/// [`TALE_KIND`]: told them it was someone else's doing (Amendment A-131).
+pub const TALE_BLAMED: i64 = 41;
 /// The intent to say something (Amendment A-61).
 pub const ACT_SAY: FactType = FactType::new("info.act.say");
 /// To whom.
@@ -565,6 +576,42 @@ pub const SAY_PROPOSE: i64 = 24;
 pub const SAY_ENDEAR: i64 = 25;
 /// [`ACT_SAY`]: tells them it is over (Amendment A-111).
 pub const SAY_PART: i64 = 26;
+/// [`ACT_SAY`]: makes them a present of some coin (Amendment A-131).
+pub const SAY_FAVOUR: i64 = 27;
+/// [`ACT_SAY`]: hears them out.
+pub const SAY_HEAR_OUT: i64 = 28;
+/// [`ACT_SAY`]: says it was someone else's doing.
+pub const SAY_BLAME: i64 = 29;
+/// How one stands to the head of one's town (Amendment A-128): a fact about the pair (mind, head), `[how
+/// far for them, or below nought against; what grudge one bears them; what being used to them counts
+/// for]`.
+pub const STANDING: FactType = FactType::new("mind.standing");
+/// With whom one has come out in a rising (Amendment A-130).
+pub const SIDED: FactType = FactType::new("mind.sided");
+/// How one who heads a town goes about staying its head (Amendment A-131): one of the means in
+/// [`crate::politics`].
+pub const MEANS: FactType = FactType::new("mind.means");
+/// Information: how one's town is governed (Amendment A-129): `[the way it comes by its head, for how
+/// many days, how many sit with them]`.
+pub const TOWN_GOVERNMENT: FactType = FactType::new("info.self.town_government");
+/// Information: by what right its head has it, since what tick, and since what tick they have headed it.
+pub const TOWN_TERM: FactType = FactType::new("info.self.town_term");
+/// Information: how many grown people it has (Amendment A-130).
+pub const TOWN_PEOPLE: FactType = FactType::new("info.self.town_people");
+/// Information: who has risen against its head, and how many stand with either.
+pub const TOWN_RISING: FactType = FactType::new("info.self.town_rising");
+/// Information: the town on whose council one sits (Amendment A-129).
+pub const FELT_SEAT: FactType = FactType::new("info.self.seat");
+/// Society: call on one's town to be rid of its head, who is named (Amendment A-130).
+pub const ACT_RISE: FactType = FactType::new("society.act.rise");
+/// Society: stand with them, in a rising.
+pub const ACT_SIDE: FactType = FactType::new("society.act.side");
+/// Society: be head of one's town no longer.
+pub const ACT_YIELD: FactType = FactType::new("society.act.yield");
+/// Society: whom one would have at the head of one's town (Amendment A-129).
+pub const ACT_VOTE: FactType = FactType::new("society.act.vote");
+/// Society: how one would have the town one heads governed (Amendment A-132).
+pub const ACT_GOVERN: FactType = FactType::new("society.act.govern");
 /// [`TALE_KIND`]: turned them down (Amendment A-109).
 pub const TALE_SPURNED: i64 = 31;
 /// [`TALE_KIND`]: courted them.

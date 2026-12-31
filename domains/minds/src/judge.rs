@@ -38,6 +38,8 @@ kernel::world_rules! {
         extorted,
         /// Plotting against the head themself (Amendment A-98).
         plotted,
+        /// Standing up against the head themself (Amendment A-130).
+        rose,
         /// How much more it comes to for each time one was judged before, in percent.
         again_percent,
         /// What must come to so much, or more, is not to be paid for: one is cast out.
@@ -59,12 +61,15 @@ const READS: &[FactType] = &[
     FELT_HEADS,
     FELT_HEALTH,
     JUDGED,
+    MEANS,
     MOTIVE,
     STYLE,
     TALE,
     TALE_BY,
     TALE_KIND,
     TALE_TO,
+    TALE_WHEN,
+    TOWN_TERM,
     WALK_SPEED,
 ];
 const WRITES: &[FactType] = &[ACT_JUDGE, JUDGED];
@@ -100,7 +105,24 @@ impl Judging {
             7 => r.killed,
             TALE_EXTORTED => r.extorted,
             TALE_PLOTTED => r.plotted,
+            TALE_ROSE => r.rose,
             _ => 0,
+        }
+    }
+
+    /// Until when `head` lets bygones be bygones of those who were against them, in milliseconds: until they
+    /// last made their peace with the town, by giving it a say, or were chosen again (Amendment A-131).
+    /// Whoever has no honour does not hold to it.
+    fn peace(&self, view: &dyn CommittedView, head: EntityId) -> i64 {
+        let term = view.read(FactKey::new(head, TOWN_TERM));
+        let term = term.and_then(|f| f.value.as_vec3());
+        match term.filter(|[_, since, headed]| since > headed) {
+            Some([_, since, _])
+                if crate::traits::dial_of(view, head, MOTIVE_HONOR) >= ORDINARY / 2 =>
+            {
+                self.clock.ms_at(since as u64) as i64
+            }
+            _ => -1,
         }
     }
 
@@ -124,7 +146,15 @@ impl Judging {
         // And to a stickler the rule is the rule, whoever broke it (Amendment A-123).
         let lawful = crate::traits::dial_of(view, head, OF_STYLE + STYLE_LAWFULNESS);
         let swayed = (swayed * (2 * ORDINARY - lawful) / ORDINARY).min(100);
-        (100 + hard - mild + lawful - ORDINARY).clamp(0, 200) * (100 - swayed) / 100
+        let sum = (100 + hard - mild + lawful - ORDINARY).clamp(0, 200) * (100 - swayed) / 100;
+        // And one judges as one rules (Amendment A-131): whoever rules by fear is hard on whoever they do
+        // not care for, and by favours, easy on their friends.
+        let means = view.read(FactKey::new(head, MEANS));
+        match means.and_then(|f| f.value.as_int()) {
+            Some(crate::politics::FEAR) if fond < FULL / 4 => sum * 3 / 2,
+            Some(crate::politics::FAVOUR) if fond > FULL / 2 => sum / 2,
+            _ => sum,
+        }
     }
 }
 
@@ -178,12 +208,17 @@ impl System for Judging {
                 Value::Entity(e) => Some(e),
                 _ => None,
             };
+            let when = |tale| {
+                let when = view.read(FactKey::new(tale, TALE_WHEN));
+                when.and_then(|f| f.value.as_int()).unwrap_or(0)
+            };
             let mut before: BTreeMap<EntityId, i64> = BTreeMap::new();
             for (tale, _) in view.read_about(head, JUDGED) {
                 if let Some(by) = who(tale, TALE_BY) {
                     *before.entry(by).or_default() += 1;
                 }
             }
+            let peace = self.peace(view, head);
             let mut charges: BTreeMap<EntityId, Charge> = BTreeMap::new();
             for (tale, f) in view.read_about(head, TALE) {
                 let sure = f.value.as_vec3().map_or(0, |[sure, _, _]| sure);
@@ -197,6 +232,8 @@ impl System for Judging {
                 // Nobody is judge of what they did themself.
                 if sum <= 0
                     || by == head
+                    // Nor is it anything to them that someone was against whoever headed it before.
+                    || ([TALE_PLOTTED, TALE_ROSE].contains(&kind) && (to != head || when(tale) <= peace))
                     || sure < self.rules.sure_above
                     || view.read(known).is_some()
                 {
@@ -226,7 +263,16 @@ impl System for Judging {
                 if sum <= 0 {
                     continue; // let off
                 }
-                let kind = match sum >= self.rules.banish_above {
+                // Some would do anything sooner than cast one of their own out (Amendment A-131), for less
+                // than a killing.
+                let means = view.read(FactKey::new(head, MEANS)).map(|f| f.value);
+                let puts_off = means == Some(Value::Int(crate::politics::DRIFT));
+                let line = match puts_off && charge.worst.map_or(true, |w| w.0 < self.rules.killed)
+                {
+                    true => 2 * self.rules.banish_above,
+                    false => self.rules.banish_above,
+                };
+                let kind = match sum >= line {
                     true => BANISH,
                     false => FINE,
                 };
